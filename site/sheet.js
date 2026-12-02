@@ -11,9 +11,9 @@
 // chrome: spring-damper sim on a node grid (in-plane offset + height)
 //         + hover lens that follows the cursor on a spring
 //         + edge bunching driven by camera velocity, lit like polished metal.
-// paper:  matte and flat, rows staggered. A fast flick of the pointer folds a
-//         crease into the paper that slowly relaxes; a hovered print lifts
-//         and casts a shadow.
+// terminal: flat. Every cover is drawn as green ASCII characters picked by
+//         brightness; the hovered cover decodes into its real pixels, top
+//         to bottom.
 // Other themes, no WebGL2, or a lost context: the DOM wall runs instead.
 (() => {
   const canvas = document.createElement('canvas');
@@ -25,7 +25,7 @@
 
   let contextLost = false;
   const on = () => !contextLost && window.wallTheme?.renderer === 'sheet';
-  const paperMode = () => window.wallTheme?.sheet === 'paper';
+  const flatMode = () => window.wallTheme?.sheet !== 'chrome';   // no bending, lens or bunching
 
   // ---------- tuning (lengths in px at a 64px tile, scaled to the real tile) ----------
   const K = {
@@ -57,11 +57,9 @@
   const fs = `#version 300 es
   precision highp float;
   in vec2 vRest; in vec2 vGrad; in float vLens;
-  uniform sampler2D uAtlas, uLookup;
+  uniform sampler2D uAtlas, uLookup, uGlyph;
   uniform vec2 uCam, uGrid, uHover;
-  uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uStagger;
-  uniform vec4 uCrease[12];      // paper creases in screen px: a.xy, b.xy
-  uniform float uCreaseW[12];    // crease strength, 0 = unused
+  uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uStagger, uDecode;
   out vec4 outColor;
   const float SLOT = ${SLOT.toFixed(1)}, PAD = ${PAD.toFixed(1)}, INNER = ${INNER.toFixed(1)};
   const float PER_ROW = ${PER_ROW.toFixed(1)}, ATLAS = ${ATLAS.toFixed(1)};
@@ -71,47 +69,53 @@
     float k = r.y + .35 * r.x;
     return .95 * exp(-26. * abs(k - .16)) + .45 * exp(-9. * abs(k + .32)) + .5 * smoothstep(.55, .9, k);
   }
-  // Paper: folds, grain and the shadow under a lifted print.
-  vec3 paper(vec3 art, float inside, float hov, float ink){
-    vec2 tilt = vec2(0.); float crease = 0.;
-    for (int i = 0; i < 12; i++) {
-      float w = uCreaseW[i];
-      if (w <= 0.) continue;
-      vec2 a = uCrease[i].xy, ab = uCrease[i].zw - a;
-      float len = max(length(ab), 1.);
-      vec2 dir = ab / len, nrm = vec2(-dir.y, dir.x), p = vRest - a;
-      float t = dot(p, dir), sd = dot(p, nrm);
-      float taper = smoothstep(-.1 * len, .25 * len, t) * (1. - smoothstep(.75 * len, 1.1 * len, t));
-      float k = w * taper * exp(-abs(sd) / (uTile * .6));
-      tilt += nrm * sign(sd) * k;                       // each side of the fold slopes away from it
-      crease += w * taper * exp(-abs(sd) / 1.3);        // the fold line itself
+  // Atlas coordinates of wall point c (wall px), and the cell it falls in.
+  vec2 atlasUv(vec2 c, out vec2 f, out vec2 g){
+    vec2 cell = floor(c / uPitch);
+    f = c - cell * uPitch;
+    g = mod(cell, uGrid);
+    vec4 L = texelFetch(uLookup, ivec2(g), 0);
+    float slot = floor(L.r * 255. + .5) + floor(L.g * 255. + .5) * 256.;
+    vec2 sxy = vec2(mod(slot, PER_ROW), floor(slot / PER_ROW));
+    return (sxy * SLOT + PAD + clamp(f, 0., uTile) / uTile * INNER) / ATLAS;
+  }
+  // Terminal: each 7x12 px character cell shows one glyph, chosen by the
+  // brightness of the cover under the cell's centre.
+  const vec2 CH = vec2(7., 12.);
+  const vec3 PHOSPHOR = vec3(.25, 1., .45);
+  vec3 terminal(vec3 art, float inside, float hov, vec2 fExact){
+    vec2 cs = (floor(vRest / CH) + .5) * CH;
+    vec2 inCell = fract(vRest / CH);
+    vec2 c = cs + uCam, f, g;
+    vec2 uv = atlasUv(c, f, g);
+    bool onCover = f.x >= 0. && f.y >= 0. && f.x < uTile && f.y < uTile;
+    vec3 col = vec3(.004, .02, .008);
+    if (onCover) {
+      vec3 a = textureLod(uAtlas, uv, log2(CH.y * INNER / uTile)).rgb;
+      float lum = pow(dot(a, vec3(.299, .587, .114)), .85);
+      float idx = floor(clamp(lum, 0., .999) * 10.);
+      float glyph = texture(uGlyph, vec2((idx + inCell.x) / 10., inCell.y)).r;
+      col += PHOSPHOR * glyph * (.25 + .9 * lum);
+    } else {
+      // Faint dots mark the gutters.
+      col += PHOSPHOR * .05 * step(length(inCell - .5), .12);
     }
-    vec3 n = normalize(vec3(-tilt * .8, 1.));
-    vec3 light = normalize(vec3(-.42, -.55, .72));
-    float diffuse = clamp(dot(n, light) / light.z, .5, 1.4);
-    float grain = fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453);
-    vec3 sheet = vec3(.955, .94, .905) - grain * .035;
-    // Shadow of the hovered print, offset down and to the right.
-    vec2 cw = vRest + uCam, period = uGrid * uPitch;
-    vec2 hpos = vec2((uHover.x + uStagger * mod(uHover.y, 2.)) * uPitch, uHover.y * uPitch);
-    vec2 d = cw - hpos; d -= period * floor(d / period + .5);
-    vec2 q = d - vec2(uTile * .07, uTile * .11);
-    vec2 e = max(max(-q, q - uTile), 0.);
-    float shadow = uHoverOn * (1. - hov) * exp(-length(e) / (uTile * .08));
-    vec3 col = mix(sheet, art * (.96 + .1 * hov), inside) * (1. - .3 * shadow);
-    col = mix(col, vec3(.11, .1, .09), ink);
-    return col * diffuse * (1. - .38 * min(crease, 1.));
+    if (hov > 0.) {
+      // The hovered cover decodes row by row with a bright scan line at the front.
+      float y = fExact.y / uTile;
+      float shown = step(y, uDecode);
+      float scanline = .88 + .12 * sin(gl_FragCoord.y * 3.14159);
+      vec3 real = art * vec3(.8, 1., .85) * scanline;
+      col = mix(col, real, shown * inside);
+      col += PHOSPHOR * inside * .8 * exp(-abs(y - uDecode) * uTile / 2.) * step(uDecode, .999);
+    }
+    return col;
   }
   void main(){
     vec2 c = vRest + uCam;
     c.x -= mod(floor(c.y / uPitch), 2.) * uStagger * uPitch;   // staggered rows
-    vec2 cell = floor(c / uPitch);
-    vec2 f = c - cell * uPitch;
-    vec2 g = mod(cell, uGrid);
-    vec4 L = texelFetch(uLookup, ivec2(g), 0);
-    float slot = floor(L.r * 255. + .5) + floor(L.g * 255. + .5) * 256.;
-    vec2 sxy = vec2(mod(slot, PER_ROW), floor(slot / PER_ROW));
-    vec2 uv = (sxy * SLOT + PAD + clamp(f, 0., uTile) / uTile * INNER) / ATLAS;
+    vec2 f, g;
+    vec2 uv = atlasUv(c, f, g);
     float s = INNER / uTile / ATLAS;
     vec3 art = textureGrad(uAtlas, uv, dFdx(c) * s, dFdy(c) * s).rgb;
 
@@ -121,20 +125,7 @@
     float inside = inX * inY;
 
     float hov = uHoverOn * float(all(equal(g, uHover)));
-    if (uMode > .5) {
-      // A hand-inked outline around each print: it wobbles a little and the
-      // pen overshoots at the corners.
-      vec2 id = cell * vec2(1.7, 3.1);
-      vec2 wob = vec2(sin(f.y * .09 + id.x) + .5 * sin(f.y * .23 + id.y), sin(f.x * .08 + id.y) + .5 * sin(f.x * .21 + id.x)) * .9;
-      float lx = min(abs(f.x + wob.x), abs(f.x - uTile + wob.x));
-      float ly = min(abs(f.y + wob.y), abs(f.y - uTile + wob.y));
-      float over = uTile * .05;
-      float alongX = step(-over, f.y) * step(f.y, uTile + over), alongY = step(-over, f.x) * step(f.x, uTile + over);
-      float wid = .75 + .3 * sin(f.x * .05 + f.y * .04 + id.x);
-      float ink = max((1. - smoothstep(wid, wid + aa, lx)) * alongX, (1. - smoothstep(wid, wid + aa, ly)) * alongY);
-      outColor = vec4(paper(art, inside, hov, ink), 1.);
-      return;
-    }
+    if (uMode > .5) { outColor = vec4(terminal(art, inside, hov, f), 1.); return; }
     vec3 n = normalize(vec3(-vGrad * uNormal, 1.));
     float slope = length(vGrad * uNormal);
     float spec = max(0., studio(n) - studio(vec3(0., 0., 1.)));
@@ -160,7 +151,7 @@
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); console.warn(gl.getProgramInfoLog(prog)); return; }
   gl.useProgram(prog);
   const U = {};
-  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uStagger', 'uCrease', 'uCreaseW']) U[name] = gl.getUniformLocation(prog, name);
+  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uStagger', 'uGlyph', 'uDecode']) U[name] = gl.getUniformLocation(prog, name);
   const A = {};
   for (const name of ['aRest', 'aPos', 'aGrad', 'aLens']) A[name] = gl.getAttribLocation(prog, name);
   const vao = gl.createVertexArray();
@@ -175,6 +166,28 @@
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
   gl.uniform1i(U.uAtlas, 0);
   gl.uniform1i(U.uLookup, 1);
+  gl.uniform1i(U.uGlyph, 2);
+
+  // ---------- terminal glyphs: ten characters from dark to bright ----------
+  const glyphTex = gl.createTexture();
+  {
+    const RAMP = ' .:-=+*#%@', gw = 14, gh = 24;
+    const gc = document.createElement('canvas');
+    gc.width = gw * RAMP.length; gc.height = gh;
+    const g2 = gc.getContext('2d');
+    g2.fillStyle = '#000'; g2.fillRect(0, 0, gc.width, gc.height);
+    g2.fillStyle = '#fff'; g2.font = 'bold 21px ui-monospace, Consolas, monospace';
+    g2.textAlign = 'center'; g2.textBaseline = 'middle';
+    [...RAMP].forEach((ch, i) => g2.fillText(ch, i * gw + gw / 2, gh / 2 + 1));
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, glyphTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gc);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.activeTexture(gl.TEXTURE0);
+  }
 
   // ---------- atlas ----------
   const atlasTex = gl.createTexture();
@@ -467,18 +480,6 @@
         const d = byv > 0 ? Math.max(0, y) : Math.max(0, H - y);
         if (d < 8 * L) { const q = Math.exp(-d / L), a = Math.abs(byv); by = -Math.sign(byv) * K.bunch * a * d * q; bh += K.bunchHeight * a * (d / L) * q; }
       }
-      // Paper: the sheet is drawn in slightly toward each fold.
-      for (let i = 0; i < creases.length; i++) {
-        const w = creaseWeight[i];
-        if (w <= 0) continue;
-        const ax0 = creaseData[i * 4], ay0 = creaseData[i * 4 + 1], abx = creaseData[i * 4 + 2] - ax0, aby = creaseData[i * 4 + 3] - ay0;
-        const len = Math.hypot(abx, aby) || 1, dxn = abx / len, dyn = aby / len;
-        const px = x - ax0, py = y - ay0, t = px * dxn + py * dyn, sd = -px * dyn + py * dxn;
-        if (t < -.2 * len || t > 1.2 * len || Math.abs(sd) > tile * 3) continue;
-        const taper = Math.min(1, Math.max(0, (t + .1 * len) / (.35 * len))) * Math.min(1, Math.max(0, (1.1 * len - t) / (.35 * len)));
-        const pull = -Math.sign(sd) * w * taper * Math.exp(-Math.abs(sd) / (tile * .6)) * tile * .07;
-        ox += -dyn * pull; oy += dxn * pull;
-      }
       posX[k] = x + ox + lx * K.lensGain * e + bx;
       posY[k] = y + oy + ly * K.lensGain * e + by;
       heightAll[k] = h[k] + K.lensHeight * e + bh;
@@ -548,34 +549,9 @@
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
   const stagger = () => window.wallTheme?.stagger || 0;
 
-  // ---------- paper creases (stored in wall px, sent to the shader in screen px) ----------
-  const creases = [];
-  const creaseData = new Float32Array(48), creaseWeight = new Float32Array(12);
-  let lastCrease = 0;
-  const CREASE_LIFE = 7;   // seconds for a fold to mostly relax
-  function addCrease(now, sx = ptr.x, sy = ptr.y, vx = ptr.vx, vy = ptr.vy) {
-    const speed = Math.hypot(vx, vy);
-    // Folds run roughly across the flick, at a random angle.
-    const angle = Math.atan2(vy, vx) + Math.PI / 2 + (Math.random() - .5) * 1.2;
-    const half = pitch * (.8 + Math.random() * 1.4) * Math.min(1.6, speed / 1400);
-    const ux = Math.cos(angle) * half, uy = Math.sin(angle) * half;
-    const x = sx + cameraX, y = sy + cameraY;
-    creases.push({ax: x - ux, ay: y - uy, bx: x + ux, by: y + uy, born: now, depth: .7 + Math.random() * .5, w: 0});
-    if (creases.length > 12) creases.shift();
-    lastCrease = now;
-  }
-  function updateCreases(now) {
-    for (let i = creases.length - 1; i >= 0; i--) {
-      const c = creases[i], age = (now - c.born) / 1000;
-      c.w = c.depth * Math.min(1, age / .09) * Math.exp(-age / (CREASE_LIFE / 3));
-      if (age > .2 && c.w < .015) creases.splice(i, 1);
-    }
-    creaseWeight.fill(0);
-    creases.forEach((c, i) => {
-      creaseData.set([c.ax - cameraX, c.ay - cameraY, c.bx - cameraX, c.by - cameraY], i * 4);
-      creaseWeight[i] = c.w;
-    });
-  }
+  // Terminal: when the hovered cover changes, it decodes again from the top.
+  let decodeKey = '', decodeStart = 0;
+  const DECODE_MS = 380;
 
   function frame(now) {
     raf = 0;
@@ -588,7 +564,7 @@
     const wasRunning = !!last;
     last = now;
     const off = motionOff();
-    const isPaper = paperMode();
+    const isFlat = flatMode();
 
     if (raw >= .004) {
       if (engaged()) {
@@ -607,19 +583,15 @@
 
     spring(lens, 'x', 'vx', ptr.x, K.lensFreq, K.lensZeta, dt);
     spring(lens, 'y', 'vy', ptr.y, K.lensFreq, K.lensZeta, dt);
-    lens.amt = off || isPaper ? 0 : lens.amt + ((engaged() ? 1 : 0) - lens.amt) * (1 - Math.exp(-dt / .16));
-    if (off || isPaper) bunch.x = bunch.y = bunch.vx = bunch.vy = 0;
+    lens.amt = off || isFlat ? 0 : lens.amt + ((engaged() ? 1 : 0) - lens.amt) * (1 - Math.exp(-dt / .16));
+    if (off || isFlat) bunch.x = bunch.y = bunch.vx = bunch.vy = 0;
     else {
       spring(bunch, 'x', 'vx', clamp(cam.vx / K.panSpeed, -1, 1), K.bunchFreq, K.bunchZeta, dt);
       spring(bunch, 'y', 'vy', clamp(cam.vy / K.panSpeed, -1, 1), K.bunchFreq, K.bunchZeta, dt);
     }
 
     let energy = 0;
-    if (isPaper) {
-      if (!off && engaged() && Math.hypot(ptr.vx, ptr.vy) > 1100 && now - lastCrease > 110) addCrease(now);
-      updateCreases(now);
-    } else if (creases.length) { creases.length = 0; updateCreases(now); }
-    if (off || isPaper) clearSim();
+    if (off || isFlat) clearSim();
     else {
       acc += dt;
       let steps = 0;
@@ -628,7 +600,7 @@
       if (!steps && live.i0 <= live.i1) energy = 1;
     }
     // A flat sheet needs no recompose; covers streaming in only need a redraw.
-    const flat = live.i0 > live.i1 && lens.amt < 1e-4 && Math.abs(bunch.x) + Math.abs(bunch.y) < 1e-4 && !creases.length;
+    const flat = live.i0 > live.i1 && lens.amt < 1e-4 && Math.abs(bunch.x) + Math.abs(bunch.y) < 1e-4;
     if (!flat || !composedFlat) compose();
     composedFlat = flat;
 
@@ -637,6 +609,8 @@
     if (focused >= 0) hover = {col: focused % columns, row: Math.floor(focused / columns)};
     else if (engaged()) hover = cellAtScreen(ptr.x, ptr.y);
     else hover = null;
+    const key = hover ? hover.col + ',' + hover.row : '';
+    if (key !== decodeKey) { decodeKey = key; decodeStart = now; }
 
     pumpLoads(visibleItems());
     draw(now);
@@ -652,8 +626,8 @@
     const settling = energy > .02 || camMoving
       || Math.hypot(ptr.vx, ptr.vy) > 1 || Math.abs(lens.vx) + Math.abs(lens.vy) > .5 || Math.abs(ptr.x - lens.x) + Math.abs(ptr.y - lens.y) > .2
       || Math.abs(bunch.x) + Math.abs(bunch.y) + Math.abs(bunch.vx) + Math.abs(bunch.vy) > .002
-      || (!isPaper && (engaged() ? lens.amt < .995 : lens.amt > .005))
-      || creases.length > 0;
+      || (!isFlat && (engaged() ? lens.amt < .995 : lens.amt > .005))
+      || (isFlat && hover && now - decodeStart < DECODE_MS + 50);
     if (settling) raf = requestAnimationFrame(frame);
     else last = 0;
   }
@@ -666,7 +640,7 @@
     gl.bindTexture(gl.TEXTURE_2D, lookupTex);
     gl.activeTexture(gl.TEXTURE0);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    if (paperMode()) gl.clearColor(.955, .94, .905, 1); else gl.clearColor(.012, .014, .02, 1);
+    if (flatMode()) gl.clearColor(.004, .02, .008, 1); else gl.clearColor(.012, .014, .02, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, outBuf);
@@ -678,10 +652,12 @@
     gl.uniform2f(U.uHover, hover ? hover.col : -999, hover ? hover.row : -999);
     gl.uniform1f(U.uHoverOn, hover ? 1 : 0);
     gl.uniform1f(U.uNormal, 1.7);
-    gl.uniform1f(U.uMode, paperMode() ? 1 : 0);
+    gl.uniform1f(U.uMode, window.wallTheme?.sheet === 'terminal' ? 1 : 0);
     gl.uniform1f(U.uStagger, stagger());
-    gl.uniform4fv(U.uCrease, creaseData);
-    gl.uniform1fv(U.uCreaseW, creaseWeight);
+    gl.uniform1f(U.uDecode, Math.min(1, (now - decodeStart) / DECODE_MS));
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, glyphTex);
+    gl.activeTexture(gl.TEXTURE0);
     gl.drawElements(gl.TRIANGLES, (gcols - 1) * (grows - 1) * 6, gl.UNSIGNED_INT, 0);
   }
 
@@ -710,7 +686,7 @@
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); contextLost = true; document.body.classList.remove('sheet-on'); });
   window.addEventListener('resize', () => { layoutKey = ''; wake(); });
   reducedMotion.addEventListener('change', wake);
-  document.addEventListener('themechange', () => { clearSim(); creases.length = 0; updateCreases(performance.now()); layoutKey = ''; composedFlat = false; wake(); });
+  document.addEventListener('themechange', () => { clearSim(); layoutKey = ''; composedFlat = false; wake(); });
   document.addEventListener('focusin', wake);
 
   window.wallSheet = {
@@ -726,8 +702,6 @@
       if (index >= 0 && !loading[index]) { levels[index] = 0; wake(); }
     },
     // Touch taps: the DOM button for the cover drawn under this pointer event.
-    // Crease the paper at a screen point as if flicked with velocity (vx, vy) px/s.
-    crumple(x, y, vx, vy) { if (on() && paperMode() && !motionOff() && pitch) { addCrease(performance.now(), x, y, vx, vy); wake(); } },
     coverAt(e) { return on() && posX ? cells[cellAtScreen(e.clientX, e.clientY).index] || null : null; },
   };
   wake();

@@ -1,19 +1,20 @@
 'use strict';
-// Animated lettering for the landing headline, plus the hand-drawn line filter
-// the Paper theme uses on its panels.
-//
-// The headline is split into word and letter spans so each theme's CSS can move
-// letters on their own (Neon flickers single tubes, Paper boils like stop-motion,
-// Riso pastes letters up crooked, Aqua bobs them). Chrome draws the headline as
-// liquid metal in WebGL, lit like the dock borders in rings.js; without WebGL2
-// it keeps the CSS gradient.
+// Theme effects that need more than CSS:
+// - the landing headline split into word and letter spans, so each theme's CSS
+//   can move single letters (Neon tubes flicker, Comic letters boil, Material
+//   letters swell, Terminal types them out);
+// - Chrome: the headline drawn as liquid metal in WebGL, lit like the dock
+//   borders in rings.js, with drips and tendrils growing off the letters;
+// - Liquid glass: the headline as glass letters that refract the wall behind;
+// - Comic: the boiling line filter and three hand-jittered sets of doodles
+//   for the gutters.
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-
-  // ---------- hand-drawn line filter ----------
-  // feTurbulence with a seed that steps a few times a second makes lines "boil",
-  // like a cartoon redrawn on every frame.
   const svgNS = 'http://www.w3.org/2000/svg';
+
+  // ---------- SVG filters ----------
+  // feTurbulence with a seed that steps a few times a second makes lines "boil",
+  // like a cartoon redrawn every frame. glass-bend warps what is behind glass.
   const defs = document.createElementNS(svgNS, 'svg');
   defs.setAttribute('aria-hidden', 'true');
   defs.setAttribute('width', '0'); defs.setAttribute('height', '0');
@@ -23,8 +24,42 @@
       ${reduced.matches ? '' : '<animate attributeName="seed" values="1;4;7;2" dur=".5s" calcMode="discrete" repeatCount="indefinite"/>'}
     </feTurbulence>
     <feDisplacementMap in="SourceGraphic" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
-  defs.innerHTML = boil('boil', 3, .03) + boil('boil-line', 4.5, .022);
+  defs.innerHTML = boil('boil', 3, .03) + boil('boil-line', 4.5, .022) + `
+    <filter id="glass-bend" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="1" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter>`;
   document.body.prepend(defs);
+
+  // ---------- Comic doodles ----------
+  // Small ink drawings for the horizontal gutters. The tile is two pitches wide
+  // and two tall (viewBox 200x200); gutters run along y=50 and y=150. Three
+  // copies with different hand wobble are swapped a few times a second.
+  const DOODLES = [
+    // star
+    (x, y) => `<path d="M${x} ${y - 10}l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffd23f"/>`,
+    // spiral
+    (x, y) => `<path d="M${x} ${y}c2-2 5 0 4 3s-6 4-8 1-1-9 4-10 10 3 9 9-7 9-12 7" fill="none"/>`,
+    // lightning bolt
+    (x, y) => `<path d="M${x + 3} ${y - 11}l-8 12h6l-4 10 10-14h-6l4-8z" fill="#ff5e3a"/>`,
+    // heart
+    (x, y) => `<path d="M${x} ${y + 8}c-9-6-11-10-9-14s7-3 9 1c2-4 7-5 9-1s0 8-9 14z" fill="#ff7aa8"/>`,
+    // three motion dashes
+    (x, y) => `<path d="M${x - 10} ${y - 5}h12M${x - 6} ${y}h15M${x - 10} ${y + 5}h10" fill="none"/>`,
+    // little cloud
+    (x, y) => `<path d="M${x - 9} ${y + 4}c-4 0-4-6 0-6 0-5 7-6 9-2 2-3 8-2 8 2 4 0 4 6 0 6z" fill="#fff"/>`,
+    // exclamation
+    (x, y) => `<path d="M${x} ${y - 10}l-1 13" fill="none"/><circle cx="${x - 1}" cy="${y + 8}" r="1.6" fill="#1c1a17"/>`,
+    // swirl star
+    (x, y) => `<path d="M${x - 8} ${y}h16M${x} ${y - 8}v16M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12" fill="none"/>`,
+  ];
+  const SPOTS = [[25, 50], [75, 50], [125, 50], [175, 50], [0, 150], [50, 150], [100, 150], [150, 150], [200, 150]];
+  const order = SPOTS.map((_, i) => (i * 5 + 3) % DOODLES.length);
+  const jitter = (path, amount) => path.replace(/-?\d+(\.\d+)?/g, n => (parseFloat(n) + (Math.random() - .5) * amount).toFixed(1));
+  for (let v = 1; v <= 3; v++) {
+    const body = SPOTS.map(([x, y], i) => jitter(DOODLES[order[i]](x, y), 1.4)).join('');
+    const svg = `<svg xmlns="${svgNS}" viewBox="0 0 200 200"><g stroke="#1c1a17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+    document.body.style.setProperty('--doodle-' + v, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  }
 
   const title = document.querySelector('#hero-title');
   if (!title) return;
@@ -50,42 +85,138 @@
     }
     title.append(span);
   });
+  title.style.setProperty('--n', letters.length);
   // A couple of neon tubes buzz now and then.
   for (const i of [3, 11, 22]) letters[i % letters.length]?.classList.add('buzz');
 
-  // ---------- liquid chrome ----------
+  // Where the page put each letter, relative to the headline box (CSS px).
+  function measure() {
+    const box = title.getBoundingClientRect();
+    const style = getComputedStyle(title);
+    const size = parseFloat(style.fontSize);
+    const font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.font = font;
+    const ascent = probe.measureText('H').fontBoundingBoxAscent;
+    const spots = letters.map(c => {
+      const r = c.getBoundingClientRect();
+      return {ch: c.textContent, x: r.left - box.left, y: r.top - box.top + ascent, w: r.width, top: r.top - box.top, h: r.height};
+    });
+    return {box, style, size, font, spots};
+  }
+
+  // ---------- Liquid glass headline ----------
+  // A blurred, brightened copy of the wall shows through letter-shaped holes
+  // (clip-path on a backdrop-filter layer), with a light rim on top.
+  const glass = document.createElement('div');
+  glass.className = 'glass-title';
+  glass.setAttribute('aria-hidden', 'true');
+  title.prepend(glass);
+  let glassKey = '';
+  function buildGlass() {
+    const m = measure();
+    const key = [m.box.width, m.box.height, m.font].join();
+    if (key === glassKey) return;
+    glassKey = key;
+    const ls = m.style.letterSpacing === 'normal' ? 0 : m.style.letterSpacing;
+    const texts = m.spots.map(s => `<text x="${s.x.toFixed(1)}" y="${s.y.toFixed(1)}">${s.ch.replace('&', '&amp;').replace('<', '&lt;')}</text>`).join('');
+    const fontAttrs = `font-family="${m.style.fontFamily.replace(/"/g, "'")}" font-size="${m.size}" font-weight="${m.style.fontWeight}" letter-spacing="${ls}"`;
+    glass.innerHTML = `
+      <svg class="glass-shadow" width="${m.box.width}" height="${m.box.height}"><g ${fontAttrs}>${texts}</g></svg>
+      <svg width="0" height="0" style="position:absolute"><clipPath id="glass-clip" ${fontAttrs}>${texts}</clipPath></svg>
+      <div class="glass-fill"></div>
+      <svg class="glass-rim" width="${m.box.width}" height="${m.box.height}">
+        <defs><linearGradient id="glass-rim-light" x1="0" y1="0" x2=".3" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".15"/>
+          <stop offset=".8" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs>
+        <g ${fontAttrs}>${texts}</g></svg>`;
+  }
+
+  // ---------- Liquid chrome ----------
   const vs = `#version 300 es
   in vec2 aPos; out vec2 vUv;
   void main(){ vUv = aPos * .5 + .5; gl_Position = vec4(aPos, 0., 1.); }`;
   const fs = `#version 300 es
   precision highp float;
   in vec2 vUv; out vec4 outColor;
-  uniform sampler2D uSharp, uSoft;
+  uniform sampler2D uMask;
   uniform vec2 uSize;
-  uniform float uTime, uBlur, uAmp;
+  uniform float uTime, uBlur, uFont, uCount;
+  uniform vec3 uAnch[32];          // x, y (px), direction (1 drips down, -1 rises)
+  const int MAXA = 32;
   float t;
+  float hash(float x){ return fract(sin(x * 12.9898) * 43758.5453); }
+  float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
+  float seg(vec2 p, vec2 a, vec2 b, float ra, float rb){
+    vec2 pa = p - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0., 1.);
+    return length(pa - ba * h) - mix(ra, rb, h);
+  }
   // Slow currents that push the metal around, in px.
   vec2 flow(vec2 p){
-    return uAmp * vec2(sin(p.y * .045 + t * 1.1) + .6 * sin(p.x * .021 - t * .7 + p.y * .013),
-                       sin(p.x * .038 - t * .9) + .6 * sin(p.y * .027 + t * 1.3 + p.x * .011));
+    float a = uFont * .009;
+    return a * vec2(sin(p.y * .045 + t * 1.1) + .6 * sin(p.x * .021 - t * .7 + p.y * .013),
+                    sin(p.x * .038 - t * .9) + .6 * sin(p.y * .027 + t * 1.3 + p.x * .011));
   }
-  float soft(vec2 p){ return texture(uSoft, (p + flow(p)) / uSize).a; }
+  // Signed distance to the metal (px, negative inside): the blurred letters,
+  // thresholded low so they come out bold and round, merged with tendrils.
+  float field(vec2 p){
+    float m = texture(uMask, (p + flow(p)) / uSize).a;
+    float F = (.36 - m) * uBlur * 2.6;
+    float reach = uFont * .5;
+    for (int i = 0; i < MAXA; i++) {
+      float fi = float(i);
+      if (fi >= uCount) break;
+      vec3 A = uAnch[i];
+      vec2 q = vec2(p.x - A.x, (p.y - A.y) * A.z);
+      if (abs(q.x) > reach || q.y < -uFont * .12 || q.y > reach * 1.9) continue;
+      float cyc = t * (.07 + .07 * hash(fi * 3.1)) + hash(fi * 7.7);
+      float k = floor(cyc), u = fract(cyc), id = fi + k * 37.3;
+      if (hash(id + 1.3) < .25) continue;                      // some anchors rest each cycle
+      float Lmax = reach * (.4 + .6 * hash(id + 2.9)) * (A.z < 0. ? .55 : 1.);
+      float grow = smoothstep(0., .45, u), shrink = smoothstep(.45, .85, u);
+      float Ln = Lmax * grow * (1. - shrink);
+      float bend = (hash(id + 4.4) - .5) * .7 + .15 * sin(t * 1.3 + fi);
+      float r0 = uFont * (.024 + .014 * hash(id + 5.1));
+      vec2 a = vec2(0., -uFont * .04), m2 = vec2(bend * Ln * .3, Ln * .55), b = vec2(bend * Ln, Ln);
+      float T = smin(seg(q, a, m2, r0, r0 * .6), seg(q, m2, b, r0 * .6, r0 * .38), 2.);
+      // A fork off the middle, and sometimes a twig off the fork.
+      float bl = smoothstep(.12, .5, u) * (1. - shrink);
+      if (hash(id + 6.2) > .35) {
+        float side = hash(id + 7.6) > .5 ? 1. : -1.;
+        vec2 e = m2 + vec2(side * Lmax * (.25 + .25 * hash(id + 8.8)), Lmax * (.2 + .2 * hash(id + 9.4))) * bl;
+        T = smin(T, seg(q, m2, e, r0 * .45, r0 * .18), 1.6);
+        if (hash(id + 10.3) > .5) {
+          vec2 f = e + vec2(side * Lmax * .15, Lmax * .18) * smoothstep(.25, .55, u) * (1. - shrink);
+          T = smin(T, seg(q, e, f, r0 * .2, r0 * .09), 1.);
+        }
+      }
+      if (Ln > .5) F = smin(F, T, uFont * .03);
+      // The drop at the tip pinches off and falls, shrinking.
+      float fly = smoothstep(.45, 1., u);
+      float rd = r0 * .95 * (1. - smoothstep(.65, 1., u));
+      if (rd > .05) {
+        vec2 dp = vec2(bend * Lmax * (1. + .25 * fly), Lmax * (1. + 1.1 * fly * fly));
+        F = smin(F, length(q - dp) - rd, 1.5);
+      }
+    }
+    return F;
+  }
+  float height(float F){ float W = uFont * .06, dd = clamp(-F, .02, W); return sqrt(dd * (2. * W - dd)); }
   void main(){
     t = uTime;
     vec2 p = vec2(vUv.x, 1. - vUv.y) * uSize;          // px, y down
-    float m = texture(uSharp, (p + flow(p)) / uSize).a;
-    float aa = max(fwidth(m), .02);
-    float alpha = smoothstep(.5 - aa, .5 + aa, m);
-    float s0 = soft(p);
-    float shadow = .45 * s0 * (1. - alpha);
+    float F = field(p);
+    float aa = max(fwidth(F), .3);
+    float alpha = clamp(.5 - F / aa, 0., 1.);
+    float shadow = .45 * exp(-max(F, 0.) / (uFont * .05)) * (1. - alpha);
     if (alpha <= 0. && shadow < .01) discard;
     vec3 col = vec3(0.);
     if (alpha > 0.) {
-      // The blurred mask is the height of the metal: round at the edges, flat inside.
-      float e = 1.5;
-      vec2 grad = vec2(soft(p + vec2(e, 0.)) - soft(p - vec2(e, 0.)), soft(p + vec2(0., e)) - soft(p - vec2(0., e))) / (2. * e);
-      vec2 ripple = .22 * vec2(sin(p.y * .05 + t * 1.2 + p.x * .01), cos(p.x * .043 - t * .8));
-      vec3 nrm = normalize(vec3(-grad * uBlur * 2.2 + ripple, 1.));
+      float e = .6, h0 = height(F);
+      vec2 grad = vec2(height(field(p + vec2(e, 0.))) - h0, height(field(p + vec2(0., e))) - h0) / e;
+      vec2 ripple = .18 * vec2(sin(p.y * .05 + t * 1.2 + p.x * .01), cos(p.x * .043 - t * .8));
+      vec3 nrm = normalize(vec3(-grad * .8 + ripple, 1.));
       vec3 r = reflect(vec3(0., 0., -1.), nrm);
       float k = r.y + .25 * r.x + .12 * sin(4. * r.x + r.z + t * .4) + .3 * sin(p.y / uSize.y * 3. + p.x * .004 - t * .35);
       float light = .16 + .55 * exp(-5. * abs(k + .55)) + .94 * exp(-12. * abs(k - .12)) + .65 * smoothstep(.65, .97, k);
@@ -98,8 +229,7 @@
   canvas.className = 'liquid-title';
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: false});
-  let U = null, sharpTex, softTex, ready = false, raf = 0, time = 0, last = 0, w = 0, h = 0;
-  const MARGIN = 24;
+  let U = null, maskTex, ready = false, raf = 0, time = 0, last = 0, w = 0, h = 0, margin = 0;
   if (gl) {
     const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const prog = gl.createProgram();
@@ -113,60 +243,67 @@
       const loc = gl.getAttribLocation(prog, 'aPos');
       gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
       U = {};
-      for (const name of ['uSharp', 'uSoft', 'uSize', 'uTime', 'uBlur', 'uAmp']) U[name] = gl.getUniformLocation(prog, name);
-      const tex = unit => {
-        const t = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
-        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-        return t;
-      };
-      sharpTex = tex(0); softTex = tex(1);
-      gl.uniform1i(U.uSharp, 0); gl.uniform1i(U.uSoft, 1);
+      for (const name of ['uMask', 'uSize', 'uTime', 'uBlur', 'uFont', 'uCount', 'uAnch']) U[name] = gl.getUniformLocation(prog, name);
+      maskTex = gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.uniform1i(U.uMask, 0);
       title.prepend(canvas);
     } else console.warn('liquid title:', gl.getProgramInfoLog(prog));
   }
-  const chrome = () => U && window.wallThemeName === 'chrome';
+  const theme = () => window.wallThemeName;
 
-  // Draw the letters where the page put them, so wrapping and kerning match.
+  // Draw the letters where the page put them, blur them, and pick the points
+  // where drips hang (the lowest ink in a letter) and tendrils rise (the highest).
   function bake() {
     ready = false;
-    if (!chrome()) return;
-    const box = title.getBoundingClientRect();
-    w = box.width + 2 * MARGIN; h = box.height + 2 * MARGIN;
-    if (box.width < 1) return;
+    const m = measure();
+    if (m.box.width < 1) return;
+    const size = m.size;
+    margin = Math.round(size * .9);
+    w = m.box.width + 2 * margin; h = m.box.height + 2 * margin;
     const dpr = Math.min(devicePixelRatio || 1, 2);
-    const style = getComputedStyle(title);
-    const size = parseFloat(style.fontSize);
     const sharp = document.createElement('canvas'), soft = document.createElement('canvas');
     sharp.width = soft.width = Math.round(w * dpr); sharp.height = soft.height = Math.round(h * dpr);
-    const g = sharp.getContext('2d');
+    const g = sharp.getContext('2d', {willReadFrequently: true});
     g.scale(dpr, dpr);
-    g.font = `${style.fontStyle} ${style.fontWeight} ${size}px ${style.fontFamily}`;
-    g.fillStyle = '#fff';
-    const ascent = g.measureText('H').fontBoundingBoxAscent;
-    g.filter = `blur(${(size * .008).toFixed(2)}px)`;   // rounds the corners a little, like a liquid
-    for (const c of letters) {
-      const r = c.getBoundingClientRect();
-      g.fillText(c.textContent, r.left - box.left + MARGIN, r.top - box.top + MARGIN + ascent);
-    }
-    const blur = Math.max(3, size * .04);
-    const s = soft.getContext('2d');
-    s.filter = `blur(${(blur * dpr).toFixed(1)}px)`;
-    s.drawImage(sharp, 0, 0);
-    Object.assign(canvas.style, {left: -MARGIN + 'px', top: -MARGIN + 'px', width: w + 'px', height: h + 'px'});
+    g.font = m.font;
+    g.fillStyle = g.strokeStyle = '#fff';
+    g.lineWidth = size * .035; g.lineJoin = 'round';      // fattens thin serifs so the metal reads
+    for (const s of m.spots) { g.fillText(s.ch, s.x + margin, s.y + margin); g.strokeText(s.ch, s.x + margin, s.y + margin); }
+    const data = g.getImageData(0, 0, sharp.width, sharp.height).data;
+    const ink = (x, y) => data[(Math.round(y * dpr) * sharp.width + Math.round(x * dpr)) * 4 + 3] > 128;
+    const anchors = [];
+    m.spots.forEach((s, i) => {
+      if (!/[a-z]/i.test(s.ch) || anchors.length >= 32) return;
+      let low = null, high = null;
+      for (let k = 1; k <= 7; k++) {
+        const x = s.x + margin + s.w * k / 8;
+        for (let y = s.top + s.h + margin; y > s.top + margin; y -= 1) if (ink(x, y)) { if (!low || y > low[1]) low = [x, y]; break; }
+        for (let y = s.top + margin; y < s.top + s.h + margin; y += 1) if (ink(x, y)) { if (!high || y < high[1]) high = [x, y]; break; }
+      }
+      if (low && i % 2 === 0) anchors.push([low[0], low[1] - 1, 1]);
+      if (high && i % 5 === 2 && anchors.length < 32) anchors.push([high[0], high[1] + 1, -1]);
+    });
+    const blur = Math.max(2, size * .022);
+    const s2 = soft.getContext('2d');
+    s2.filter = `blur(${(blur * dpr).toFixed(1)}px)`;
+    s2.drawImage(sharp, 0, 0);
+    Object.assign(canvas.style, {left: -margin + 'px', top: -margin + 'px', width: w + 'px', height: h + 'px'});
     canvas.width = sharp.width; canvas.height = sharp.height;
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sharpTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sharp);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, softTex);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, maskTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, soft);
     gl.uniform1f(U.uBlur, blur);
-    gl.uniform1f(U.uAmp, Math.max(.8, size * .011));
+    gl.uniform1f(U.uFont, size);
+    gl.uniform1f(U.uCount, anchors.length);
+    if (anchors.length) gl.uniform3fv(U.uAnch, anchors.flat());
     ready = true;
   }
 
   function frame(now) {
     raf = 0;
-    const live = chrome() && !document.hidden;
+    if (theme() === 'glass') buildGlass();
+    const live = U && theme() === 'chrome' && !document.hidden;
     title.classList.toggle('liquid', live && ready);
     if (!live) { last = 0; return; }
     if (!ready) { bake(); title.classList.toggle('liquid', ready); if (!ready) return; }
@@ -183,14 +320,13 @@
     else last = 0;
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  const rebake = () => { ready = false; wake(); };
-  if (U) {
-    new ResizeObserver(rebake).observe(title);
-    document.fonts?.ready.then(rebake);
-    document.addEventListener('themechange', rebake);
-    document.addEventListener('visibilitychange', wake);
-    reduced.addEventListener('change', wake);
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); U = null; title.classList.remove('liquid'); });
-    wake();
-  }
+  const rebake = () => { ready = false; glassKey = ''; wake(); };
+  new ResizeObserver(rebake).observe(title);
+  document.fonts?.ready.then(rebake);
+  document.fonts?.addEventListener?.('loadingdone', rebake);
+  document.addEventListener('themechange', rebake);
+  document.addEventListener('visibilitychange', wake);
+  reduced.addEventListener('change', wake);
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); U = null; title.classList.remove('liquid'); });
+  wake();
 })();

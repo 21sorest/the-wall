@@ -204,7 +204,6 @@ function paint() {
     }
   }
 }
-let lastCrumple = 0;
 function tick(time) {
   frame = 0;
   if (albumDialog.open) return;
@@ -212,20 +211,12 @@ function tick(time) {
   previousTime = time;
   let moving = false;
   if (landing && !drag && !reducedMotion.matches) {
-    // The landing page's sample wall wanders on its own, as if someone were
-    // steering it: the heading turns slowly and now and then it sweeps faster.
+    // The landing page's sample wall pans slowly on its own, turning gently.
     const t = time / 1000;
-    const heading = .45 + 1.2 * Math.sin(t * .13) + .5 * Math.sin(t * .051 + 1);
-    const speed = 46 + 190 * Math.pow(.5 + .5 * Math.sin(t * .8), 6);
-    const vx = Math.cos(heading) * speed, vy = Math.sin(heading) * speed;
-    targetX += vx * elapsed / 1000;
-    targetY += vy * elapsed / 1000;
+    const heading = .5 + .9 * Math.sin(t * .045) + .35 * Math.sin(t * .017 + 1);
+    targetX += Math.cos(heading) * 30 * elapsed / 1000;
+    targetY += Math.sin(heading) * 30 * elapsed / 1000;
     moving = true;
-    // On paper, a fast sweep crumples the sheet somewhere on screen.
-    if (speed > 170 && time - lastCrumple > 700) {
-      lastCrumple = time;
-      window.wallSheet?.crumple?.(innerWidth * (.15 + .7 * Math.random()), innerHeight * (.15 + .7 * Math.random()), vx * 8, vy * 8);
-    }
   } else if (pointer && !drag && !reducedMotion.matches) {
     // Cursor position steers a continuous camera velocity, not a finite offset.
     const direction = value => Math.sign(value) * Math.pow(Math.max(0,(Math.abs(value) - .16) / .84),2);
@@ -644,23 +635,15 @@ if (themePanel) {
 
 // ---------- Landing page: cycle the themes behind the headline ----------
 const CYCLE_MS = 4000;
-let cycleTimer = 0;
+let cycleTimer = 0, pinned = false;
 function cycleTheme(name) {
-  const curtain = document.querySelector('#curtain');
-  const swap = () => {
-    window.setWallTheme(name);
-    markTheme(document.querySelector('#theme-dots'));
-  };
-  if (reducedMotion.matches || !curtain) swap();
-  else {
-    // Fade the wall out, switch, fade back in. The headline and button stay put.
-    curtain.classList.add('shut');
-    setTimeout(() => { swap(); requestAnimationFrame(() => curtain.classList.remove('shut')); }, 260);
-  }
+  // Swap in place; the wall keeps panning underneath.
+  window.setWallTheme(name);
+  markTheme(document.querySelector('#theme-dots'));
 }
 function scheduleCycle() {
   clearTimeout(cycleTimer);
-  if (reducedMotion.matches) return;   // the still version keeps one theme
+  if (reducedMotion.matches || pinned) return;   // the still version keeps one theme
   cycleTimer = setTimeout(() => {
     if (!document.hidden && !albumDialog.open && !makeDialog.open) {
       const order = window.THEME_ORDER;
@@ -671,7 +654,8 @@ function scheduleCycle() {
 }
 if (landing) {
   const dots = document.querySelector('#theme-dots');
-  themeButtons(dots, name => { cycleTheme(name); scheduleCycle(); });
+  // Picking a theme stops the cycle so the visitor can look at it.
+  themeButtons(dots, name => { cycleTheme(name); pinned = true; clearTimeout(cycleTimer); });
   document.querySelector('#hero-cta').addEventListener('click', openMake);
   const ownLink = document.querySelector('#hero-own');
   if (ownLink) ownLink.hidden = !readSaved();

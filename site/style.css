@@ -25,7 +25,7 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:var(--ground);color:var(--ink);transition:background-color .3s}
+body{background:var(--ground);color:var(--ink)}
 :focus-visible{outline:2px solid #e8eeff;outline-offset:2px}
 
 /* Wall. The DOM covers stay for focus, screen readers and clicks; the sheet hides them. */
@@ -71,6 +71,7 @@ body.sheet-on #wall{opacity:0}
 }
 /* lettering.js draws the headline as liquid metal and adds .liquid once it is ready. */
 .liquid-title{position:absolute;pointer-events:none;display:none}
+[data-theme=chrome] #hero-title{letter-spacing:0}
 [data-theme=chrome] #hero-title.liquid{background:none;color:transparent;animation:none}
 [data-theme=chrome] #hero-title.liquid .liquid-title{display:block}
 
@@ -149,8 +150,6 @@ body.sheet-on #wall{opacity:0}
 
 /* Landing page. The headline grows upward from a fixed line, so the button
    below it never moves when the theme (and its font) changes. */
-#curtain{position:fixed;inset:0;z-index:200;background:var(--ground);opacity:0;pointer-events:none;transition:opacity .26s ease,background-color .26s}
-#curtain.shut{opacity:1}
 #hero{position:fixed;left:50%;bottom:calc(50% - 30px);z-index:250;width:min(1100px,92vw);transform:translateX(-50%);text-align:center;pointer-events:none}
 #hero:before{content:"";position:absolute;inset:-18% -12% -40%;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--ground) 80%,transparent),transparent);pointer-events:none}
 #hero-title{position:relative;margin:0;font:400 clamp(48px,9vw,132px)/.9 var(--display);letter-spacing:-.03em;padding-bottom:.08em;text-wrap:balance}
@@ -177,7 +176,7 @@ body.sheet-on #wall{opacity:0}
   #theme-dots button{padding:6px}
 }
 @media(prefers-reduced-motion:reduce){
-  .cover,.cover:after,#liked-tracks a,#curtain,body{transition:none}
+  .cover,.cover:after,#liked-tracks a,body{transition:none}
   :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#theme-panel,#album-title,#make-title,#hero-title){animation:none!important}
   #drop-zone{transition:none}
 }
