@@ -3,6 +3,9 @@ const wall = document.querySelector('#wall');
 const albumDialog = document.querySelector('#album-dialog');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+// index.html is the landing page (sample wall, cycling themes); wall.html shows a wall.
+const page = document.body.dataset.page || 'wall';
+const landing = page === 'landing';
 function shuffle(list) {
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -47,6 +50,7 @@ function createCell(index) {
   cell.dataset.album = album.id;
   cell.setAttribute('aria-label', album.name + ' by ' + album.artist + ', view liked tracks');
   cell.setAttribute('aria-haspopup','dialog');
+  cell.style.setProperty('--lean', ((index * 37 % 9) - 4) * .6 + 'deg');   // used by Riso poster
   cell.addEventListener('click', event => {
     if (!event.defaultPrevented) openAlbum(album,cell);
   });
@@ -103,23 +107,31 @@ function layout() {
   window.wallSheet?.relayout();
   cancelAnimationFrame(frame); frame = 0;
   clearHover(); pointer = null; drag = null;
+  const theme = window.wallTheme;
   const width = viewport.clientWidth, height = viewport.clientHeight;
-  tile = clamp(Math.round(Math.sqrt(width * height / 150)),64,124);
-  pitch = tile + 2;
+  // Keep the camera at the same place in the wall when the grid changes size.
+  const spanX = columns * pitch, spanY = rows * pitch;
+  const keep = Number.isFinite(cameraX) && spanX > 0 ? {x: cameraX / spanX, y: cameraY / spanY} : null;
+  tile = clamp(Math.round(Math.sqrt(width * height / theme.density)),64,124);
+  pitch = tile + theme.gap;
   columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
   rows = Math.max(Math.ceil(height / pitch) + 5, Math.ceil(items.length / columns));
+  if (theme.stagger && rows % 2) rows++;   // odd rows shift right, so the row count stays even across the wrap
   anchorX = anchorY = undefined;
   wall.dataset.mode = mode;
   wall.style.setProperty('--columns',columns);
   wall.style.setProperty('--tile',tile + 'px');
+  wall.style.setProperty('--gap',theme.gap + 'px');
+  wall.style.setProperty('--pitch',pitch + 'px');
   const count = columns * rows;
   while (cells.length < count) {const cell = createCell(cells.length); cells.push(cell); wall.append(cell);}
   while (cells.length > count) cells.pop().remove();
   maxX = columns * pitch - 2 - width - 4;
   maxY = rows * pitch - 2 - height - 4;
-  cameraX = targetX = (maxX + 4) / 2;
-  cameraY = targetY = (maxY + 4) / 2;
+  cameraX = targetX = keep ? keep.x * columns * pitch : (maxX + 4) / 2;
+  cameraY = targetY = keep ? keep.y * rows * pitch : (maxY + 4) / 2;
   paint();
+  if (landing) wake();
 }
 function screenPosition(index) {
   return {x:positions[index].x + anchorX - cameraX, y:positions[index].y + anchorY - cameraY};
@@ -132,9 +144,10 @@ function paint() {
     anchorX = nextX;
     anchorY = nextY;
     const margin = tile * 1.5;
+    const stagger = window.wallTheme.stagger || 0;
     for (let index = 0; index < cells.length; index++) {
       const row = Math.floor(index / columns);
-      const x = wrap((index % columns) * pitch - anchorX + margin,columns * pitch) - margin;
+      const x = wrap(((index % columns) + (row % 2) * stagger) * pitch - anchorX + margin,columns * pitch) - margin;
       const y = wrap(row * pitch - anchorY + margin,rows * pitch) - margin;
       positions[index] = {x,y};
       const cell = cells[index];
@@ -145,29 +158,31 @@ function paint() {
     positions.length = cells.length;
   }
   wall.style.transform = 'translate3d(' + (anchorX - cameraX) + 'px,' + (anchorY - cameraY) + 'px,0)';
-  // The WebGL sheet (sheet.js) draws hover itself. This per-tile version runs only without WebGL2.
+  // The WebGL sheet (sheet.js) draws hover itself. This per-tile version runs for
+  // the DOM themes, and for sheet themes without WebGL2.
   if (!pointer || reducedMotion.matches || window.wallSheet?.on()) {
     if (active.length) clearHover();
     return;
   }
+  const hover = window.wallTheme.hover;
   const row = wrap(Math.floor((pointer.y + cameraY) / pitch),rows);
-  const col = wrap(Math.floor((pointer.x + cameraX) / pitch),columns);
+  const col = wrap(Math.floor((pointer.x + cameraX) / pitch - (row % 2) * (window.wallTheme.stagger || 0)),columns);
   const index = row * columns + col;
   const changed = index !== hoverIndex;
   if (changed) clearHover();
   hoverIndex = index;
   const center = screenPosition(index);
   const centerX = center.x + tile / 2, centerY = center.y + tile / 2;
-  const radius = 2;
+  const radius = hover.radius;
   for (let r = row - radius; r <= row + radius; r++) {
     for (let c = col - radius; c <= col + radius; c++) {
       const dx = (c - col) * pitch, dy = (r - row) * pitch;
-      const strength = Math.max(0,1 - Math.hypot(dx,dy) / (pitch * 2.5));
+      const strength = Math.max(0,1 - Math.hypot(dx,dy) / (pitch * (radius + .5)));
       const selected = r === row && c === col;
       if (!strength || (!changed && !selected)) continue;
-      const scale = selected ? 1.85 : 1 + strength * .6;
+      const scale = selected ? hover.scale : 1 + strength * (hover.spread || 0);
       const cell = cells[wrap(r,rows) * columns + wrap(c,columns)];
-      let shiftX = dx * strength * .28, shiftY = dy * strength * .28;
+      let shiftX = dx * strength * (hover.push || 0), shiftY = dy * strength * (hover.push || 0);
       if (selected) {
         // Magnify around the tile's center, but keep the entire cover on screen.
         shiftX = clamp(centerX,tile * scale / 2 + 2,innerWidth - tile * scale / 2 - 2) - centerX;
@@ -189,13 +204,29 @@ function paint() {
     }
   }
 }
+let lastCrumple = 0;
 function tick(time) {
   frame = 0;
   if (albumDialog.open) return;
   const elapsed = previousTime ? Math.min(120,time - previousTime) : 16.67;
   previousTime = time;
   let moving = false;
-  if (pointer && !drag && !reducedMotion.matches) {
+  if (landing && !drag && !reducedMotion.matches) {
+    // The landing page's sample wall wanders on its own, as if someone were
+    // steering it: the heading turns slowly and now and then it sweeps faster.
+    const t = time / 1000;
+    const heading = .45 + 1.2 * Math.sin(t * .13) + .5 * Math.sin(t * .051 + 1);
+    const speed = 46 + 190 * Math.pow(.5 + .5 * Math.sin(t * .8), 6);
+    const vx = Math.cos(heading) * speed, vy = Math.sin(heading) * speed;
+    targetX += vx * elapsed / 1000;
+    targetY += vy * elapsed / 1000;
+    moving = true;
+    // On paper, a fast sweep crumples the sheet somewhere on screen.
+    if (speed > 170 && time - lastCrumple > 700) {
+      lastCrumple = time;
+      window.wallSheet?.crumple?.(innerWidth * (.15 + .7 * Math.random()), innerHeight * (.15 + .7 * Math.random()), vx * 8, vy * 8);
+    }
+  } else if (pointer && !drag && !reducedMotion.matches) {
     // Cursor position steers a continuous camera velocity, not a finite offset.
     const direction = value => Math.sign(value) * Math.pow(Math.max(0,(Math.abs(value) - .16) / .84),2);
     const vx = direction(clamp(pointer.x / viewport.clientWidth * 2 - 1,-1,1));
@@ -393,9 +424,10 @@ function readSaved() {
 }
 function useWall(saved) {
   ownWall = saved;
-  document.title = saved ? saved.name + ' · TheWall' : 'TheWall';
-  document.querySelector('#make-own-label').textContent = saved ? 'New wall' : 'Make your own';
-  sampleButton.hidden = !saved;
+  if (!landing) document.title = saved ? saved.name + ' · TheWall' : 'TheWall';
+  const label = document.querySelector('#make-own-label');
+  if (label) label.textContent = saved ? 'New wall' : 'Make your own';
+  sampleButton.hidden = !saved || landing;
   showCollection(saved || window.ALBUM_COLLECTION);
   if (saved) lookUpArtistPhotos(saved);
 }
@@ -515,8 +547,9 @@ async function importFile(file) {
   try { collection = window.TheWallImport.buildCollection(await file.text()); }
   catch (error) { setStatus(error.message, true); return; }
   const name = file.name.replace(/\.csv$/i, '').replace(/_+/g, ' ').trim() || 'My wall';
-  const saved = {name, savedAt: new Date().toISOString(), albums: collection.albums, artists: collection.artists};
+  const saved = {name, savedAt: new Date().toISOString(), theme: ownWall?.theme || savedTheme(), albums: collection.albums, artists: collection.artists};
   const kept = saveWall(saved);
+  if (landing && kept) { location.href = 'wall.html#new'; return; }
   makeDialog.close();
   useWall(saved);
   const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
@@ -524,7 +557,8 @@ async function importFile(file) {
     + (kept ? '' : " This browser won't keep it after a reload."));
 }
 
-makeButton.addEventListener('click', openMake);
+// On a wall, the owner's corner button starts a new import. A visitor's goes to the landing page.
+makeButton?.addEventListener('click', () => { if (ownWall) openMake(); else location.href = 'index.html'; });
 document.querySelector('#close-make').addEventListener('click', () => makeDialog.close());
 makeDialog.addEventListener('click', event => { if (event.target === makeDialog) makeDialog.close(); });
 fileInput.addEventListener('change', () => { importFile(fileInput.files[0]); fileInput.value = ''; });
@@ -550,5 +584,115 @@ document.addEventListener('drop', event => {
   importFile(event.dataTransfer.files[0]);
 });
 
-useWall(readSaved());
-layout();
+// ---------- Themes ----------
+const THEME_KEY = 'thewall:theme';
+function savedTheme() {
+  try { return localStorage.getItem(THEME_KEY) || 'chrome'; } catch { return 'chrome'; }
+}
+document.addEventListener('themechange', () => {
+  if (!items) return;
+  clearHover();
+  layout();
+});
+// Wall page: the dock's theme button opens a picker. The choice is saved with the wall.
+const themeButton = document.querySelector('#theme-button');
+const themePanel = document.querySelector('#theme-panel');
+function closeThemes() {
+  if (!themePanel) return;
+  themePanel.hidden = true;
+  themeButton.setAttribute('aria-expanded','false');
+}
+function markTheme(container) {
+  container?.querySelectorAll('[data-theme-pick]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themePick === window.wallThemeName)));
+}
+function themeButtons(container, onPick) {
+  for (const name of window.THEME_ORDER) {
+    const theme = window.THEMES[name];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.themePick = name;
+    button.style.setProperty('--swatch-a', theme.swatch[0]);
+    button.style.setProperty('--swatch-b', theme.swatch[1]);
+    const dot = document.createElement('i'); dot.setAttribute('aria-hidden','true');
+    const label = document.createElement('span'); label.textContent = theme.label;
+    button.append(dot, label);
+    button.addEventListener('click', () => onPick(name));
+    container.append(button);
+  }
+  markTheme(container);
+}
+if (themePanel) {
+  themeButtons(themePanel, name => {
+    window.setWallTheme(name);
+    markTheme(themePanel);
+    if (ownWall) { ownWall.theme = name; saveWall(ownWall); }
+    try { localStorage.setItem(THEME_KEY, name); } catch {}
+  });
+  themeButton.addEventListener('click', () => {
+    const opening = themePanel.hidden;
+    closeFinder();
+    themePanel.hidden = !opening;
+    themeButton.setAttribute('aria-expanded', String(opening));
+    if (opening) themePanel.querySelector('[aria-pressed=true]')?.focus();
+  });
+  findButton.addEventListener('click', closeThemes);
+  document.addEventListener('pointerdown', event => {
+    if (!themePanel.contains(event.target) && !themeButton.contains(event.target)) closeThemes();
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !themePanel.hidden) { closeThemes(); themeButton.focus(); } });
+}
+
+// ---------- Landing page: cycle the themes behind the headline ----------
+const CYCLE_MS = 4000;
+let cycleTimer = 0;
+function cycleTheme(name) {
+  const curtain = document.querySelector('#curtain');
+  const swap = () => {
+    window.setWallTheme(name);
+    markTheme(document.querySelector('#theme-dots'));
+  };
+  if (reducedMotion.matches || !curtain) swap();
+  else {
+    // Fade the wall out, switch, fade back in. The headline and button stay put.
+    curtain.classList.add('shut');
+    setTimeout(() => { swap(); requestAnimationFrame(() => curtain.classList.remove('shut')); }, 260);
+  }
+}
+function scheduleCycle() {
+  clearTimeout(cycleTimer);
+  if (reducedMotion.matches) return;   // the still version keeps one theme
+  cycleTimer = setTimeout(() => {
+    if (!document.hidden && !albumDialog.open && !makeDialog.open) {
+      const order = window.THEME_ORDER;
+      cycleTheme(order[(order.indexOf(window.wallThemeName) + 1) % order.length]);
+    }
+    scheduleCycle();
+  }, CYCLE_MS);
+}
+if (landing) {
+  const dots = document.querySelector('#theme-dots');
+  themeButtons(dots, name => { cycleTheme(name); scheduleCycle(); });
+  document.querySelector('#hero-cta').addEventListener('click', openMake);
+  const ownLink = document.querySelector('#hero-own');
+  if (ownLink) ownLink.hidden = !readSaved();
+  albumDialog.addEventListener('close', wake);
+  reducedMotion.addEventListener('change', scheduleCycle);
+}
+
+// ---------- Start ----------
+if (landing) {
+  window.setWallTheme('chrome');
+  useWall(null);
+  layout();
+  scheduleCycle();
+} else {
+  const saved = readSaved();
+  window.setWallTheme(saved?.theme || savedTheme());
+  markTheme(themePanel);
+  useWall(saved);
+  layout();
+  if (saved && location.hash === '#new') {
+    history.replaceState(null, '', location.pathname);
+    showToast('Built your wall: ' + saved.albums.length.toLocaleString() + ' albums. Pick a theme from the dock.');
+  }
+}

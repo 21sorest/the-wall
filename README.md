@@ -4,13 +4,16 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
 
 ## Layout
 
-- `site/` is the static site. Open `site/index.html` in a browser, or serve the folder with any static server (for example `npx serve site`).
+- `site/` is the static site. `index.html` is the landing page and `wall.html` shows a wall. Open `site/index.html` in a browser, or serve the folder with any static server (for example `npx serve site`).
   - `albums.js` holds the sample collection (`window.ALBUM_COLLECTION`).
   - `app.js` handles the grid, camera, panning, search, the album dialog, and the "Make your own" import screen. An imported wall is saved in the browser's localStorage and replaces the sample wall until the visitor goes back to it. After an import it looks up artist photos through Spotify's oEmbed endpoint and saves them with the wall.
   - `import.js` turns an Exportify CSV into the collection shape `app.js` draws. It groups tracks the same way `scripts/extract_albums.py` does.
   - `sheet.js` draws the wall as one WebGL2 mesh so all covers bend together.
-  - `rings.js` draws the liquid-metal borders on the dock, search panel, and album window.
-  - `style.css` is the chrome theme (called Mercury in the friend's version). It is the only theme for now. A theme switcher is planned in `TODO.md`.
+  - `sheet.js` also draws the Paper theme's sheet, which creases when the pointer flicks across it.
+  - `rings.js` draws the liquid-metal borders on the dock, search panel, and album window in the Chrome theme.
+  - `lettering.js` splits the landing headline into letters for each theme's animation, draws it as liquid metal in Chrome, and adds the hand-drawn line filter Paper uses.
+  - `themes.js` lists the themes: renderer, gaps, stagger, density and hover. `setWallTheme(name)` switches.
+  - `style.css` is the layout and the Chrome theme (called Mercury in the friend's version). `themes.css` holds the other four.
   - Without WebGL2, the site shows a flat wall with per-cover hover instead of the bending sheet.
 - `scripts/extract_albums.py` turns an Exportify CSV into `albums.json` grouped by album.
 - `scripts/refresh_artist_images.py` fetches artist images for the Artists view and writes them into `site/albums.js`. `scripts/artist-images.json` caches past lookups so a rerun skips artists it already found.

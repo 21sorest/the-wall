@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090c"><meta name="description" content="A moving wall of album covers built from a Spotify playlist."><title>TheWall</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Bangers&family=Patrick+Hand&family=Big+Shoulders+Display:wght@600;800;900&family=Space+Mono:wght@400;700&family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Fredoka:wght@400;500;600&family=Nunito:wght@400;600;800&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head>
+<body data-page="wall" data-theme="chrome">
+<button id="make-own" type="button" aria-haspopup="dialog" aria-controls="make-dialog"><span id="make-own-label">Make your own</span></button>
+<main id="viewport" aria-label="Album cover wall. Move your pointer to explore, or drag on a touchscreen."><div id="wall"></div></main>
+<nav id="wall-switch" aria-label="Choose wall"><button type="button" data-mode="albums" aria-pressed="true">Albums</button><button type="button" data-mode="artists" aria-pressed="false">Artists</button><button id="find" aria-label="Search collection" aria-expanded="false" aria-controls="finder"><i aria-hidden="true"></i></button><button id="theme-button" aria-label="Choose a theme" aria-expanded="false" aria-controls="theme-panel"><i aria-hidden="true"></i></button></nav>
+<aside hidden id="theme-panel" aria-label="Themes"></aside>
+<aside hidden id="finder"><input type="search" id="query" aria-label="Search albums or artists"><div id="matches"></div></aside>
+<dialog id="album-dialog" aria-labelledby="album-title" aria-describedby="album-artist">
+  <button id="close-album" aria-label="Close album details" autofocus>×</button>
+  <div class="album-layout">
+    <div class="album-art"><img id="album-cover" alt=""><a id="album-link" target="_blank" rel="noopener">Open album on Spotify</a></div>
+    <section class="album-info"><p id="album-year"></p><h1 id="album-title"></h1><p id="album-artist"></p><div class="track-heading"><h2>Your liked tracks</h2><span id="track-count"></span></div><ol id="liked-tracks"></ol></section>
+  </div>
+</dialog>
+<dialog id="make-dialog" aria-labelledby="make-title">
+  <button id="close-make" aria-label="Close">×</button>
+  <h1 id="make-title">Make your own wall</h1>
+  <p class="make-lede">Turn a Spotify playlist into a wall of album covers. Export the playlist as a CSV with Exportify, then drop the file here.</p>
+  <ol class="make-steps">
+    <li>Open Exportify and sign in with Spotify.</li>
+    <li>Export a playlist, or your Liked Songs, as a CSV.</li>
+    <li>Come back to this tab and drop the file below.</li>
+  </ol>
+  <a id="get-csv" href="https://exportify.app/" target="_blank" rel="noopener">Get my Spotify CSV</a>
+  <label id="drop-zone"><input type="file" id="csv-file" accept=".csv,text/csv"><strong>Drop your CSV here</strong><span>or click to choose the file</span></label>
+  <p id="make-status" role="status" aria-live="polite"></p>
+  <button id="show-sample" type="button" hidden>Go back to the sample wall</button>
+</dialog>
+<p id="toast" role="status" aria-live="polite" hidden></p>
+<script src="albums.js"></script><script src="import.js"></script><script src="themes.js"></script><script src="app.js"></script><script src="sheet.js"></script><script src="rings.js"></script><script src="lettering.js"></script></body></html>

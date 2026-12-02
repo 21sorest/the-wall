@@ -216,7 +216,7 @@
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now) {
     raf = 0;
-    if (document.hidden) { last = 0; return; }
+    if (document.hidden || !window.wallTheme?.rings) { last = 0; return; }
     const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
     last = now;
     const still = reduced.matches;
@@ -238,7 +238,11 @@
   ring(document.querySelector('#finder'), 4.2);
   ring(document.querySelector('#album-dialog'), 5);
   ring(document.querySelector('#make-dialog'), 5);
-  ring(document.querySelector('#make-own'), 3.2);
+  const corner = document.querySelector('#make-own');
+  if (corner) ring(corner, 3.2);
+  const picker = document.querySelector('#theme-panel');
+  if (picker) ring(picker, 4.2);
+  document.addEventListener('themechange', () => { for (const r of rings) r.dirty = true; wake(); });
   // Panels and the dialog appear without resizing the page; wake on those too.
   new MutationObserver(() => { for (const r of rings) r.dirty = true; wake(); })
     .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['hidden', 'open']});
