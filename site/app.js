@@ -10,16 +10,29 @@ function shuffle(list) {
   }
   return list;
 }
-const albums = shuffle([...window.ALBUM_COLLECTION.albums]);
 const cells = [];
-const albumsById = new Map(albums.map(album => [album.id,album]));
-const artistItems = shuffle(window.ALBUM_COLLECTION.artists.map(artist => {
-  const releases = artist.album_ids.map(id => albumsById.get(id));
-  const covers = [...new Set(releases.map(release => release.cover_url).filter(Boolean))].slice(0,4);
-  return {id:artist.id,name:artist.name,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' in your collection',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
-}));
-const collections = {albums,artists:artistItems};
-let items = albums;
+// The wall shows one collection at a time: the sample (albums.js) or one the visitor imported.
+let collections, mode = 'albums', items;
+function prepareCollection(data) {
+  const albums = shuffle([...data.albums]);
+  const albumsById = new Map(albums.map(album => [album.id,album]));
+  const artists = shuffle(data.artists.map(artist => {
+    const releases = artist.album_ids.map(id => albumsById.get(id)).filter(Boolean);
+    const covers = [...new Set(releases.map(release => release.cover_url).filter(Boolean))].slice(0,4);
+    return {id:artist.id,name:artist.name,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' in this collection',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
+  }).filter(artist => artist.tracks.length));
+  return {albums,artists};
+}
+function showCollection(data) {
+  collections = prepareCollection(data);
+  items = collections[mode];
+  if (!wall.childElementCount) return;   // first load: the call to layout() at the end builds the wall
+  cancelAnimationFrame(frame); frame = 0; previousTime = 0;
+  if (albumDialog.open) albumDialog.close();
+  clearHover(); closeFinder();
+  wall.replaceChildren(); cells.length = 0;
+  layout();
+}
 let columns, rows, tile, pitch, maxX, maxY, cameraX, cameraY, targetX, targetY;
 let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, suppressClick = false;
 let anchorX, anchorY;
@@ -96,7 +109,7 @@ function layout() {
   columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
   rows = Math.max(Math.ceil(height / pitch) + 5, Math.ceil(items.length / columns));
   anchorX = anchorY = undefined;
-  wall.dataset.mode = items === albums ? 'albums' : 'artists';
+  wall.dataset.mode = mode;
   wall.style.setProperty('--columns',columns);
   wall.style.setProperty('--tile',tile + 'px');
   const count = columns * rows;
@@ -307,7 +320,8 @@ document.querySelectorAll('#wall-switch [data-mode]').forEach(button => button.a
   cancelAnimationFrame(frame); frame = 0; previousTime = 0;
   clearHover();
   closeFinder();
-  items = collections[button.dataset.mode];
+  mode = button.dataset.mode;
+  items = collections[mode];
   wall.replaceChildren(); cells.length = 0;
   document.querySelectorAll('#wall-switch [data-mode]').forEach(tab => tab.setAttribute('aria-pressed',String(tab === button)));
   layout();
@@ -348,13 +362,13 @@ function showMatches() {
 }
 function openFinder() {
   finder.hidden = false; findButton.setAttribute('aria-expanded','true');
-  query.placeholder = items === albums ? 'Search albums or artists…' : 'Search artists…';
+  query.placeholder = mode === 'albums' ? 'Search albums or artists…' : 'Search artists…';
   query.value=''; showMatches(); query.focus();
 }
 findButton.onclick = () => finder.hidden ? openFinder() : closeFinder();
 query.oninput = showMatches;
 document.addEventListener('keydown',event=>{
-  if (albumDialog.open) return;
+  if (albumDialog.open || makeDialog.open) return;
   if (event.key === '/' && finder.hidden) {event.preventDefault();openFinder();}
   if (event.key === 'Escape' && !finder.hidden) {closeFinder();findButton.focus();}
 });
@@ -362,4 +376,90 @@ document.addEventListener('pointerdown',event=>{
   if (!finder.contains(event.target) && !findButton.contains(event.target)) closeFinder();
 });
 
+// ---------- Make your own: import a Spotify playlist CSV ----------
+const makeDialog = document.querySelector('#make-dialog');
+const makeButton = document.querySelector('#make-own');
+const dropZone = document.querySelector('#drop-zone');
+const fileInput = document.querySelector('#csv-file');
+const makeStatus = document.querySelector('#make-status');
+const sampleButton = document.querySelector('#show-sample');
+const toast = document.querySelector('#toast');
+const STORAGE_KEY = 'thewall:collection';
+let ownWall = null;
+
+function readSaved() {
+  try { const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); return saved?.albums?.length ? saved : null; }
+  catch { return null; }
+}
+function useWall(saved) {
+  ownWall = saved;
+  document.title = saved ? saved.name + ' · TheWall' : 'TheWall';
+  document.querySelector('#make-own-label').textContent = saved ? 'New wall' : 'Make your own';
+  sampleButton.hidden = !saved;
+  showCollection(saved || window.ALBUM_COLLECTION);
+}
+function showToast(message) {
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => { toast.hidden = true; }, 6000);
+}
+function setStatus(message, isError) {
+  makeStatus.textContent = message;
+  makeStatus.classList.toggle('error', !!isError);
+}
+function openMake() {
+  if (albumDialog.open) albumDialog.close();
+  closeFinder();
+  pointer = null; clearHover();
+  setStatus('');
+  if (!makeDialog.open) makeDialog.showModal();
+}
+async function importFile(file) {
+  if (!file) return;
+  if (!/.csv$/i.test(file.name) && file.type !== 'text/csv') {
+    setStatus(file.name + " isn't a CSV file. Drop the .csv file Exportify downloaded.", true);
+    return;
+  }
+  setStatus('Reading ' + file.name + '…');
+  let collection;
+  try { collection = window.TheWallImport.buildCollection(await file.text()); }
+  catch (error) { setStatus(error.message, true); return; }
+  const name = file.name.replace(/.csv$/i, '').replace(/_+/g, ' ').trim() || 'My wall';
+  const saved = {name, savedAt: new Date().toISOString(), albums: collection.albums, artists: collection.artists};
+  let kept = true;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch { kept = false; }
+  makeDialog.close();
+  useWall(saved);
+  const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
+  showToast('Built your wall: ' + count(collection.albums.length, 'album') + ' from ' + count(collection.source_tracks, 'track') + '.'
+    + (kept ? '' : " This browser won't keep it after a reload."));
+}
+
+makeButton.addEventListener('click', openMake);
+document.querySelector('#close-make').addEventListener('click', () => makeDialog.close());
+makeDialog.addEventListener('click', event => { if (event.target === makeDialog) makeDialog.close(); });
+fileInput.addEventListener('change', () => { importFile(fileInput.files[0]); fileInput.value = ''; });
+sampleButton.addEventListener('click', () => {
+  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  makeDialog.close();
+  useWall(null);
+});
+// A CSV can be dropped anywhere on the page; dragging one in opens the import screen.
+const carriesFile = event => [...(event.dataTransfer?.types || [])].includes('Files');
+document.addEventListener('dragover', event => {
+  if (!carriesFile(event)) return;
+  event.preventDefault();
+  if (!makeDialog.open) openMake();
+  dropZone.classList.add('over');
+});
+document.addEventListener('dragleave', event => { if (!event.relatedTarget) dropZone.classList.remove('over'); });
+document.addEventListener('drop', event => {
+  if (!carriesFile(event)) return;
+  event.preventDefault();
+  dropZone.classList.remove('over');
+  importFile(event.dataTransfer.files[0]);
+});
+
+useWall(readSaved());
 layout();

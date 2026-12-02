@@ -5,8 +5,9 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
 ## Layout
 
 - `site/` is the static site. Open `site/index.html` in a browser, or serve the folder with any static server (for example `npx serve site`).
-  - `albums.js` holds the collection data (`window.ALBUM_COLLECTION`).
-  - `app.js` handles the grid, camera, panning, search, and the album dialog.
+  - `albums.js` holds the sample collection (`window.ALBUM_COLLECTION`).
+  - `app.js` handles the grid, camera, panning, search, the album dialog, and the "Make your own" import screen. An imported wall is saved in the browser's localStorage and replaces the sample wall until the visitor goes back to it.
+  - `import.js` turns an Exportify CSV into the collection shape `app.js` draws. It groups tracks the same way `scripts/extract_albums.py` does.
   - `sheet.js` draws the wall as one WebGL2 mesh so all covers bend together.
   - `rings.js` draws the liquid-metal borders on the dock, search panel, and album window.
   - `style.css` is the chrome theme (called Mercury in the friend's version). It is the only theme for now. A theme switcher is planned in `TODO.md`.

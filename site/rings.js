@@ -237,6 +237,8 @@
   ring(document.querySelector('#wall-switch'), 4);
   ring(document.querySelector('#finder'), 4.2);
   ring(document.querySelector('#album-dialog'), 5);
+  ring(document.querySelector('#make-dialog'), 5);
+  ring(document.querySelector('#make-own'), 3.2);
   // Panels and the dialog appear without resizing the page; wake on those too.
   new MutationObserver(() => { for (const r of rings) r.dirty = true; wake(); })
     .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['hidden', 'open']});
