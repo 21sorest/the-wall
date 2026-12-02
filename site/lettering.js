@@ -6,8 +6,7 @@
 // - Chrome: the headline drawn as liquid metal in WebGL, lit like the dock
 //   borders in rings.js, with drips and tendrils growing off the letters;
 // - Liquid glass: the headline as glass letters that refract the wall behind;
-// - Comic: the boiling line filter and three hand-jittered sets of doodles
-//   for the gutters.
+// - Comic: the boiling line filter and the hand-drawn doodles for the gutters.
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -15,13 +14,14 @@
   // ---------- SVG filters ----------
   // feTurbulence with a seed that steps a few times a second makes lines "boil",
   // like a cartoon redrawn every frame. glass-bend warps what is behind glass.
+  // With reduced motion the seed stops stepping.
   const defs = document.createElementNS(svgNS, 'svg');
   defs.setAttribute('aria-hidden', 'true');
   defs.setAttribute('width', '0'); defs.setAttribute('height', '0');
   defs.style.position = 'absolute';
   const boil = (id, scale, freq) => `<filter id="${id}" x="-5%" y="-5%" width="110%" height="110%">
     <feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="2" seed="1">
-      ${reduced.matches ? '' : '<animate attributeName="seed" values="1;4;7;2" dur=".5s" calcMode="discrete" repeatCount="indefinite"/>'}
+      <animate attributeName="seed" values="1;4;7;2" dur=".5s" calcMode="discrete" repeatCount="indefinite"/>
     </feTurbulence>
     <feDisplacementMap in="SourceGraphic" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/></filter>`;
   defs.innerHTML = boil('boil', 3, .03) + boil('boil-line', 4.5, .022) + `
@@ -29,11 +29,18 @@
       <feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="1" seed="5" result="n"/>
       <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter>`;
   document.body.prepend(defs);
+  const syncBoil = () => reduced.matches ? defs.pauseAnimations() : defs.unpauseAnimations();
+  syncBoil();
+  reduced.addEventListener('change', syncBoil);
 
   // ---------- Comic doodles ----------
-  // Small ink drawings for the horizontal gutters. The tile is two pitches wide
-  // and two tall (viewBox 200x200); gutters run along y=50 and y=150. Three
-  // copies with different hand wobble are swapped a few times a second.
+  // Small ink drawings for the horizontal gutters, on three sheets that repeat
+  // every 2, 3 and 5 pitches, so the pattern as a whole repeats only every 30.
+  // A sheet n pitches square has a viewBox n * 100 wide and tall, and the
+  // gutters run along y = 50, 150 and so on. Each sheet keeps its doodles at
+  // its own x within a pitch, so two sheets never draw over each other. Every
+  // sheet comes in two copies with a different hand wobble; themes.css swaps
+  // them a few times a second.
   const DOODLES = [
     // star
     (x, y) => `<path d="M${x} ${y - 10}l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffd23f"/>`,
@@ -52,13 +59,26 @@
     // swirl star
     (x, y) => `<path d="M${x - 8} ${y}h16M${x} ${y - 8}v16M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12" fill="none"/>`,
   ];
-  const SPOTS = [[25, 50], [75, 50], [125, 50], [175, 50], [0, 150], [50, 150], [100, 150], [150, 150], [200, 150]];
-  const order = SPOTS.map((_, i) => (i * 5 + 3) % DOODLES.length);
-  const jitter = (path, amount) => path.replace(/-?\d+(\.\d+)?/g, n => (parseFloat(n) + (Math.random() - .5) * amount).toFixed(1));
-  for (let v = 1; v <= 3; v++) {
-    const body = SPOTS.map(([x, y], i) => jitter(DOODLES[order[i]](x, y), 1.4)).join('');
-    const svg = `<svg xmlns="${svgNS}" viewBox="0 0 200 200"><g stroke="#1c1a17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
-    document.body.style.setProperty('--doodle-' + v, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  const SHEETS = [{n: 2, x: 18, share: .5}, {n: 3, x: 52, share: .6}, {n: 5, x: 85, share: .5}];
+  // Move only the shapes' coordinates; colours stay as they are.
+  const wobble = (shape, amount) => shape.replace(/\b(d|cx|cy)="([^"]*)"/g, (_, name, value) =>
+    `${name}="${value.replace(/-?\d+(\.\d+)?/g, n => (parseFloat(n) + (Math.random() - .5) * amount).toFixed(1))}"`);
+  // A fixed seed, so the wall gets the same doodles on every visit.
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const {n, x, share} of SHEETS) {
+    const spots = [];
+    for (let row = 0; row < n; row++) for (let col = 0; col < n; col++) {
+      if (random() > share) continue;
+      // Each doodle sits a little off its spot and turned a little, as if drawn by hand.
+      const sx = x + col * 100 + Math.round((random() - .5) * 6), sy = 50 + row * 100;
+      spots.push([sx, sy, Math.floor(random() * DOODLES.length), Math.round((random() - .5) * 50)]);
+    }
+    for (const copy of ['a', 'b']) {
+      const body = spots.map(([sx, sy, kind, turn]) => `<g transform="rotate(${turn} ${sx} ${sy})">${wobble(DOODLES[kind](sx, sy), 1.4)}</g>`).join('');
+      const svg = `<svg xmlns="${svgNS}" viewBox="0 0 ${n * 100} ${n * 100}"><g stroke="#1c1a17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+      document.body.style.setProperty(`--doodle-${n}${copy}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+    }
   }
 
   const title = document.querySelector('#hero-title');
@@ -274,6 +294,11 @@
     const data = g.getImageData(0, 0, sharp.width, sharp.height).data;
     const ink = (x, y) => data[(Math.round(y * dpr) * sharp.width + Math.round(x * dpr)) * 4 + 3] > 128;
     const anchors = [];
+    // A drip under a round-bottomed letter reads as a cedilla, so drips hang
+    // only from stems and tails. A narrow headline (a phone) gets fewer.
+    const roundBottom = /[aceogsCGOQS]/;
+    const dripEvery = m.box.width < 600 ? 3 : 2;
+    let dripSpots = 0;
     m.spots.forEach((s, i) => {
       if (!/[a-z]/i.test(s.ch) || anchors.length >= 32) return;
       let low = null, high = null;
@@ -282,7 +307,7 @@
         for (let y = s.top + s.h + margin; y > s.top + margin; y -= 1) if (ink(x, y)) { if (!low || y > low[1]) low = [x, y]; break; }
         for (let y = s.top + margin; y < s.top + s.h + margin; y += 1) if (ink(x, y)) { if (!high || y < high[1]) high = [x, y]; break; }
       }
-      if (low && i % 2 === 0) anchors.push([low[0], low[1] - 1, 1]);
+      if (low && !roundBottom.test(s.ch) && dripSpots++ % dripEvery === 0) anchors.push([low[0], low[1] - 1, 1]);
       if (high && i % 5 === 2 && anchors.length < 32) anchors.push([high[0], high[1] + 1, -1]);
     });
     const blur = Math.max(2, size * .022);
@@ -316,7 +341,8 @@
     gl.uniform2f(U.uSize, w, h);
     gl.uniform1f(U.uTime, time);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (!reduced.matches) raf = requestAnimationFrame(frame);
+    // The headline is hidden behind an open window, so it stops until the window closes.
+    if (!reduced.matches && !document.querySelector('dialog[open]')) raf = requestAnimationFrame(frame);
     else last = 0;
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -326,6 +352,7 @@
   document.fonts?.addEventListener?.('loadingdone', rebake);
   document.addEventListener('themechange', rebake);
   document.addEventListener('visibilitychange', wake);
+  document.addEventListener('close', wake, true);   // a window closed ('close' does not bubble)
   reduced.addEventListener('change', wake);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); U = null; title.classList.remove('liquid'); });
   wake();

@@ -20,7 +20,7 @@ window.THEMES = {
     hover: {radius: 0, scale: 1.34}, swatch: ['#05030a', '#ff3df2']},
   riso: {label: 'Riso poster', renderer: 'dom', gap: 16, stagger: 0, density: 175, lean: true,
     hover: {radius: 0, scale: 1.3}, swatch: ['#f4ede1', '#ff5e3a']},
-  glass: {label: 'Liquid glass', renderer: 'dom', gap: 14, stagger: 0, density: 160,
+  glass: {label: 'Liquid glass', renderer: 'dom', gap: 20, stagger: 0, density: 160,
     hover: {radius: 0, scale: 1.2}, swatch: ['#1a1d29', '#dfe8ff']},
   material: {label: 'Material', renderer: 'dom', gap: 14, stagger: 0, density: 155,
     hover: {radius: 0, scale: 1.1}, swatch: ['#fef7ff', '#6750a4']},

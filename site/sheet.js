@@ -69,15 +69,21 @@
     float k = r.y + .35 * r.x;
     return .95 * exp(-26. * abs(k - .16)) + .45 * exp(-9. * abs(k + .32)) + .5 * smoothstep(.55, .9, k);
   }
-  // Atlas coordinates of wall point c (wall px), and the cell it falls in.
-  vec2 atlasUv(vec2 c, out vec2 f, out vec2 g){
+  // Atlas coordinates of wall point c (wall px), the cell it falls in, and
+  // whether that cover's picture is in the atlas yet (1) or still loading (0).
+  vec2 atlasUv(vec2 c, out vec2 f, out vec2 g, out float ready){
     vec2 cell = floor(c / uPitch);
     f = c - cell * uPitch;
     g = mod(cell, uGrid);
     vec4 L = texelFetch(uLookup, ivec2(g), 0);
+    ready = L.b;
     float slot = floor(L.r * 255. + .5) + floor(L.g * 255. + .5) * 256.;
     vec2 sxy = vec2(mod(slot, PER_ROW), floor(slot / PER_ROW));
     return (sxy * SLOT + PAD + clamp(f, 0., uTile) / uTile * INNER) / ATLAS;
+  }
+  // A flat grey per cell stands in for a cover until its picture arrives.
+  vec3 placeholder(vec2 g){
+    return vec3(.13, .14, .16) * (.7 + .6 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453));
   }
   // Terminal: each 7x12 px character cell shows one glyph, chosen by the
   // brightness of the cover under the cell's centre.
@@ -87,11 +93,12 @@
     vec2 cs = (floor(vRest / CH) + .5) * CH;
     vec2 inCell = fract(vRest / CH);
     vec2 c = cs + uCam, f, g;
-    vec2 uv = atlasUv(c, f, g);
+    float ready;
+    vec2 uv = atlasUv(c, f, g, ready);
     bool onCover = f.x >= 0. && f.y >= 0. && f.x < uTile && f.y < uTile;
     vec3 col = vec3(.004, .02, .008);
     if (onCover) {
-      vec3 a = textureLod(uAtlas, uv, log2(CH.y * INNER / uTile)).rgb;
+      vec3 a = mix(placeholder(g), textureLod(uAtlas, uv, log2(CH.y * INNER / uTile)).rgb, ready);
       float lum = pow(dot(a, vec3(.299, .587, .114)), .85);
       float idx = floor(clamp(lum, 0., .999) * 10.);
       float glyph = texture(uGlyph, vec2((idx + inCell.x) / 10., inCell.y)).r;
@@ -115,9 +122,10 @@
     vec2 c = vRest + uCam;
     c.x -= mod(floor(c.y / uPitch), 2.) * uStagger * uPitch;   // staggered rows
     vec2 f, g;
-    vec2 uv = atlasUv(c, f, g);
+    float ready;
+    vec2 uv = atlasUv(c, f, g, ready);
     float s = INNER / uTile / ATLAS;
-    vec3 art = textureGrad(uAtlas, uv, dFdx(c) * s, dFdy(c) * s).rgb;
+    vec3 art = mix(placeholder(g), textureGrad(uAtlas, uv, dFdx(c) * s, dFdy(c) * s).rgb, ready);
 
     float aa = max(fwidth(c.x), fwidth(c.y)) + 1e-4;
     float inX = smoothstep(0., aa, f.x) * (1. - smoothstep(uTile - aa, uTile, f.x));
@@ -218,8 +226,13 @@
     return url;
   }
 
-  let atlasItems = null, gen = 0, levels = new Uint8Array(0), loading = new Uint8Array(0);
-  let inflight = 0, mipDirty = false, lastMip = 0, loadsStarted = 0;
+  // The atlas holds CAPACITY covers. A bigger collection shares the slots: each
+  // cover on screen gets one, taking the slot that has been off screen longest.
+  // levels: 0 not loaded, 1 thumbnail, 2 sharp. shown: the slot holds this
+  // item's picture. seen: the pumpLoads() round that last saw a slot on screen.
+  let atlasItems = null, gen = 0, levels = new Uint8Array(0), loading = new Uint8Array(0), shown = new Uint8Array(0);
+  let slotOf = new Int32Array(0), owner = new Int32Array(CAPACITY), seen = new Uint32Array(CAPACITY), nextFree = 0, round = 0;
+  let inflight = 0, mipDirty = false, lastMip = 0, loadsStarted = 0, lookupDirty = false;
   const LIMIT = 12;
 
   function resetAtlas() {
@@ -227,13 +240,15 @@
     atlasItems = items;
     levels = new Uint8Array(items.length);
     loading = new Uint8Array(items.length);
+    shown = new Uint8Array(items.length);
+    slotOf = new Int32Array(items.length).fill(-1);
+    owner.fill(-1); seen.fill(0); nextFree = 0;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.generateMipmap(gl.TEXTURE_2D);
   }
-  function upload(slotIndex) {
-    const s = slotIndex % CAPACITY;
+  function upload(s) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, (s % PER_ROW) * SLOT, Math.floor(s / PER_ROW) * SLOT, gl.RGBA, gl.UNSIGNED_BYTE, slotCanvas);
@@ -290,27 +305,53 @@
       if (myGen === gen) loading[index] = 0;
       inflight--;
     }
-    if (myGen !== gen) return;
-    upload(index);
+    if (myGen !== gen || slotOf[index] < 0) return;
+    upload(slotOf[index]);
+    if (!shown[index]) { shown[index] = 1; lookupDirty = true; }
     // The picture changed while this one loaded (an artist photo arrived): load it again.
     levels[index] = item.cover_url === url ? Math.max(levels[index], level) : 0;
     wake();
   }
-  // On-screen covers first: thumbnails, then sharper versions, then the rest.
+  function claimSlot(index) {
+    if (slotOf[index] >= 0) return slotOf[index];
+    let slot = -1;
+    if (nextFree < CAPACITY) slot = nextFree++;
+    else {
+      let oldest = Infinity;
+      for (let s = 0; s < CAPACITY; s++) {
+        if (seen[s] < oldest && seen[s] !== round && !loading[owner[s]]) { oldest = seen[s]; slot = s; }
+      }
+      if (slot < 0) return -1;   // every slot is on screen
+      const old = owner[slot];
+      slotOf[old] = -1; levels[old] = 0; shown[old] = 0;
+    }
+    owner[slot] = index; slotOf[index] = slot; seen[slot] = 0;
+    lookupDirty = true;
+    return slot;
+  }
+  // On-screen covers first: thumbnails, then sharper versions, then the rest
+  // while free slots last.
   let thumbCursor = 0;
   function pumpLoads(visible) {
     if (!atlasItems) return;
+    round++;
+    for (const index of visible) {
+      const slot = claimSlot(index);
+      if (slot >= 0) seen[slot] = round;
+    }
     for (const index of visible) {
       if (inflight >= LIMIT) return;
-      if (!levels[index] && !loading[index]) fill(index, false);
+      if (!levels[index] && !loading[index] && slotOf[index] >= 0) fill(index, false);
     }
     if (big) for (const index of visible) {
       if (inflight >= LIMIT) return;
-      if (levels[index] === 1 && !loading[index]) fill(index, true);
+      if (levels[index] === 1 && !loading[index] && slotOf[index] >= 0) fill(index, true);
     }
     while (inflight < LIMIT && thumbCursor < atlasItems.length) {
       const index = thumbCursor++;
-      if (!levels[index] && !loading[index]) fill(index, false);
+      if (levels[index] || loading[index] || (slotOf[index] < 0 && nextFree >= CAPACITY)) continue;
+      claimSlot(index);
+      fill(index, false);
     }
     if (thumbCursor >= atlasItems.length) thumbCursor = 0;
   }
@@ -327,11 +368,15 @@
     return set;
   }
 
+  // One texel per grid cell: the atlas slot of its cover, and whether the
+  // picture is there yet.
   function buildLookup() {
+    lookupDirty = false;
     const data = new Uint8Array(columns * rows * 4);
     for (let i = 0; i < columns * rows; i++) {
-      const slot = (i % items.length) % CAPACITY;
-      data[i * 4] = slot & 255; data[i * 4 + 1] = slot >> 8;
+      const index = i % items.length, slot = slotOf[index];
+      if (slot < 0) continue;
+      data[i * 4] = slot & 255; data[i * 4 + 1] = slot >> 8; data[i * 4 + 2] = shown[index] ? 255 : 0;
     }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, lookupTex);
@@ -633,6 +678,7 @@
   }
 
   function draw(now) {
+    if (lookupDirty) buildLookup();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     if (mipDirty && (inflight === 0 || now - lastMip > 300)) { gl.generateMipmap(gl.TEXTURE_2D); mipDirty = false; lastMip = now; }
@@ -693,7 +739,7 @@
     on,
     // 0..1: how hard the wall is moving (panning or a fast pointer sweep).
     motion: () => on() ? Math.min(1, Math.hypot(bunch.x, bunch.y) + Math.hypot(ptr.vx, ptr.vy) / 2000) : 0,
-    // app.js calls wake() on every camera tick and relayout() when the grid changes.
+    // app.js calls wake() on every camera tick while the sheet is on, and relayout() when the grid changes.
     wake,
     relayout() { layoutKey = ''; wake(); },
     // Reload one item's picture, for example when an artist photo arrives.

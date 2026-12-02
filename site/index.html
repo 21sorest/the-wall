@@ -1,15 +1,14 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090c"><meta name="description" content="A moving wall of album covers built from a Spotify playlist."><title>TheWall · Your music, your way, your wall</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Bangers&family=Patrick+Hand&family=Space+Mono:wght@400;700&family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Tilt+Neon&family=Inter:wght@400;500;600;800&family=Roboto+Flex:opsz,wdth,wght@8..144,25..151,100..1000&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090c"><meta name="description" content="A moving wall of album covers built from a Spotify playlist."><title>TheWall · Your music, your way, your wall</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Bangers&family=Patrick+Hand&family=Space+Mono:wght@400;700&family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Tilt+Neon&family=Inter:wght@400;500;600;800&family=Roboto+Flex:opsz,wdth,wght,GRAD@8..144,25..151,100..1000,-200..150&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&display=swap"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head>
 <body data-page="landing" data-theme="chrome">
 <nav id="theme-dots" aria-label="Themes"></nav>
 
 <section id="hero" aria-labelledby="hero-title">
   <h1 id="hero-title">Your music, your way, your wall.</h1>
-  <p id="hero-sub">Drop in a Spotify playlist and get every album as one wall you can pan, bend and share.</p>
 </section>
 <div id="hero-actions"><button id="hero-cta" type="button" aria-haspopup="dialog" aria-controls="make-dialog">Make your own wall</button><a id="hero-own" href="wall.html" hidden>Open my wall</a></div>
 <main id="viewport" aria-label="A sample album cover wall drifting in the background."><div id="wall"></div></main>
-<nav id="wall-switch" aria-label="Choose wall"><button type="button" data-mode="albums" aria-pressed="true">Albums</button><button type="button" data-mode="artists" aria-pressed="false">Artists</button><button id="find" aria-label="Search collection" aria-expanded="false" aria-controls="finder"><i aria-hidden="true"></i></button></nav>
+<nav id="wall-switch" aria-label="Choose wall"><button type="button" data-mode="albums" aria-pressed="true">Albums</button><button type="button" data-mode="artists" aria-pressed="false">Artists</button><button id="find" aria-label="Search collection" title="Search" aria-expanded="false" aria-controls="finder"><i aria-hidden="true"></i></button></nav>
 <aside hidden id="finder"><input type="search" id="query" aria-label="Search albums or artists"><div id="matches"></div></aside>
 <dialog id="album-dialog" aria-labelledby="album-title" aria-describedby="album-artist">
   <button id="close-album" aria-label="Close album details" autofocus>×</button>

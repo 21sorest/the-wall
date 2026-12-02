@@ -51,19 +51,19 @@ body.sheet-on #wall{opacity:0}
 @property --chrome{syntax:'<angle>';initial-value:0deg;inherits:false}
 @property --chrome2{syntax:'<angle>';initial-value:0deg;inherits:false}
 @keyframes chrome-flow{to{--chrome:360deg;--chrome2:-720deg}}
-:is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#theme-panel){border:2px solid transparent;background:var(--panel)}
-[data-theme=chrome] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#theme-panel){
+:is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel){border:2px solid transparent;background:var(--panel)}
+[data-theme=chrome] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel){
   background:
     linear-gradient(var(--panel),var(--panel)) padding-box,
     conic-gradient(from var(--chrome2) at 72% 64%,transparent 0 18%,#ffffffd9 23%,transparent 29% 61%,#ffffffa6 66%,transparent 72%) border-box,
     conic-gradient(from var(--chrome) at 32% 38%,#16181d,#f6f8fe 9%,#7b7f8b 17%,#202329 28%,#e0e4ef 39%,#989dab 47%,#121418 58%,#eff2f9 70%,#5c606b 82%,#16181d) border-box;
   animation:chrome-flow 11s linear infinite;
 }
-[data-theme=chrome] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#theme-panel).has-liquid{background:var(--panel) padding-box;animation:none}
+[data-theme=chrome] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel).has-liquid{background:var(--panel) padding-box;animation:none}
 .liquid-ring{position:absolute;pointer-events:none;z-index:2;display:none}
 [data-theme=chrome] .liquid-ring{display:block}
 [data-theme=chrome] #wall-switch{--panel:#050608}
-[data-theme=chrome] #make-own{--panel:#050608}
+[data-theme=chrome] :is(#make-own,#home){--panel:#050608}
 [data-theme=chrome] :is(#album-title,#make-title,#hero-title){
   background:linear-gradient(var(--chrome),#8f94a0,#fbfcff 22%,#757a86 38%,#eceff6 55%,#9ea3b0 72%,#ffffff 88%,#81868f);
   -webkit-background-clip:text;background-clip:text;color:transparent;
@@ -77,13 +77,14 @@ body.sheet-on #wall{opacity:0}
 
 /* Dock: Albums, Artists, search and themes */
 #wall-switch{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;isolation:isolate;display:flex;align-items:center;gap:2px;padding:5px;border-radius:40px;backdrop-filter:blur(20px);box-shadow:0 10px 34px #000c}
-#wall-switch button{position:relative;cursor:pointer;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--hover-line);padding:10px 15px;border-radius:var(--pill);border:1px solid transparent;background:none}
+#wall-switch button{position:relative;white-space:nowrap;cursor:pointer;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--hover-line);padding:10px 15px;border-radius:var(--pill);border:1px solid transparent;background:none}
 #wall-switch button:hover{color:var(--ink)}
 #wall-switch button[aria-pressed=true]{color:var(--ink);background:var(--raised);border-color:var(--line);box-shadow:inset 0 1px #ffffff12}
 #wall-switch :is(#find,#theme-button){display:grid;place-items:center;width:40px;padding:0;border-left:0;border-radius:3px}
 #find i{position:relative;width:14px;height:14px;border:1.6px solid currentColor;border-radius:50%}
 #find i:after{content:"";position:absolute;width:7px;height:2px;background:currentColor;transform:rotate(45deg);left:9px;top:11px}
-#theme-button i{width:15px;height:15px;border:1.6px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+#theme-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+#theme-button circle{fill:currentColor;stroke:none}
 
 /* Search and theme panels */
 :is(#finder,#theme-panel){position:fixed;z-index:301;bottom:78px;left:50%;transform:translateX(-50%);width:min(365px,92vw);padding:14px 12px 8px;border-radius:20px;color:var(--ink);box-shadow:0 18px 60px #000d;font:15px var(--body)}
@@ -99,7 +100,7 @@ body.sheet-on #wall{opacity:0}
 #matches button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:8px 6px;background:none;border:0;border-radius:10px;color:inherit;cursor:pointer;font:400 18px/1.15 var(--display)}
 #matches button:is(:hover,:focus-visible){background:var(--raised);outline:1px solid var(--ink)}
 #matches img{width:36px;height:36px;object-fit:contain;border-radius:2px}
-#matches small{display:block;opacity:.8;margin-top:4px;font:400 10px/1.3 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+#matches small{display:block;margin-top:4px;font:400 12px/1.3 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 
 /* Album window. The chrome ring must not be clipped, so the window stays unclipped and its content scrolls. */
 #album-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(900px,94vw);max-height:86svh;padding:38px 30px 30px 38px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body);overscroll-behavior:contain}
@@ -112,8 +113,12 @@ body.sheet-on #wall{opacity:0}
 #album-cover[hidden]{display:none}
 #album-link{position:relative;z-index:1;display:block;width:max-content;max-width:100%;margin:22px auto 0;padding:10px 16px;border:1px solid var(--raised-line);border-radius:var(--pill);background:var(--raised);color:var(--ink);text-align:center;text-decoration:none;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase}
 :is(#album-link,#close-album,#close-make):hover{border-color:var(--hover-line)}
-#album-title{font:400 clamp(46px,7vw,96px)/.88 var(--display);letter-spacing:-.025em;margin:0 0 14px;padding-bottom:.06em;overflow-wrap:anywhere}
-:is(#album-year,.track-heading h2,#track-count,.track-number){font:500 11px/1.2 var(--label);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+/* app.js sets --longest (letters in the longest word) and --length. --fit is the
+   display font's average letter width in em, so a long word or a long title gets
+   a smaller size instead of breaking mid-word. */
+.album-info{container-type:inline-size}
+#album-title{--title-size:clamp(46px,7vw,96px);--fit:.46;font:400 max(24px,min(var(--title-size),100cqi / (var(--longest,8) * var(--fit)),300cqi / (var(--length,20) * var(--fit))))/.88 var(--display);letter-spacing:-.025em;margin:0 0 14px;padding-bottom:.06em;overflow-wrap:break-word;hyphens:auto;text-wrap:balance}
+:is(#album-year,.track-heading h2,#track-count,.track-number){font:500 12px/1.2 var(--label);letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
 #album-year{margin:0 0 14px}
 #album-artist{font:italic 400 clamp(20px,2.2vw,26px)/1.2 var(--display);color:var(--soft);margin:0 0 30px}
 .track-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid var(--line);padding-bottom:10px}
@@ -127,8 +132,9 @@ body.sheet-on #wall{opacity:0}
 
 /* Make your own: the corner button on a wall and the import screen */
 #make-own{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:302;padding:10px 16px;border-radius:var(--pill);color:var(--ink);cursor:pointer;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 34px #000c}
+#home{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:302;padding:8px 16px 9px;border-radius:var(--pill);color:var(--ink);text-decoration:none;font:400 20px/1 var(--display);box-shadow:0 10px 34px #000c}
 #make-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(560px,92vw);max-height:none;padding:42px 40px 34px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body)}
-#make-title{margin:0 0 14px;padding-bottom:.06em;font:400 clamp(40px,7vw,64px)/.92 var(--display);letter-spacing:-.025em}
+#make-title{margin:0 0 14px;padding-bottom:.06em;font:400 clamp(40px,7vw,64px)/.92 var(--display);letter-spacing:-.025em;text-wrap:balance}
 .make-lede{margin:0 0 22px;color:var(--soft);font:italic 400 20px/1.3 var(--display)}
 .make-steps{margin:0 0 24px;padding:0;list-style:none;counter-reset:step}
 .make-steps li{counter-increment:step;display:flex;gap:16px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--line-faint);font:400 19px/1.3 var(--display);color:var(--ink)}
@@ -139,7 +145,7 @@ body.sheet-on #wall{opacity:0}
 #drop-zone{display:grid;place-items:center;gap:6px;padding:28px 16px;border:1px dashed var(--raised-line);border-radius:16px;background:var(--raised);text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
 #drop-zone:hover,#drop-zone.over,#drop-zone:focus-within{border-color:var(--ink)}
 #drop-zone strong{font:400 24px/1.1 var(--display);color:var(--ink)}
-#drop-zone span{font:500 10px/1.3 var(--label);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#drop-zone span{font:500 12px/1.3 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 #csv-file{position:absolute;width:1px;height:1px;opacity:0}
 #make-status{min-height:1.5em;margin:12px 0 0;font:500 11px/1.5 var(--label);letter-spacing:.06em;color:var(--soft)}
 #make-status.error{color:#ff9a8a}
@@ -148,20 +154,20 @@ body.sheet-on #wall{opacity:0}
 #toast{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);transform:translateX(-50%);z-index:303;max-width:min(520px,92vw);margin:0;padding:10px 16px;border:1px solid var(--raised-line);border-radius:var(--pill);background:var(--raised);color:var(--ink);font:500 11px/1.4 var(--label);letter-spacing:.06em;text-align:center;box-shadow:0 10px 34px #000c}
 #toast[hidden]{display:none}
 
-/* Landing page. The headline grows upward from a fixed line, so the button
-   below it never moves when the theme (and its font) changes. */
-#hero{position:fixed;left:50%;bottom:calc(50% - 30px);z-index:250;width:min(1100px,92vw);transform:translateX(-50%);text-align:center;pointer-events:none}
-#hero:before{content:"";position:absolute;inset:-18% -12% -40%;z-index:-1;background:radial-gradient(closest-side,color-mix(in srgb,var(--ground) 80%,transparent),transparent);pointer-events:none}
+/* Landing page. The headline grows upward from a fixed line 40px below the
+   middle, and the button sits 24px under that line, so the button never moves
+   when the theme (and its font) changes. */
+#hero{position:fixed;left:50%;bottom:calc(50% - 40px);z-index:250;width:min(1100px,92vw);transform:translateX(-50%);text-align:center;pointer-events:none}
+#hero:before{content:"";position:absolute;inset:calc(-18% - 40px) -12% calc(-40% - 40px);z-index:-1;background:radial-gradient(closest-side,#08090cf5 45%,#08090c00);pointer-events:none}
 #hero-title{position:relative;margin:0;font:400 clamp(48px,9vw,132px)/.9 var(--display);letter-spacing:-.03em;padding-bottom:.08em;text-wrap:balance}
 #hero-title .w{white-space:nowrap}
-#hero-sub{margin:18px auto 0;max-width:34em;color:var(--soft);font:italic 400 clamp(18px,1.8vw,24px)/1.3 var(--display)}
-#hero-actions{position:fixed;left:50%;top:calc(50% + 62px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
+#hero-actions{position:fixed;left:50%;top:calc(50% + 64px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
 #hero-cta{padding:16px 26px;font-size:12px;box-shadow:0 12px 40px #0008}
 #hero-own{color:var(--soft);font:500 11px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-underline-offset:4px}
 #hero-own:hover{color:var(--ink)}
 #hero-own[hidden]{display:none}
 #theme-dots{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:302;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100vw - 32px)}
-#theme-dots button{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border:1px solid transparent;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 70%,transparent);color:var(--soft);cursor:pointer;font:500 10px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;backdrop-filter:blur(10px)}
+#theme-dots button{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border:1px solid transparent;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 70%,transparent);color:var(--soft);cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px)}
 #theme-dots button[aria-pressed=true]{color:var(--ink);border-color:var(--hover-line)}
 #theme-dots [data-theme-pick] i{width:16px;height:16px}
 
@@ -172,11 +178,11 @@ body.sheet-on #wall{opacity:0}
   .album-art{position:relative;width:180px;margin:auto;padding-top:20px}
   .album-info{padding-top:0}
   #album-title{padding-right:12px}
-  #theme-dots button span{display:none}
-  #theme-dots button{padding:6px}
+  /* The theme names stay; the row scrolls sideways and fades at the edge. */
+  #theme-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 85%,#0000);mask:linear-gradient(90deg,#000 85%,#0000)}
 }
 @media(prefers-reduced-motion:reduce){
   .cover,.cover:after,#liked-tracks a,body{transition:none}
-  :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#theme-panel,#album-title,#make-title,#hero-title){animation:none!important}
+  :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#album-title,#make-title,#hero-title){animation:none!important}
   #drop-zone{transition:none}
 }

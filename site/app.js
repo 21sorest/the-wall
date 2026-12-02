@@ -16,8 +16,10 @@ function shuffle(list) {
 const cells = [];
 // The wall shows one collection at a time: the sample (albums.js) or one the visitor imported.
 let collections, mode = 'albums', items;
+// Exportify escapes a comma inside an artist name as "\,".
+const unescapeNames = text => text.replaceAll('\\,', ',');
 function prepareCollection(data) {
-  const albums = shuffle([...data.albums]);
+  const albums = shuffle(data.albums.map(album => ({...album, artist: unescapeNames(album.artist)})));
   const albumsById = new Map(albums.map(album => [album.id,album]));
   const artists = shuffle(data.artists.map(artist => {
     const releases = artist.album_ids.map(id => albumsById.get(id)).filter(Boolean);
@@ -38,7 +40,7 @@ function showCollection(data) {
 }
 let columns, rows, tile, pitch, maxX, maxY, cameraX, cameraY, targetX, targetY;
 let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, suppressClick = false;
-let anchorX, anchorY;
+let anchorX, anchorY, viewWidth = 0, viewHeight = 0, gridStagger = 0;
 const positions = [];
 const clamp = (value, min, max) => Math.max(min, Math.min(max,value));
 const wrap = (value, period) => ((value % period) + period) % period;
@@ -94,9 +96,9 @@ function createCell(index) {
   });
   return cell;
 }
-let hoverIndex = -1;
+let hoverIndex = -1, hoverShift = {x: 0, y: 0};
 function clearHover() {
-  hoverIndex = -1;
+  hoverIndex = -1; hoverShift = {x: 0, y: 0};
   for (const cell of active) {
     for (const property of ['--scale','--dx','--dy','--z']) cell.style.removeProperty(property);
     cell.classList.remove('active');
@@ -109,9 +111,14 @@ function layout() {
   clearHover(); pointer = null; drag = null;
   const theme = window.wallTheme;
   const width = viewport.clientWidth, height = viewport.clientHeight;
-  // Keep the camera at the same place in the wall when the grid changes size.
-  const spanX = columns * pitch, spanY = rows * pitch;
-  const keep = Number.isFinite(cameraX) && spanX > 0 ? {x: cameraX / spanX, y: cameraY / spanY} : null;
+  // Keep the same cover under the middle of the screen when the grid changes size:
+  // remember the middle in grid cells, not counting the shift of staggered rows.
+  let keep = null;
+  if (Number.isFinite(cameraX) && pitch > 0) {
+    const row = (cameraY + viewHeight / 2) / pitch;
+    keep = {row, col: (cameraX + viewWidth / 2) / pitch - (wrap(Math.floor(row),rows) % 2) * gridStagger};
+  }
+  viewWidth = width; viewHeight = height; gridStagger = theme.stagger || 0;
   tile = clamp(Math.round(Math.sqrt(width * height / theme.density)),64,124);
   pitch = tile + theme.gap;
   columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
@@ -128,8 +135,8 @@ function layout() {
   while (cells.length > count) cells.pop().remove();
   maxX = columns * pitch - 2 - width - 4;
   maxY = rows * pitch - 2 - height - 4;
-  cameraX = targetX = keep ? keep.x * columns * pitch : (maxX + 4) / 2;
-  cameraY = targetY = keep ? keep.y * rows * pitch : (maxY + 4) / 2;
+  cameraX = targetX = keep ? (keep.col + (wrap(Math.floor(keep.row),rows) % 2) * gridStagger) * pitch - width / 2 : (maxX + 4) / 2;
+  cameraY = targetY = keep ? keep.row * pitch - height / 2 : (maxY + 4) / 2;
   paint();
   if (landing) wake();
 }
@@ -156,37 +163,59 @@ function paint() {
       cell.inView = visible;
     }
     positions.length = cells.length;
+    // Comic doodle sheets repeat every 2, 3 and 5 pitches. The tiles above jump by
+    // one pitch, so shift each sheet back to keep its doodles fixed on the wall.
+    for (const n of [2,3,5]) {
+      wall.style.setProperty('--snap-x' + n, wrap(-anchorX,n * pitch) + 'px');
+      wall.style.setProperty('--snap-y' + n, wrap(-anchorY,n * pitch) + 'px');
+    }
   }
   wall.style.transform = 'translate3d(' + (anchorX - cameraX) + 'px,' + (anchorY - cameraY) + 'px,0)';
   // The WebGL sheet (sheet.js) draws hover itself. This per-tile version runs for
   // the DOM themes, and for sheet themes without WebGL2.
-  if (!pointer || reducedMotion.matches || window.wallSheet?.on()) {
+  if (!pointer || window.wallSheet?.on()) {
     if (active.length) clearHover();
     return;
   }
+  // With reduced motion the hovered cover is only highlighted, never moved.
+  const still = reducedMotion.matches;
   const hover = window.wallTheme.hover;
-  const row = wrap(Math.floor((pointer.y + cameraY) / pitch),rows);
-  const col = wrap(Math.floor((pointer.x + cameraX) / pitch - (row % 2) * (window.wallTheme.stagger || 0)),columns);
+  const stagger = window.wallTheme.stagger || 0;
+  let row = wrap(Math.floor((pointer.y + cameraY) / pitch),rows);
+  let col = wrap(Math.floor((pointer.x + cameraX) / pitch - (row % 2) * stagger),columns);
+  // The gap after each cover belongs to no cover. Keep the hovered cover while the
+  // pointer stays on its magnified area, so hover and click agree.
+  const inGap = wrap(pointer.x + cameraX - (row % 2) * stagger * pitch,pitch) > tile || wrap(pointer.y + cameraY,pitch) > tile;
+  if (inGap) {
+    const shown = hoverIndex >= 0 && screenPosition(hoverIndex);
+    const half = tile * (still ? 1 : hover.scale) / 2;
+    if (!shown || Math.abs(pointer.x - shown.x - tile / 2 - hoverShift.x) > half || Math.abs(pointer.y - shown.y - tile / 2 - hoverShift.y) > half) {
+      if (active.length) clearHover();
+      return;
+    }
+    row = Math.floor(hoverIndex / columns); col = hoverIndex % columns;
+  }
   const index = row * columns + col;
   const changed = index !== hoverIndex;
   if (changed) clearHover();
   hoverIndex = index;
   const center = screenPosition(index);
   const centerX = center.x + tile / 2, centerY = center.y + tile / 2;
-  const radius = hover.radius;
+  const radius = still ? 0 : hover.radius;
   for (let r = row - radius; r <= row + radius; r++) {
     for (let c = col - radius; c <= col + radius; c++) {
       const dx = (c - col) * pitch, dy = (r - row) * pitch;
       const strength = Math.max(0,1 - Math.hypot(dx,dy) / (pitch * (radius + .5)));
       const selected = r === row && c === col;
       if (!strength || (!changed && !selected)) continue;
-      const scale = selected ? hover.scale : 1 + strength * (hover.spread || 0);
+      const scale = still ? 1 : selected ? hover.scale : 1 + strength * (hover.spread || 0);
       const cell = cells[wrap(r,rows) * columns + wrap(c,columns)];
       let shiftX = dx * strength * (hover.push || 0), shiftY = dy * strength * (hover.push || 0);
-      if (selected) {
+      if (selected && !still) {
         // Magnify around the tile's center, but keep the entire cover on screen.
         shiftX = clamp(centerX,tile * scale / 2 + 2,innerWidth - tile * scale / 2 - 2) - centerX;
         shiftY = clamp(centerY,tile * scale / 2 + 2,innerHeight - tile * scale / 2 - 2) - centerY;
+        hoverShift = {x: shiftX, y: shiftY};
       }
       cell.style.setProperty('--scale',scale);
       cell.style.setProperty('--dx',shiftX + 'px');
@@ -233,7 +262,7 @@ function tick(time) {
   if (Math.abs(targetX - cameraX) < .05) cameraX = targetX;
   if (Math.abs(targetY - cameraY) < .05) cameraY = targetY;
   paint();
-  window.wallSheet?.wake();
+  if (window.wallSheet?.on()) window.wallSheet.wake();
   if (moving || cameraX !== targetX || cameraY !== targetY) frame = requestAnimationFrame(tick);
   else previousTime = 0;
 }
@@ -308,8 +337,12 @@ function openAlbum(album,origin) {
   else art.removeAttribute('src');
   art.alt = album.name + (album.kind === 'artist' && album.image_url ? ' artist profile picture' : ' cover');
   art.onerror = () => {art.hidden = true;};
-  document.querySelector('#album-title').textContent = album.name;
-  document.querySelector('#album-artist').textContent = album.artist.replaceAll('\\,',',');
+  const title = document.querySelector('#album-title');
+  title.textContent = album.name;
+  // style.css shrinks a long title to fit its longest word on one line.
+  title.style.setProperty('--longest', Math.max(4, ...album.name.split(' ').map(word => word.length)));
+  title.style.setProperty('--length', Math.max(12, album.name.length));
+  document.querySelector('#album-artist').textContent = album.artist;
   document.querySelector('#album-year').textContent = album.release_date.slice(0,4);
   document.querySelector('#album-link').href = album.spotify_url;
   document.querySelector('#album-link').textContent = 'Open ' + (album.kind || 'album') + ' on Spotify';
@@ -432,10 +465,13 @@ function saveWall(saved) {
 // artist's profile picture and allows requests from any site, so the browser
 // looks them up after the wall appears. Results are saved with the wall, and an
 // artist the endpoint answered for is never asked about again.
-// Spotify allows roughly 190 quick lookups, then refuses for a minute or two,
-// so the lookup pauses on a refusal and carries on while the page stays open.
+// Spotify allows roughly 190 quick lookups, then refuses for a minute or two.
+// Its refusals usually carry no CORS headers, so the browser reports them as a
+// TypeError, the same as a dropped connection. Three failures in a row therefore
+// count as a refusal: the lookup pauses, longer each time, and carries on while
+// the page stays open. An artist that fails 4 times is left for a week.
 let photoRun = 0;
-const PHOTO_WORKERS = 3;
+const PHOTO_WORKERS = 3, PHOTO_TRIES = 4, PHOTO_RETRY_MS = 7 * 24 * 3600 * 1000;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function fetchArtistPhoto(id) {
   const response = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/artist/' + id), {signal: AbortSignal.timeout(10000)});
@@ -479,10 +515,12 @@ async function lookUpArtistPhotos(saved) {
   const known = new Map(window.ALBUM_COLLECTION.artists.filter(artist => artist.image_url).map(artist => [artist.id, artist.image_url]));
   for (const artist of saved.artists) if (!artist.image_url && known.has(artist.id)) found(artist, known.get(artist.id));
   flush();
+  // photo_checked is true once Spotify answered, or the time of the last failed attempt.
+  const due = artist => !artist.image_url && (!artist.photo_checked || (artist.photo_checked !== true && Date.now() - artist.photo_checked > PHOTO_RETRY_MS));
   // Artists with the most releases first.
-  const queue = saved.artists.filter(artist => !artist.image_url && !artist.photo_checked).sort((a, b) => b.album_ids.length - a.album_ids.length);
+  const queue = saved.artists.filter(due).sort((a, b) => b.album_ids.length - a.album_ids.length);
   const failures = new Map();
-  let pausedUntil = 0, backoff = 60000;
+  let pausedUntil = 0, backoff = 60000, streak = 0;
   const worker = async () => {
     while (queue.length && live()) {
       if (Date.now() < pausedUntil) { await wait(pausedUntil - Date.now()); continue; }
@@ -490,26 +528,26 @@ async function lookUpArtistPhotos(saved) {
       try {
         const url = await fetchArtistPhoto(artist.id);
         if (!live()) return;
-        backoff = 60000;
+        backoff = 60000; streak = 0;
         found(artist, url);
         if (changed >= 20) flush();
       } catch (error) {
-        if (error.limited) {
-          queue.unshift(artist);
+        if (!live()) return;
+        const tries = (failures.get(artist.id) || 0) + 1;
+        failures.set(artist.id, tries);
+        if (tries < PHOTO_TRIES) queue.push(artist);
+        else { artist.photo_checked = Date.now(); changed++; }
+        if (error.limited || ++streak >= 3) {
+          streak = 0;
           if (Date.now() >= pausedUntil) { flush(); pausedUntil = Date.now() + backoff; backoff = Math.min(backoff * 2, 600000); }
-        } else {
-          // Network trouble: retry this artist a few times, then leave it for a later visit.
-          const tries = (failures.get(artist.id) || 0) + 1;
-          failures.set(artist.id, tries);
-          if (tries < 3) queue.push(artist);
-          await wait(3000);
-        }
+        } else await wait(3000);
       }
     }
   };
   await Promise.all(Array.from({length: PHOTO_WORKERS}, worker));
   flush();
 }
+const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
 function showToast(message) {
   toast.textContent = message;
   toast.hidden = false;
@@ -543,7 +581,6 @@ async function importFile(file) {
   if (landing && kept) { location.href = 'wall.html#new'; return; }
   makeDialog.close();
   useWall(saved);
-  const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
   showToast('Built your wall: ' + count(collection.albums.length, 'album') + ' from ' + count(collection.source_tracks, 'track') + '.'
     + (kept ? '' : " This browser won't keep it after a reload."));
 }
@@ -660,6 +697,8 @@ if (landing) {
   const ownLink = document.querySelector('#hero-own');
   if (ownLink) ownLink.hidden = !readSaved();
   albumDialog.addEventListener('close', wake);
+  // After a window closes, the next theme waits a full interval.
+  for (const dialog of [albumDialog, makeDialog]) dialog.addEventListener('close', scheduleCycle);
   reducedMotion.addEventListener('change', scheduleCycle);
 }
 
@@ -677,6 +716,6 @@ if (landing) {
   layout();
   if (saved && location.hash === '#new') {
     history.replaceState(null, '', location.pathname);
-    showToast('Built your wall: ' + saved.albums.length.toLocaleString() + ' albums. Pick a theme from the dock.');
+    showToast('Built your wall: ' + count(saved.albums.length, 'album') + '. Pick a theme from the dock.');
   }
 }

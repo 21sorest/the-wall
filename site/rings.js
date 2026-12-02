@@ -178,6 +178,12 @@
       r.aim = 1; r.dirty = true; wake();
     });
     host.addEventListener('pointerleave', () => { r.aim = 0; wake(); });
+    // A lost context draws nothing, so give the host its CSS border back.
+    canvas.addEventListener('webglcontextlost', () => {
+      canvas.remove();
+      host.classList.remove('has-liquid');
+      rings.splice(rings.indexOf(r), 1);
+    });
     rings.push(r);
   }
 
@@ -223,8 +229,11 @@
     // Metal flows faster while the wall is moving.
     if (!still) time += dt * (1 + 2.5 * (window.wallSheet?.motion?.() || 0));
     let animating = false;
+    // While a window is open, only its own border moves; the rest sits behind the backdrop.
+    const modal = document.querySelector('dialog[open]');
     for (const r of rings) {
       if (!r.host.getClientRects().length) continue;   // hidden panel or closed dialog
+      if (modal && !modal.contains(r.host)) continue;
       if (r.dirty || r.w !== r.host.offsetWidth || r.h !== r.host.offsetHeight) layout(r);
       const target = still ? 0 : r.aim;
       r.pull += (target - r.pull) * (1 - Math.exp(-dt / .18));
@@ -240,6 +249,8 @@
   ring(document.querySelector('#make-dialog'), 5);
   const corner = document.querySelector('#make-own');
   if (corner) ring(corner, 3.2);
+  const home = document.querySelector('#home');
+  if (home) ring(home, 3.2);
   const picker = document.querySelector('#theme-panel');
   if (picker) ring(picker, 4.2);
   document.addEventListener('themechange', () => { for (const r of rings) r.dirty = true; wake(); });
