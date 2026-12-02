@@ -397,6 +397,95 @@ function useWall(saved) {
   document.querySelector('#make-own-label').textContent = saved ? 'New wall' : 'Make your own';
   sampleButton.hidden = !saved;
   showCollection(saved || window.ALBUM_COLLECTION);
+  if (saved) lookUpArtistPhotos(saved);
+}
+function saveWall(saved) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); return true; }
+  catch { return false; }
+}
+
+// ---------- Artist photos for an imported wall ----------
+// A CSV has no artist pictures. Spotify's public oEmbed endpoint returns an
+// artist's profile picture and allows requests from any site, so the browser
+// looks them up after the wall appears. Results are saved with the wall, and an
+// artist the endpoint answered for is never asked about again.
+// Spotify allows roughly 190 quick lookups, then refuses for a minute or two,
+// so the lookup pauses on a refusal and carries on while the page stays open.
+let photoRun = 0;
+const PHOTO_WORKERS = 3;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function fetchArtistPhoto(id) {
+  const response = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/artist/' + id), {signal: AbortSignal.timeout(10000)});
+  if (response.status === 429) throw Object.assign(new Error('rate limited'), {limited: true});
+  if (!response.ok) return '';
+  const url = new URL((await response.json()).thumbnail_url || 'about:blank');
+  // Accept artist pictures only. An album cover (ab67616d) is no better than the collage.
+  if (url.protocol !== 'https:' || !/(^|\.)(scdn\.co|spotifycdn\.com)$/.test(url.hostname)) return '';
+  if (!/^\/image\/[0-9a-f]+$/.test(url.pathname) || url.pathname.startsWith('/image/ab67616d')) return '';
+  // Ask for the 640px version of a current artist image (ab676161 + size code + id); keep older formats as they are.
+  const current = /^\/image\/ab676161[0-9a-f]{8}([0-9a-f]+)$/.exec(url.pathname);
+  return current ? 'https://i.scdn.co/image/ab6761610000e5eb' + current[1] : 'https://i.scdn.co' + url.pathname;
+}
+function showArtistPhoto(id, url) {
+  const item = collections.artists.find(artist => artist.id === id);
+  if (!item) return;
+  item.image_url = item.cover_url = url;
+  window.wallSheet?.refresh(item);
+  if (mode !== 'artists') return;
+  // DOM wall (no WebGL2): rebuild the covers that show this artist.
+  cells.forEach((cell, index) => {
+    if (cell.dataset.album !== id) return;
+    const fresh = createCell(index);
+    fresh.style.translate = cell.style.translate;
+    fresh.inView = cell.inView;
+    cell.replaceWith(fresh);
+    cells[index] = fresh;
+  });
+}
+async function lookUpArtistPhotos(saved) {
+  const run = ++photoRun;
+  const live = () => run === photoRun && ownWall === saved;
+  let changed = 0;
+  const flush = () => { if (changed && live()) { saveWall(saved); changed = 0; } };
+  const found = (artist, url) => {
+    artist.photo_checked = true;
+    if (url) { artist.image_url = url; showArtistPhoto(artist.id, url); }
+    changed++;
+  };
+  // Artists in the sample wall already have photos, so those need no lookup.
+  const known = new Map(window.ALBUM_COLLECTION.artists.filter(artist => artist.image_url).map(artist => [artist.id, artist.image_url]));
+  for (const artist of saved.artists) if (!artist.image_url && known.has(artist.id)) found(artist, known.get(artist.id));
+  flush();
+  // Artists with the most releases first.
+  const queue = saved.artists.filter(artist => !artist.image_url && !artist.photo_checked).sort((a, b) => b.album_ids.length - a.album_ids.length);
+  const failures = new Map();
+  let pausedUntil = 0, backoff = 60000;
+  const worker = async () => {
+    while (queue.length && live()) {
+      if (Date.now() < pausedUntil) { await wait(pausedUntil - Date.now()); continue; }
+      const artist = queue.shift();
+      try {
+        const url = await fetchArtistPhoto(artist.id);
+        if (!live()) return;
+        backoff = 60000;
+        found(artist, url);
+        if (changed >= 20) flush();
+      } catch (error) {
+        if (error.limited) {
+          queue.unshift(artist);
+          if (Date.now() >= pausedUntil) { flush(); pausedUntil = Date.now() + backoff; backoff = Math.min(backoff * 2, 600000); }
+        } else {
+          // Network trouble: retry this artist a few times, then leave it for a later visit.
+          const tries = (failures.get(artist.id) || 0) + 1;
+          failures.set(artist.id, tries);
+          if (tries < 3) queue.push(artist);
+          await wait(3000);
+        }
+      }
+    }
+  };
+  await Promise.all(Array.from({length: PHOTO_WORKERS}, worker));
+  flush();
 }
 function showToast(message) {
   toast.textContent = message;
@@ -417,7 +506,7 @@ function openMake() {
 }
 async function importFile(file) {
   if (!file) return;
-  if (!/.csv$/i.test(file.name) && file.type !== 'text/csv') {
+  if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
     setStatus(file.name + " isn't a CSV file. Drop the .csv file Exportify downloaded.", true);
     return;
   }
@@ -425,10 +514,9 @@ async function importFile(file) {
   let collection;
   try { collection = window.TheWallImport.buildCollection(await file.text()); }
   catch (error) { setStatus(error.message, true); return; }
-  const name = file.name.replace(/.csv$/i, '').replace(/_+/g, ' ').trim() || 'My wall';
+  const name = file.name.replace(/\.csv$/i, '').replace(/_+/g, ' ').trim() || 'My wall';
   const saved = {name, savedAt: new Date().toISOString(), albums: collection.albums, artists: collection.artists};
-  let kept = true;
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch { kept = false; }
+  const kept = saveWall(saved);
   makeDialog.close();
   useWall(saved);
   const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
@@ -441,6 +529,7 @@ document.querySelector('#close-make').addEventListener('click', () => makeDialog
 makeDialog.addEventListener('click', event => { if (event.target === makeDialog) makeDialog.close(); });
 fileInput.addEventListener('change', () => { importFile(fileInput.files[0]); fileInput.value = ''; });
 sampleButton.addEventListener('click', () => {
+  photoRun++;
   try { localStorage.removeItem(STORAGE_KEY); } catch {}
   makeDialog.close();
   useWall(null);

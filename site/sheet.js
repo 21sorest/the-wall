@@ -196,7 +196,7 @@
     });
   }
   async function fill(index, full) {
-    const item = atlasItems[index], myGen = gen;
+    const item = atlasItems[index], myGen = gen, url = item.cover_url;
     loading[index] = 1; inflight++; loadsStarted++;
     let level = full ? 2 : 1;
     try {
@@ -226,7 +226,8 @@
     }
     if (myGen !== gen) return;
     upload(index);
-    levels[index] = Math.max(levels[index], level);
+    // The picture changed while this one loaded (an artist photo arrived): load it again.
+    levels[index] = item.cover_url === url ? Math.max(levels[index], level) : 0;
     wake();
   }
   // On-screen covers first: thumbnails, then sharper versions, then the rest.
@@ -610,6 +611,11 @@
     // app.js calls wake() on every camera tick and relayout() when the grid changes.
     wake,
     relayout() { layoutKey = ''; wake(); },
+    // Reload one item's picture, for example when an artist photo arrives.
+    refresh(item) {
+      const index = atlasItems ? atlasItems.indexOf(item) : -1;
+      if (index >= 0 && !loading[index]) { levels[index] = 0; wake(); }
+    },
     // Touch taps: the DOM button for the cover drawn under this pointer event.
     coverAt(e) { return on() && posX ? cells[cellAtScreen(e.clientX, e.clientY).index] || null : null; },
   };
