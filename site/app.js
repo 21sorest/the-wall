@@ -1,0 +1,365 @@
+const viewport = document.querySelector('#viewport');
+const wall = document.querySelector('#wall');
+const albumDialog = document.querySelector('#album-dialog');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+function shuffle(list) {
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+const albums = shuffle([...window.ALBUM_COLLECTION.albums]);
+const cells = [];
+const albumsById = new Map(albums.map(album => [album.id,album]));
+const artistItems = shuffle(window.ALBUM_COLLECTION.artists.map(artist => {
+  const releases = artist.album_ids.map(id => albumsById.get(id));
+  const covers = [...new Set(releases.map(release => release.cover_url).filter(Boolean))].slice(0,4);
+  return {id:artist.id,name:artist.name,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' in your collection',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
+}));
+const collections = {albums,artists:artistItems};
+let items = albums;
+let columns, rows, tile, pitch, maxX, maxY, cameraX, cameraY, targetX, targetY;
+let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, suppressClick = false;
+let anchorX, anchorY;
+const positions = [];
+const clamp = (value, min, max) => Math.max(min, Math.min(max,value));
+const wrap = (value, period) => ((value % period) + period) % period;
+function createCell(index) {
+  const album = items[index % items.length];
+  const cell = document.createElement('button');
+  cell.type = 'button';
+  cell.className = 'cover';
+  cell.dataset.album = album.id;
+  cell.setAttribute('aria-label', album.name + ' by ' + album.artist + ', view liked tracks');
+  cell.setAttribute('aria-haspopup','dialog');
+  cell.addEventListener('click', event => {
+    if (!event.defaultPrevented) openAlbum(album,cell);
+  });
+  if (index >= items.length) {
+    // Repeat only enough covers to complete the final row, never leave empty slots.
+    cell.tabIndex = -1;
+    cell.setAttribute('aria-hidden','true');
+  }
+  if (album.kind === 'artist' && album.image_url) cell.classList.add('artist-photo');
+  if (album.kind === 'artist' && !album.image_url && album.covers.length > 1) {
+    cell.classList.add('artist-tile');
+    const art = document.createElement('span'); art.className = 'artist-collage'; art.setAttribute('aria-hidden','true');
+    for (let i=0;i<4;i++) {
+      const image = document.createElement('img');
+      image.src = album.covers[i % album.covers.length].replace('ab67616d0000b273','ab67616d00004851');
+      image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
+      art.append(image);
+    }
+    cell.append(art);
+  } else if (album.cover_url) {
+    const image = document.createElement('img');
+    image.src = album.cover_url.replace('ab67616d0000b273','ab67616d00004851');
+    image.dataset.full = album.cover_url.replace('ab67616d0000b273','ab67616d00001e02');
+    image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
+    image.addEventListener('error', () => {
+      if (album.kind === 'artist' && album.image_url && album.covers[0]) {
+        image.src = album.covers[0].replace('ab67616d0000b273','ab67616d00004851');
+        delete image.dataset.full;
+        image.addEventListener('error',() => {image.remove(); cell.classList.add('missing');},{once:true});
+      } else {image.remove(); cell.classList.add('missing');}
+    }, {once:true});
+    cell.append(image);
+  } else cell.classList.add('missing');
+  cell.addEventListener('focus', () => {
+    if (!cell.matches(':focus-visible')) return;
+    const position = screenPosition(index);
+    targetX = cameraX + position.x + tile / 2 - innerWidth / 2;
+    targetY = cameraY + position.y + tile / 2 - innerHeight / 2;
+    pointer = null;
+    wake();
+  });
+  return cell;
+}
+let hoverIndex = -1;
+function clearHover() {
+  hoverIndex = -1;
+  for (const cell of active) {
+    for (const property of ['--scale','--dx','--dy','--z']) cell.style.removeProperty(property);
+    cell.classList.remove('active');
+  }
+  active = [];
+}
+function layout() {
+  window.wallSheet?.relayout();
+  cancelAnimationFrame(frame); frame = 0;
+  clearHover(); pointer = null; drag = null;
+  const width = viewport.clientWidth, height = viewport.clientHeight;
+  tile = clamp(Math.round(Math.sqrt(width * height / 150)),64,124);
+  pitch = tile + 2;
+  columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
+  rows = Math.max(Math.ceil(height / pitch) + 5, Math.ceil(items.length / columns));
+  anchorX = anchorY = undefined;
+  wall.dataset.mode = items === albums ? 'albums' : 'artists';
+  wall.style.setProperty('--columns',columns);
+  wall.style.setProperty('--tile',tile + 'px');
+  const count = columns * rows;
+  while (cells.length < count) {const cell = createCell(cells.length); cells.push(cell); wall.append(cell);}
+  while (cells.length > count) cells.pop().remove();
+  maxX = columns * pitch - 2 - width - 4;
+  maxY = rows * pitch - 2 - height - 4;
+  cameraX = targetX = (maxX + 4) / 2;
+  cameraY = targetY = (maxY + 4) / 2;
+  paint();
+}
+function screenPosition(index) {
+  return {x:positions[index].x + anchorX - cameraX, y:positions[index].y + anchorY - cameraY};
+}
+function paint() {
+  // Move one layer each frame. Reposition wrapped tiles only when crossing a grid line.
+  const nextX = Math.floor(cameraX / pitch) * pitch;
+  const nextY = Math.floor(cameraY / pitch) * pitch;
+  if (nextX !== anchorX || nextY !== anchorY) {
+    anchorX = nextX;
+    anchorY = nextY;
+    const margin = tile * 1.5;
+    for (let index = 0; index < cells.length; index++) {
+      const row = Math.floor(index / columns);
+      const x = wrap((index % columns) * pitch - anchorX + margin,columns * pitch) - margin;
+      const y = wrap(row * pitch - anchorY + margin,rows * pitch) - margin;
+      positions[index] = {x,y};
+      const cell = cells[index];
+      const visible = x < innerWidth + 2 * pitch && y < innerHeight + 2 * pitch;
+      if (visible || cell.inView !== false) cell.style.translate = visible ? x + 'px ' + y + 'px' : '-10000px -10000px';
+      cell.inView = visible;
+    }
+    positions.length = cells.length;
+  }
+  wall.style.transform = 'translate3d(' + (anchorX - cameraX) + 'px,' + (anchorY - cameraY) + 'px,0)';
+  // The WebGL sheet (sheet.js) draws hover itself. This per-tile version runs only without WebGL2.
+  if (!pointer || reducedMotion.matches || window.wallSheet?.on()) {
+    if (active.length) clearHover();
+    return;
+  }
+  const row = wrap(Math.floor((pointer.y + cameraY) / pitch),rows);
+  const col = wrap(Math.floor((pointer.x + cameraX) / pitch),columns);
+  const index = row * columns + col;
+  const changed = index !== hoverIndex;
+  if (changed) clearHover();
+  hoverIndex = index;
+  const center = screenPosition(index);
+  const centerX = center.x + tile / 2, centerY = center.y + tile / 2;
+  const radius = 2;
+  for (let r = row - radius; r <= row + radius; r++) {
+    for (let c = col - radius; c <= col + radius; c++) {
+      const dx = (c - col) * pitch, dy = (r - row) * pitch;
+      const strength = Math.max(0,1 - Math.hypot(dx,dy) / (pitch * 2.5));
+      const selected = r === row && c === col;
+      if (!strength || (!changed && !selected)) continue;
+      const scale = selected ? 1.85 : 1 + strength * .6;
+      const cell = cells[wrap(r,rows) * columns + wrap(c,columns)];
+      let shiftX = dx * strength * .28, shiftY = dy * strength * .28;
+      if (selected) {
+        // Magnify around the tile's center, but keep the entire cover on screen.
+        shiftX = clamp(centerX,tile * scale / 2 + 2,innerWidth - tile * scale / 2 - 2) - centerX;
+        shiftY = clamp(centerY,tile * scale / 2 + 2,innerHeight - tile * scale / 2 - 2) - centerY;
+      }
+      cell.style.setProperty('--scale',scale);
+      cell.style.setProperty('--dx',shiftX + 'px');
+      cell.style.setProperty('--dy',shiftY + 'px');
+      cell.style.setProperty('--z',selected ? 100 : Math.round(strength * 40));
+      if (selected) {
+        cell.classList.add('active');
+        const image = cell.querySelector('img');
+        if (image?.dataset.full) {
+          image.src = image.dataset.full;
+          delete image.dataset.full;
+        }
+      }
+      if (changed) active.push(cell);
+    }
+  }
+}
+function tick(time) {
+  frame = 0;
+  if (albumDialog.open) return;
+  const elapsed = previousTime ? Math.min(120,time - previousTime) : 16.67;
+  previousTime = time;
+  let moving = false;
+  if (pointer && !drag && !reducedMotion.matches) {
+    // Cursor position steers a continuous camera velocity, not a finite offset.
+    const direction = value => Math.sign(value) * Math.pow(Math.max(0,(Math.abs(value) - .16) / .84),2);
+    const vx = direction(clamp(pointer.x / viewport.clientWidth * 2 - 1,-1,1));
+    const vy = direction(clamp(pointer.y / viewport.clientHeight * 2 - 1,-1,1));
+    const speed = 260 / Math.max(1,Math.hypot(vx,vy));
+    targetX += vx * speed * elapsed / 1000;
+    targetY += vy * speed * elapsed / 1000;
+    moving = vx !== 0 || vy !== 0;
+  }
+  const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 115);
+  cameraX += (targetX - cameraX) * ease;
+  cameraY += (targetY - cameraY) * ease;
+  if (Math.abs(targetX - cameraX) < .05) cameraX = targetX;
+  if (Math.abs(targetY - cameraY) < .05) cameraY = targetY;
+  paint();
+  window.wallSheet?.wake();
+  if (moving || cameraX !== targetX || cameraY !== targetY) frame = requestAnimationFrame(tick);
+  else previousTime = 0;
+}
+function wake() {if (!frame) frame = requestAnimationFrame(tick);}
+viewport.addEventListener('pointermove', event => {
+  if (albumDialog.open) return;
+  if (drag && event.pointerId === drag.id) {
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (Math.hypot(dx,dy) > 6 && !drag.moved) {
+      drag.moved = true;
+      viewport.setPointerCapture(event.pointerId);
+    }
+    targetX = drag.cameraX - dx;
+    targetY = drag.cameraY - dy;
+    pointer = null;
+    wake();
+  } else if (event.pointerType === 'mouse' && finePointer.matches) {
+    pointer = {x:event.clientX,y:event.clientY};
+    wake();
+  }
+});
+viewport.addEventListener('wheel',event => {
+  if (albumDialog.open || event.ctrlKey) return;
+  event.preventDefault();
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+  const dx = (event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX) * unit;
+  const dy = (event.shiftKey && !event.deltaX ? 0 : event.deltaY) * unit;
+  targetX += dx; targetY += dy;
+  pointer = null;
+  wake();
+},{passive:false});
+viewport.addEventListener('pointerdown', event => {
+  suppressClick = false;
+  if (event.pointerType === 'mouse') {
+    // Hold the selected cover still between mouse-down and click.
+    cancelAnimationFrame(frame); frame = 0; previousTime = 0;
+    targetX = cameraX; targetY = cameraY; pointer = null;
+    return;
+  }
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,cameraX:targetX,cameraY:targetY,moved:false,cell:window.wallSheet?.coverAt(event) || event.target.closest('.cover')};
+});
+viewport.addEventListener('pointerup', event => {
+  if (!drag || drag.id !== event.pointerId) return;
+  const finished = drag;
+  suppressClick = finished.moved;
+  drag = null;
+  if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+  // Handle touch taps directly, including after a captured drag gesture.
+  if (!finished.moved && finished.cell) {
+    finished.cell.click();
+    suppressClick = true;
+    event.preventDefault();
+  }
+});
+viewport.addEventListener('pointercancel', () => {drag = null; suppressClick = false;});
+viewport.addEventListener('click', event => {if (suppressClick) {event.preventDefault(); suppressClick = false;}},true);
+viewport.addEventListener('pointerleave', () => {pointer = null; clearHover();});
+document.addEventListener('mouseleave', () => {pointer = null; clearHover();});
+window.addEventListener('blur', () => {pointer = null; clearHover();});
+window.addEventListener('resize',layout);
+reducedMotion.addEventListener('change',() => {pointer = null; clearHover(); wake();});
+
+function openAlbum(album,origin) {
+  window.wallSheet?.relayout();
+  const from = origin?.getBoundingClientRect();
+  cancelAnimationFrame(frame); frame = 0; previousTime = 0;
+  targetX = cameraX; targetY = cameraY;
+  pointer = null; clearHover();
+  const art = document.querySelector('#album-cover');
+  art.hidden = !album.cover_url;
+  if (album.cover_url) art.src = album.cover_url;
+  else art.removeAttribute('src');
+  art.alt = album.name + (album.kind === 'artist' && album.image_url ? ' artist profile picture' : ' cover');
+  art.onerror = () => {art.hidden = true;};
+  document.querySelector('#album-title').textContent = album.name;
+  document.querySelector('#album-artist').textContent = album.artist.replaceAll('\\,',',');
+  document.querySelector('#album-year').textContent = album.release_date.slice(0,4);
+  document.querySelector('#album-link').href = album.spotify_url;
+  document.querySelector('#album-link').textContent = 'Open ' + (album.kind || 'album') + ' on Spotify';
+  const tracks = [...new Map(album.tracks.map(track => [track.uri,track])).values()];
+  document.querySelector('#track-count').textContent = tracks.length;
+  document.querySelector('#liked-tracks').replaceChildren(...tracks.map((track,index) => {
+    const item = document.createElement('li');
+    const link = document.createElement('a');
+    const number = document.createElement('span'); number.className = 'track-number'; number.textContent = String(index + 1).padStart(2,'0');
+    const name = document.createElement('span'); name.className = 'track-name'; name.textContent = track.name;
+    const icon = document.createElement('span'); icon.className = 'track-icon'; icon.textContent = '▶'; icon.setAttribute('aria-hidden','true');
+    link.append(number,name,icon);
+    link.href = 'https://open.spotify.com/track/' + track.uri.split(':').pop();
+    link.target = '_blank'; link.rel = 'noopener';
+    link.setAttribute('aria-label',track.name + ', open on Spotify');
+    item.append(link); return item;
+  }));
+  albumDialog.showModal();
+  albumDialog.scrollTop = 0;
+  albumDialog.querySelector('.album-layout').scrollTop = 0;
+  if (from && !reducedMotion.matches) {
+    const to = albumDialog.getBoundingClientRect();
+    const x = from.x + from.width/2 - to.x - to.width/2;
+    const y = from.y + from.height/2 - to.y - to.height/2;
+    albumDialog.animate([{transform:'translate('+x+'px,'+y+'px) scale(.18)',opacity:.25},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.18,.78,.18,1)'});
+  }
+}
+document.querySelector('#close-album').addEventListener('click',() => albumDialog.close());
+document.querySelectorAll('#wall-switch [data-mode]').forEach(button => button.addEventListener('click',() => {
+  cancelAnimationFrame(frame); frame = 0; previousTime = 0;
+  clearHover();
+  closeFinder();
+  items = collections[button.dataset.mode];
+  wall.replaceChildren(); cells.length = 0;
+  document.querySelectorAll('#wall-switch [data-mode]').forEach(tab => tab.setAttribute('aria-pressed',String(tab === button)));
+  layout();
+}));
+albumDialog.addEventListener('click',event => {
+  if (event.target !== albumDialog) return;
+  const rect = albumDialog.getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) albumDialog.close();
+});
+
+const finder = document.querySelector('#finder');
+const findButton = document.querySelector('#find');
+const query = document.querySelector('#query');
+function closeFinder() {
+  finder.hidden = true;
+  findButton.setAttribute('aria-expanded','false');
+}
+function showMatches() {
+  const needle = query.value.trim().toLocaleLowerCase();
+  const results = items.filter(item => (item.name+' '+item.artist).toLocaleLowerCase().includes(needle)).slice(0,40);
+  const list = document.querySelector('#matches');
+  list.replaceChildren();
+  for (const item of results) {
+    const row = document.createElement('button');
+    const img = document.createElement('img');
+    if (item.cover_url) img.src = item.cover_url;
+    img.alt = ''; img.loading = 'lazy';
+    const label = document.createElement('span');
+    label.textContent = item.name;
+    const subtitle = document.createElement('small');
+    subtitle.textContent = item.artist;
+    label.append(subtitle); row.append(img,label);
+    row.onclick = () => {closeFinder();findButton.focus();openAlbum(item,findButton);};
+    list.append(row);
+  }
+  if (!results.length) list.textContent = 'No matches';
+  list.scrollTop = 0;
+}
+function openFinder() {
+  finder.hidden = false; findButton.setAttribute('aria-expanded','true');
+  query.placeholder = items === albums ? 'Search albums or artists…' : 'Search artists…';
+  query.value=''; showMatches(); query.focus();
+}
+findButton.onclick = () => finder.hidden ? openFinder() : closeFinder();
+query.oninput = showMatches;
+document.addEventListener('keydown',event=>{
+  if (albumDialog.open) return;
+  if (event.key === '/' && finder.hidden) {event.preventDefault();openFinder();}
+  if (event.key === 'Escape' && !finder.hidden) {closeFinder();findButton.focus();}
+});
+document.addEventListener('pointerdown',event=>{
+  if (!finder.contains(event.target) && !findButton.contains(event.target)) closeFinder();
+});
+
+layout();

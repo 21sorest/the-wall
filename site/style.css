@@ -1,0 +1,107 @@
+/* TheWall: one dark chrome theme. sheet.js draws the wall as a single bending
+   sheet and rings.js draws the liquid-metal borders. Without WebGL2 the DOM
+   covers and a moving conic border stand in for them. */
+:root{
+  color-scheme:dark;background:#08090c;
+  --ink:#eef0f6;--ground:#08090c;
+  --serif:'Instrument Serif',Didot,'Bodoni 72',Georgia,serif;
+  --mono:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--ground)}
+:focus-visible{outline:2px solid #e8eeff;outline-offset:2px}
+
+/* Wall. The DOM covers stay for focus, screen readers and clicks; the sheet hides them. */
+#viewport{position:fixed;inset:0;overflow:hidden;touch-action:none}
+#wall{position:absolute;inset:0;isolation:isolate}
+.cover{position:absolute;left:0;top:0;display:block;border:0;padding:0;cursor:pointer;width:var(--tile);height:var(--tile);background:#08090b;text-decoration:none;transform:translate3d(var(--dx,0px),var(--dy,0px),0) scale(var(--scale,1));z-index:var(--z,0);transition:transform 140ms cubic-bezier(.2,.7,.2,1);-webkit-tap-highlight-color:transparent}
+.cover:focus-visible{z-index:200}
+.cover>img,.artist-collage{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#342d30;user-select:none;-webkit-user-drag:none}
+.artist-collage{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px}
+.artist-collage img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.cover img{opacity:.59}
+.cover.active img{opacity:.96}
+.cover:focus-visible img{opacity:1}
+.cover.missing{background:radial-gradient(circle,#dad1bc 0 9%,#4d375b 10% 19%,#121017 20% 42%,#3c3047 43% 44%,#16111c 45% 60%,#63516e 61% 62%,#282030 63%);box-shadow:inset 0 0 0 1px #ffffff19}
+.cover:after{content:"";position:absolute;inset:0;opacity:0;transform:scale(.9);transition:opacity .22s,transform .22s;pointer-events:none}
+.cover.active:after{inset:-2px;opacity:1;transform:scale(1);border:2px solid #ced1da;box-shadow:1px 1px 0 #444955,0 6px 14px #0009;border-radius:2px}
+#sheet{position:absolute;inset:0;width:100%;height:100%;display:none;z-index:1;cursor:pointer}
+body.sheet-on #sheet{display:block}
+body.sheet-on #wall{opacity:0}
+
+/* Liquid-metal borders. rings.js adds .has-liquid to each host it draws on. */
+@property --chrome{syntax:'<angle>';initial-value:0deg;inherits:false}
+@property --chrome2{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes chrome-flow{to{--chrome:360deg;--chrome2:-720deg}}
+:is(#wall-switch,#finder,#album-dialog){
+  border:2px solid transparent;
+  background:
+    linear-gradient(var(--fill),var(--fill)) padding-box,
+    conic-gradient(from var(--chrome2) at 72% 64%,transparent 0 18%,#ffffffd9 23%,transparent 29% 61%,#ffffffa6 66%,transparent 72%) border-box,
+    conic-gradient(from var(--chrome) at 32% 38%,#16181d,#f6f8fe 9%,#7b7f8b 17%,#202329 28%,#e0e4ef 39%,#989dab 47%,#121418 58%,#eff2f9 70%,#5c606b 82%,#16181d) border-box;
+  animation:chrome-flow 11s linear infinite;
+}
+:is(#wall-switch,#finder,#album-dialog).has-liquid{background:var(--fill) padding-box;animation:none}
+.liquid-ring{position:absolute;pointer-events:none;z-index:2}
+
+/* Dock: Albums, Artists and search */
+#wall-switch{--fill:#050608;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;isolation:isolate;display:flex;align-items:center;gap:2px;padding:5px;border-radius:40px;backdrop-filter:blur(20px);box-shadow:0 10px 34px #000c}
+#wall-switch button{position:relative;cursor:pointer;font:500 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#8d919c;padding:10px 15px;border-radius:30px;border:1px solid transparent;background:none}
+#wall-switch button:hover{color:#e4e7ef}
+#wall-switch button[aria-pressed=true]{color:#f4f6fb;background:#121419;border-color:#2e3139;box-shadow:inset 0 1px #ffffff12}
+#wall-switch #find{display:grid;place-items:center;width:40px;padding:0;border-left:0;border-radius:3px}
+#find i{position:relative;width:14px;height:14px;border:1.6px solid currentColor;border-radius:50%}
+#find i:after{content:"";position:absolute;width:7px;height:2px;background:currentColor;transform:rotate(45deg);left:9px;top:11px}
+
+/* Search panel */
+#finder{--fill:#060709;position:fixed;z-index:301;bottom:78px;left:50%;transform:translateX(-50%);width:min(365px,92vw);padding:14px 12px 8px;border-radius:20px;color:var(--ink);box-shadow:0 18px 60px #000d;font:15px system-ui}
+#query{width:100%;background:none;border:0;border-bottom:1px solid #2c2f37;border-radius:0;padding:4px 4px 10px;font:italic 400 24px/1.1 var(--serif);color:#f0f2f8}
+#query::placeholder{color:#5d616c}
+#query:focus{outline:none;border-bottom-color:#9aa0ad}
+#matches{max-height:min(43svh,340px);overflow:auto;padding:6px 0}
+#matches button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:8px 6px;background:none;border:0;border-radius:10px;color:inherit;cursor:pointer;font:400 18px/1.15 var(--serif)}
+#matches button:is(:hover,:focus-visible){background:#14161b;outline:1px solid var(--ink)}
+#matches img{width:36px;height:36px;object-fit:contain;border-radius:2px}
+#matches small{display:block;opacity:.8;margin-top:4px;font:400 10px/1.3 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#7d828e}
+
+/* Album window. The ring must not be clipped, so the window stays unclipped and its content scrolls. */
+#album-dialog{--fill:#060709;color:var(--ink);isolation:isolate;border-radius:24px;width:min(900px,94vw);max-height:86svh;padding:38px 30px 30px 38px;overflow:visible;box-shadow:0 22px 90px #000d;font:16px/1.5 system-ui,sans-serif;overscroll-behavior:contain}
+#album-dialog::backdrop{background:#06070de3}
+#close-album{position:absolute;top:16px;right:16px;width:34px;height:34px;border:1px solid #3a3d46;border-radius:50%;background:#0c0d11;color:#e8eaf0;font:300 22px/1 system-ui;cursor:pointer;z-index:3}
+.album-layout{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:34px;align-items:start;max-height:calc(86svh - 80px);overflow:auto;padding-right:8px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#3a3d46 transparent}
+.album-art{position:sticky;top:0;isolation:isolate}
+.album-info{padding-top:15px;min-width:0}
+#album-cover{position:relative;z-index:1;display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:3px;box-shadow:0 18px 50px #000d}
+#album-cover[hidden]{display:none}
+#album-link{position:relative;z-index:1;display:block;width:max-content;max-width:100%;margin:22px auto 0;padding:10px 16px;border:1px solid #3a3d46;border-radius:30px;background:#0c0d11;color:#eef0f6;text-align:center;text-decoration:none;font:500 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase}
+:is(#album-link,#close-album):hover{border-color:#8d919c}
+#album-title{
+  background:linear-gradient(var(--chrome),#8f94a0,#fbfcff 22%,#757a86 38%,#eceff6 55%,#9ea3b0 72%,#ffffff 88%,#81868f);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:chrome-flow 10s linear infinite;
+  font:400 clamp(46px,7vw,96px)/.88 var(--serif);letter-spacing:-.025em;margin:0 0 14px;padding-bottom:.06em;overflow-wrap:anywhere
+}
+:is(#album-year,.track-heading h2,#track-count,.track-number){font:500 11px/1.2 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:#7f8592}
+#album-year{margin:0 0 14px}
+#album-artist{font:italic 400 clamp(20px,2.2vw,26px)/1.2 var(--serif);color:#b9bfcc;margin:0 0 30px}
+.track-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;border-bottom:1px solid #2a2d35;padding-bottom:10px}
+.track-heading h2{margin:0}
+#liked-tracks{list-style:none;padding:0;margin:0}
+#liked-tracks a{display:flex;align-items:baseline;gap:16px;padding:11px 2px;border-bottom:1px solid #17191e;color:#e6e8ef;text-decoration:none;font:400 20px/1.25 var(--serif);transition:padding .25s cubic-bezier(.2,.7,.2,1),color .2s}
+#liked-tracks a:hover{color:#fff;padding-left:12px}
+.track-number{font-variant-numeric:tabular-nums;flex-shrink:0}
+.track-name{flex:1;overflow-wrap:anywhere}
+.track-icon{font-size:10px;color:#7f8592;opacity:.5}
+
+@media(max-width:600px){
+  #album-dialog{padding:28px 18px 22px 20px;max-height:90svh}
+  .album-layout{grid-template-columns:1fr;gap:18px}
+  .album-art{position:relative;width:180px;margin:auto;padding-top:20px}
+  .album-info{padding-top:0}
+  #album-title{padding-right:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .cover,.cover:after,#liked-tracks a{transition:none}
+  :is(#wall-switch,#finder,#album-dialog,#album-title){animation:none}
+}
