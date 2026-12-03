@@ -28,8 +28,10 @@ window.THEMES = {
     hover: {radius: 0, scale: 1}, swatch: ['#020a04', '#3dff6e']},
   gallery: {label: 'Gallery', renderer: 'dom', gap: 30, stagger: 0, density: 120,
     hover: {radius: 0, scale: 1.16}, swatch: ['#561a1c', '#d9b45f']},
+  pixel: {label: 'Pixel', renderer: 'dom', gap: 16, stagger: 0, density: 150,
+    hover: {radius: 0, scale: 1.16}, swatch: ['#17142e', '#ffcd5a']},
 };
-window.THEME_ORDER = ['chrome', 'comic', 'neon', 'riso', 'glass', 'material', 'terminal', 'gallery'];
+window.THEME_ORDER = ['chrome', 'comic', 'neon', 'riso', 'glass', 'material', 'terminal', 'gallery', 'pixel'];
 window.wallTheme = window.THEMES.chrome;
 window.wallThemeName = 'chrome';
 

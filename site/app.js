@@ -1002,6 +1002,9 @@ function windowMotion(dialog, from) {
     case 'gallery':
       // Hung on the wall: it lowers into place from just above and settles on its wire.
       return {keyframes:[{transform:'translateY(-28px) rotate(-1.2deg)',opacity:0},{transform:'translateY(3px) rotate(.35deg)',opacity:1,offset:.62},{transform:'none',opacity:1}],duration:640,easing:'cubic-bezier(.3,.6,.35,1)'};
+    case 'pixel':
+      // Big pixels resolve into the window in four held frames, like a 16-bit mosaic fade (filters in lettering.js).
+      return {keyframes:[...[24,12,6,3].map(n => ({filter:'url(#mosaic-' + n + ')',easing:'steps(1)'})),{filter:'none'}],duration:320};
     default:
       return {keyframes:[zoom,{transform:'none',opacity:1}],duration:320,easing:'cubic-bezier(.18,.78,.18,1)'};
   }
