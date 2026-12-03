@@ -7,7 +7,7 @@
   --ground:#efe6d0;--ink:#1c1a17;--soft:#3d3a35;--muted:#7d776c;
   --line:#1c1a1740;--line-faint:#1c1a1724;--panel:#fffdf6;--raised:#ffe9a8;--raised-line:#1c1a17;--hover-line:#1c1a17;
   --button:#ffd23f;--button-ink:#1c1a17;--backdrop:#e9e3d6c0;
-  --focus:#1c1a17;--error:#b3261e;--empty:#fffdf6;
+  --focus:#1c1a17;--focus-width:3px;--focus-offset:4px;--error:#b3261e;--empty:#fffdf6;
   --panel-radius:6px;--pill:8px;
   --panel-shadow:none;
   --display:'Patrick Hand','Comic Sans MS',cursive;--label:'Patrick Hand','Comic Sans MS',cursive;--body:'Patrick Hand','Comic Sans MS',cursive;
@@ -36,16 +36,17 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 @keyframes comic-boil-b{0%{opacity:0}50%,100%{opacity:1}}
 /* Each cover is a comic panel: white border, heavy ink outline, a hard shadow and
    Ben-Day dots shading the lower right corner. */
-[data-theme=comic] .cover{background:none;rotate:calc(var(--lean) * .5)}
+[data-theme=comic] .cover{background:none;rotate:calc(var(--lean) * .5);transition:transform 140ms cubic-bezier(.2,.7,.2,1),rotate 140ms cubic-bezier(.2,.7,.2,1)}
 [data-theme=comic] .cover>img{box-sizing:border-box;border:4px solid #fff;outline:3px solid var(--ink);box-shadow:5px 6px 0 var(--ink)}
 [data-theme=comic] .cover:before{content:"";position:absolute;inset:4px;z-index:1;pointer-events:none;
   background:radial-gradient(circle,#1c1a17 0 1.1px,transparent 1.6px) 0 0/6px 6px;
   -webkit-mask:linear-gradient(135deg,transparent 52%,#000 90%);mask:linear-gradient(135deg,transparent 52%,#000 90%);opacity:.32;mix-blend-mode:multiply}
 /* The hovered panel straightens and pops with a starburst behind it. */
-[data-theme=comic] .cover.active{rotate:-2deg;z-index:5}
+[data-theme=comic] .cover:is(.active,.lit,:focus-visible){rotate:-2deg;z-index:5}
 [data-theme=comic] .cover:after{inset:-42%;z-index:-1;border-radius:0;transform:scale(.4) rotate(-20deg);transition:opacity .12s,transform .25s cubic-bezier(.3,1.7,.5,1);
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 2l7 18 15-12-2 19 19-4-11 16 18 8-18 7 11 16-19-3 2 19-15-12-7 18-7-18-15 12 2-19-19 3 11-16-18-7 18-8-11-16 19 4-2-19 15 12z' fill='%23ffd23f' stroke='%231c1a17' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
-[data-theme=comic] .cover.active:after{transform:scale(1) rotate(0deg)}
+[data-theme=comic] .cover:is(.active,.lit,:focus-visible):after{transform:scale(1) rotate(0deg);animation:burst-boil .5s steps(1) infinite}
+@keyframes burst-boil{0%{rotate:0deg}25%{rotate:4deg}50%{rotate:-2deg}75%{rotate:3deg}}
 /* Panels lose their CSS border; a wobbly ink outline with a hard shadow is drawn
    behind the content and boiled by the #boil-line filter from lettering.js. */
 [data-theme=comic] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#hero-cta,#get-csv,#toast){border-color:transparent;box-shadow:none;backdrop-filter:none}
@@ -56,7 +57,8 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] :is(#hero-cta,#get-csv):after{box-shadow:3px 4px 0 var(--ink);border-radius:var(--pill)}
 [data-theme=comic] #wall-switch{border-radius:var(--panel-radius)}
 [data-theme=comic] #wall-switch button{font:400 17px/1 var(--label);letter-spacing:.02em;color:var(--soft)}
-[data-theme=comic] #wall-switch button[aria-pressed=true]{background:var(--button);border-color:var(--ink);box-shadow:none;color:var(--ink)}
+[data-theme=comic] #wall-switch button[aria-pressed=true]{color:var(--ink)}
+[data-theme=comic] #wall-switch:before{background:var(--button);border-color:var(--ink);box-shadow:none}
 [data-theme=comic] #album-title{--fit:.5}
 [data-theme=comic] :is(#album-title,#make-title,#hero-title){font-family:var(--comic);font-weight:400;letter-spacing:.02em;line-height:.95;
   color:var(--button);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ink);filter:url(#boil)}
@@ -71,7 +73,48 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] :is(#close-album,#close-make){border:2.5px solid var(--ink);border-radius:50%;background:var(--panel)}
 [data-theme=comic] #theme-panel button[aria-pressed=true],[data-theme=comic] #theme-panel button:hover{background:var(--raised)}
 [data-theme=comic] #hero:before{background:radial-gradient(closest-side,#f3efe6e0,#f3efe600)}
-[data-theme=comic] #theme-dots button[aria-pressed=true]{outline:2.5px solid var(--ink)}
+/* Panels pop in two held frames; the dock's highlight moves in three. */
+[data-theme=comic]{--pop-ease:steps(2);--pop-time:.16s;--pop-scale:.9;--ind-ease:steps(3)}
+/* A cover with no picture is an empty inked panel with its name lettered in. */
+[data-theme=comic] .cover.missing{background:var(--panel);outline:3px solid var(--ink);box-shadow:5px 6px 0 var(--ink)}
+[data-theme=comic] .sleeve{font-family:var(--comic);letter-spacing:.03em;color:var(--ink)}
+/* Small labels are lettered in Bangers; the year and the track heading sit in yellow caption boxes. */
+[data-theme=comic] :is(#album-year,.track-heading h2){display:inline-block;padding:5px 10px 3px;background:var(--button);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font:400 18px/1 var(--comic);letter-spacing:.06em;color:var(--ink);rotate:-2deg}
+[data-theme=comic] .track-heading h2{rotate:-1.5deg}
+[data-theme=comic] #album-year:empty{display:none}
+[data-theme=comic] #track-count{font:400 18px/1 var(--comic);letter-spacing:.06em;color:var(--ink)}
+[data-theme=comic] #matches small{font:400 15px/1.1 var(--comic);letter-spacing:.06em;text-transform:none;color:var(--ink)}
+/* Step and track numbers are inked circles. */
+[data-theme=comic] .make-steps li:before{content:counter(step)}
+[data-theme=comic] :is(.make-steps li:before,.track-number){display:inline-grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;border:2px solid var(--ink);border-radius:50%;background:var(--panel);font:400 15px/1 var(--comic);letter-spacing:0;color:var(--ink)}
+/* The drop zone's dashed outline boils like the other ink lines; the words stay still. */
+[data-theme=comic] #drop-zone{position:relative;border-color:transparent;background:var(--panel)}
+[data-theme=comic] #drop-zone:after{content:"";position:absolute;inset:0;border:2.5px dashed var(--ink);border-radius:inherit;filter:url(#boil-line);pointer-events:none}
+[data-theme=comic] #drop-zone:is(:hover,.over,:focus-within){background:var(--raised)}
+[data-theme=comic] #drop-zone span{font:400 16px/1.2 var(--label);letter-spacing:.02em;text-transform:none}
+/* The toast is a speech balloon with its tail pointing down at the dock. */
+[data-theme=comic] #toast{background:var(--panel);border-radius:999px;padding:12px 22px;font:400 19px/1.2 var(--label);letter-spacing:0}
+[data-theme=comic] #toast:after{border-radius:999px}
+[data-theme=comic] #toast:before{content:"";position:absolute;left:calc(50% - 6px);bottom:-17px;width:24px;height:20px;z-index:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M1 0 Q8 8 4 19 Q14 10 20 0' fill='%23fffdf6' stroke='%231c1a17' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+/* The hovered cover's caption is a speech balloon whose tail points at it. */
+[data-theme=comic] #cover-caption{background:var(--panel);border-radius:16px;box-shadow:none;padding:9px 16px 8px}
+[data-theme=comic] #cover-caption:after{content:"";position:absolute;inset:0;border:2.5px solid var(--ink);border-radius:inherit;filter:url(#boil-line)}
+[data-theme=comic] #cover-caption:before{content:"";position:absolute;z-index:1;left:calc(50% - 9px);top:-11px;width:18px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 14'%3E%3Cpath d='M2 14L9 1.5 16 14' fill='%23fffdf6' stroke='%231c1a17' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-theme=comic] #cover-caption.above:before{top:auto;bottom:-11px;scale:1 -1}
+[data-theme=comic] #cover-caption b{font:400 18px/1.1 var(--comic);letter-spacing:.04em}
+[data-theme=comic] #cover-caption span{font:400 15px/1.2 var(--label);letter-spacing:.02em;text-transform:none;color:var(--soft)}
+[data-theme=comic] #matches mark{text-decoration:none;background:linear-gradient(transparent 55%,#ffd23f 55% 90%,transparent 90%)}
+/* Landing theme names: white inked pills; the current one is yellow with a hard shadow. */
+[data-theme=comic] #theme-dots button{background:var(--panel);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);color:var(--ink)}
+[data-theme=comic] #theme-dots button[aria-pressed=true]{background:var(--button);box-shadow:inset 0 0 0 1px var(--ink),3px 3px 0 var(--ink)}
+[data-theme=comic] #theme-dots [data-theme-pick] i{box-shadow:0 0 0 2px var(--ink)}
+/* Buttons with a hard shadow lift on hover and press down into their shadow. */
+[data-theme=comic] :is(#hero-cta,#get-csv,#make-own):after{transition:box-shadow .06s}
+[data-theme=comic] :is(#hero-cta,#get-csv,#make-own):hover{translate:-1px -2px}
+[data-theme=comic] :is(#hero-cta,#get-csv):hover:after{box-shadow:4px 6px 0 var(--ink)}
+[data-theme=comic] #make-own:hover:after{box-shadow:6px 8px 0 var(--ink)}
+[data-theme=comic] :is(#hero-cta,#get-csv,#make-own):active{translate:3px 4px;scale:1}
+[data-theme=comic] :is(#hero-cta,#get-csv,#make-own):active:after{box-shadow:0 0 0 var(--ink)}
 
 /* ---------- Neon: tube signs on a dark slatted wall washed with coloured light. ---------- */
 [data-theme=neon]{
@@ -95,7 +138,7 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 [data-theme=neon] #wall:before{content:"";position:absolute;inset:calc(var(--pitch) * -3);z-index:-1;pointer-events:none;
   background:repeating-linear-gradient(180deg,#ffffff0d 0 1px,#0000 1px 3px,#00000080 3px 4px,#0000 4px 11px)}
 @keyframes neon-hum{from{opacity:.72}to{opacity:1}}
-[data-theme=neon] .cover{background:#000;border-radius:3px;transition:transform 120ms cubic-bezier(.3,1.6,.5,1),box-shadow .15s}
+[data-theme=neon] .cover{background:#000;border-radius:3px;transition:transform 220ms cubic-bezier(.2,.7,.2,1),box-shadow .2s}
 [data-theme=neon] .cover>img{border-radius:3px;opacity:.68;filter:saturate(1.15);transition:opacity .15s}
 /* Every cover hangs in its own tube frame out in the gutter. The colour comes
    from app.js's per-cover --lean (nine steps), so neighbours rarely match:
@@ -105,11 +148,14 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 [data-theme=neon] .cover:before{content:"";position:absolute;inset:-7px;border-radius:8px;pointer-events:none;
   border:2px solid color-mix(in srgb,var(--tube) 45%,#fff);box-shadow:0 0 4px var(--tube),0 0 14px var(--tube),inset 0 0 5px var(--tube);
   opacity:.5;transition:opacity .15s}
-[data-theme=neon] .cover.active:before,[data-theme=neon] .cover:focus-visible:before{opacity:1}
-[data-theme=neon] .cover.active{box-shadow:0 0 40px color-mix(in srgb,var(--tube) 60%,transparent)}
-[data-theme=neon] .cover.active>img,[data-theme=neon] .cover:focus-visible>img{opacity:1}
+/* The hovered tube catches with a flicker, like a sign switching on. */
+[data-theme=neon] .cover:is(.active,.lit,:focus-visible):before{opacity:1;animation:tube-ignite .32s steps(1)}
+@keyframes tube-ignite{0%{opacity:.5}20%{opacity:1}34%{opacity:.62}52%,100%{opacity:1}}
+[data-theme=neon] .cover:is(.active,.lit,:focus-visible){box-shadow:0 0 40px color-mix(in srgb,var(--tube) 60%,transparent)}
+[data-theme=neon] .cover:is(.active,.lit,:focus-visible)>img{opacity:1}
 [data-theme=neon] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel){border:1px solid var(--pink);box-shadow:var(--panel-shadow)}
-[data-theme=neon] #wall-switch button[aria-pressed=true]{color:var(--cyan);background:none;border-color:var(--cyan);box-shadow:0 0 10px #29e7ff88,inset 0 0 8px #29e7ff44;text-shadow:0 0 8px var(--cyan)}
+[data-theme=neon] #wall-switch button[aria-pressed=true]{color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
+[data-theme=neon] #wall-switch:before{background:none;border-color:var(--cyan);box-shadow:0 0 10px #29e7ff88,inset 0 0 8px #29e7ff44}
 /* Titles are bent glass tubes: a white-hot core inside a coloured glow. */
 [data-theme=neon] :is(#album-title,#make-title,#hero-title){font-weight:400;letter-spacing:.01em;color:#fff4fd;
   text-shadow:0 0 2px #fff,0 0 6px #ffb3f6,0 0 14px var(--pink),0 0 30px var(--pink),0 0 60px #ff3df2aa,0 0 110px #ff3df266}
@@ -123,14 +169,39 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 [data-theme=neon] #hero-title .w:last-of-type{--tube:var(--cyan);color:#effdff;font-family:'Monoton',var(--display);letter-spacing:.04em;margin-left:.1em}
 [data-theme=neon] #album-title{--fit:.52}
 /* The scrolling layout clips at its edges; reach out to the window's edges so the title's glow has room. */
-[data-theme=neon] .album-layout{margin:0 -20px;padding:0 28px 0 20px}
+[data-theme=neon] .album-layout{margin:-14px -20px 0;padding:14px 28px 0 20px}
 /* No board behind the sign, only the dark wall fading out around it. */
 [data-theme=neon] #hero:before{background:radial-gradient(closest-side,#05030ad9 35%,#05030a00)}
 [data-theme=neon] :is(#album-artist,.make-lede){font-style:normal;font-family:var(--display);font-size:clamp(18px,1.9vw,24px);color:#e6fdff;text-shadow:0 0 2px #fff,0 0 8px var(--cyan),0 0 22px #29e7ffaa}
 [data-theme=neon] #liked-tracks a,[data-theme=neon] .make-steps li,[data-theme=neon] #matches button,[data-theme=neon] #theme-panel button{letter-spacing:.02em}
 [data-theme=neon] #liked-tracks a:hover{color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
-[data-theme=neon] :is(#get-csv,#hero-cta){border-color:var(--pink);box-shadow:0 0 18px var(--pink),0 0 50px #ff3df266}
+/* The call to action is a pink tube on a dark glass plate. */
+[data-theme=neon] :is(#get-csv,#hero-cta){background:#0a0612cc;color:#fff2fc;border:2px solid color-mix(in srgb,var(--pink) 45%,#fff);font:400 20px/1 var(--display);letter-spacing:.04em;text-transform:none;
+  text-shadow:0 0 2px #fff,0 0 8px var(--pink),0 0 20px var(--pink);box-shadow:0 0 4px var(--pink),0 0 18px var(--pink),0 0 44px #ff3df266,inset 0 0 12px #ff3df255}
 [data-theme=neon] #album-cover{border-radius:4px;box-shadow:0 0 0 2px var(--pink),0 0 40px #ff3df288}
+/* Panels and the toast flicker on like a tube instead of growing. */
+[data-theme=neon]{--pop-scale:1;--pop-y:0 0}
+[data-theme=neon] :is(#finder,#theme-panel,#toast):not([hidden]){animation:tube-ignite .4s steps(1)}
+/* A cover with no picture hangs in an unlit tube, its name in dim glass. */
+[data-theme=neon] .cover.missing{background:#0a0612}
+[data-theme=neon] .cover.missing:not(.active,.lit,:focus-visible):before{opacity:.22}
+[data-theme=neon] .sleeve{font-family:var(--display);color:var(--muted)}
+/* Reading text in the import window glows only faintly. */
+[data-theme=neon] #make-dialog .make-lede{color:var(--soft);text-shadow:0 0 8px #29e7ff40}
+[data-theme=neon] #toast{background:#0a0612e8;border:1.5px solid color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;font:400 16px/1.3 var(--display);letter-spacing:.02em;text-shadow:0 0 2px #fff,0 0 8px var(--cyan);box-shadow:0 0 6px var(--cyan),0 0 22px #29e7ff77,inset 0 0 10px #29e7ff33}
+/* The drop zone is an unlit tube that lights up when a file comes near. */
+[data-theme=neon] #drop-zone{border:2px solid #ff3df240;background:#0a0612}
+[data-theme=neon] #drop-zone:is(:hover,.over,:focus-within){border-color:color-mix(in srgb,var(--pink) 45%,#fff);box-shadow:0 0 6px var(--pink),0 0 22px #ff3df277,inset 0 0 14px #ff3df233;animation:tube-ignite .6s steps(1) both}
+[data-theme=neon] #drop-zone strong{text-shadow:0 0 2px #fff,0 0 10px var(--pink)}
+/* Hovered buttons catch like a tube; pressed ones burn brighter. */
+[data-theme=neon] :is(#hero-cta,#get-csv,#make-own,#album-link,#wall-switch button,#close-album,#close-make,#theme-dots button):hover{filter:none;animation:tube-ignite .4s steps(1)}
+[data-theme=neon] :is(#hero-cta,#get-csv,#make-own,#album-link,#wall-switch button,#close-album,#close-make,#theme-dots button):active{filter:brightness(1.35) saturate(1.2)}
+[data-theme=neon] #theme-dots button[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px #29e7ff88,inset 0 0 8px #29e7ff44;text-shadow:0 0 8px var(--cyan)}
+/* The caption has no box: a cyan tube line over a dark haze. */
+[data-theme=neon] #cover-caption{background:radial-gradient(closest-side,#05030af2 55%,#05030a00);box-shadow:none;padding:10px 28px}
+[data-theme=neon] #cover-caption b{font:400 19px/1.15 var(--display);color:#effdff;text-shadow:0 0 2px #fff,0 0 8px var(--cyan),0 0 20px #29e7ffaa}
+[data-theme=neon] #cover-caption span{font:400 11px/1.3 var(--label);letter-spacing:.1em;color:var(--soft)}
+[data-theme=neon] #matches mark{text-decoration:none;color:var(--cyan);text-shadow:0 0 6px var(--cyan)}
 
 /* ---------- Riso poster: two inks, halftone grain, covers pasted up by hand. ---------- */
 [data-theme=riso]{
@@ -150,28 +221,57 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
   mix-blend-mode:multiply;opacity:.55}
 /* The poster and its tape lean, not the button, so a click in the gutter opens nothing. */
 [data-theme=riso] .cover{background:none}
-[data-theme=riso] .cover>:is(img,.artist-collage){rotate:var(--lean);transition:rotate .2s}
-[data-theme=riso] .cover>img{mix-blend-mode:multiply;box-shadow:2px 2px 0 #1d1b1a26}
-/* A strip of tape holds each poster up. */
-[data-theme=riso] .cover:before{content:"";position:absolute;z-index:2;left:30%;top:-7%;width:40%;height:12%;background:#fff8e0a6;rotate:calc(var(--lean) * -1);box-shadow:0 1px 1px #0001;pointer-events:none}
-[data-theme=riso] .cover.active>:is(img,.artist-collage){rotate:0deg}
-[data-theme=riso] .cover.active:before{rotate:calc(var(--lean) * -2)}
+[data-theme=riso] .cover>:is(img,.artist-collage){rotate:var(--lean);transition:rotate .2s,box-shadow .25s ease-out}
+[data-theme=riso] .cover>img{mix-blend-mode:multiply;box-shadow:2px 2px 0 #1d1b1a26,0 0 0 #2b4bff00}
+/* A strip of beige masking tape with torn ends holds each poster up. It is
+   printed over the cover, so it never reads as a bite out of it. */
+[data-theme=riso] .cover:before{content:"";position:absolute;z-index:2;left:30%;top:-7%;width:40%;height:12%;background:#e6d6a6;opacity:.85;mix-blend-mode:multiply;rotate:calc(var(--lean) * -1);transition:rotate .2s;pointer-events:none;
+  -webkit-mask:linear-gradient(#000,#000) center/calc(100% - 8px) 100% no-repeat,conic-gradient(from -45deg at 100% 50%,#000 90deg,#0000 0) left/5px 6px repeat-y,conic-gradient(from 135deg at 0 50%,#000 90deg,#0000 0) right/5px 6px repeat-y;
+  mask:linear-gradient(#000,#000) center/calc(100% - 8px) 100% no-repeat,conic-gradient(from -45deg at 100% 50%,#000 90deg,#0000 0) left/5px 6px repeat-y,conic-gradient(from 135deg at 0 50%,#000 90deg,#0000 0) right/5px 6px repeat-y}
+[data-theme=riso] .cover:is(.active,.lit,:focus-visible)>:is(img,.artist-collage){rotate:0deg}
+[data-theme=riso] .cover:is(.active,.lit,:focus-visible):before{rotate:calc(var(--lean) * -2);mix-blend-mode:normal}
 /* The hovered poster pops out with its two inks slightly out of register. */
-[data-theme=riso] .cover.active>img{mix-blend-mode:normal;box-shadow:6px 5px 0 var(--orange),-5px -4px 0 #2b4bffb3}
+[data-theme=riso] .cover:is(.active,.lit,:focus-visible)>img{mix-blend-mode:normal;box-shadow:6px 5px 0 var(--orange),-5px -4px 0 #2b4bffb3}
 [data-theme=riso] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel){border:2.5px solid var(--ink);box-shadow:var(--panel-shadow)}
 [data-theme=riso] #wall-switch{background:var(--orange);border-radius:0;backdrop-filter:none}
 [data-theme=riso] #wall-switch button{color:var(--ink);font:700 12px/1 var(--label);letter-spacing:.06em}
-[data-theme=riso] #wall-switch button[aria-pressed=true]{background:var(--ink);color:var(--orange);border-color:var(--ink);box-shadow:none}
+[data-theme=riso] #wall-switch button[aria-pressed=true]{color:var(--orange)}
+[data-theme=riso] #wall-switch:before{background:var(--ink);border-color:var(--ink);border-radius:0;box-shadow:none}
 [data-theme=riso] :is(#album-title,#make-title,#hero-title){text-transform:uppercase;letter-spacing:-.02em;color:var(--blue);text-shadow:4px 3px 0 #ff5e3acc;mix-blend-mode:multiply}
 [data-theme=riso] #hero-title{line-height:.92}
 [data-theme=riso] #album-title{--title-size:clamp(38px,5.6vw,76px);--fit:.82}
 [data-theme=riso] :is(#album-artist,.make-lede){font-style:normal;font-family:var(--label);font-weight:500;color:var(--ink)}
 [data-theme=riso] #liked-tracks a,[data-theme=riso] .make-steps li,[data-theme=riso] #matches button,[data-theme=riso] #theme-panel button,[data-theme=riso] #drop-zone strong{font-family:var(--label);font-weight:500;font-size:17px}
-[data-theme=riso] #liked-tracks a:hover{background:var(--orange);padding-left:10px}
+[data-theme=riso] #liked-tracks a:hover{background:var(--orange)}
 [data-theme=riso] #album-cover{border-radius:0;rotate:2deg;box-shadow:8px 7px 0 var(--orange),-5px -4px 0 #2b4bff99}
 [data-theme=riso] :is(#get-csv,#hero-cta){border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--orange);font-weight:700}
 [data-theme=riso] #hero:before{background:radial-gradient(closest-side,#f4ede1f2,#f4ede100)}
-[data-theme=riso] .cover.missing{background:var(--orange)}
+/* A cover with no picture is a pale orange print with its name in blue. */
+[data-theme=riso] .cover.missing{background:color-mix(in srgb,var(--orange) 35%,transparent)}
+[data-theme=riso] .sleeve{font:400 clamp(9px,calc(var(--tile) * .1),15px)/1 var(--display);text-transform:uppercase;color:var(--blue)}
+/* Panels slide up without growing; the dock's highlight jumps. */
+[data-theme=riso]{--pop-scale:1;--pop-y:0 10px}
+[data-theme=riso] #wall-switch.sliding:before{transition:none}
+[data-theme=riso] .cover:focus-visible{box-shadow:4px 4px 0 var(--orange)}
+/* Square buttons with a hard ink border and an offset print, like the call to action. */
+[data-theme=riso] :is(#close-album,#close-make){border-radius:0;border:2.5px solid var(--ink);background:var(--orange);box-shadow:3px 3px 0 var(--blue)}
+[data-theme=riso] #album-link{border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--orange);font-weight:700}
+[data-theme=riso] #toast{border:2.5px solid var(--ink);background:var(--panel);box-shadow:5px 5px 0 var(--orange),-2px -2px 0 #2b4bff80;font:600 13px/1.4 var(--label)}
+/* The drop zone is marked out with printer's crop marks instead of a dashed line. */
+[data-theme=riso] #drop-zone{border:0;--m:linear-gradient(var(--ink),var(--ink));background:var(--m) 0 0/16px 2px,var(--m) 0 0/2px 16px,var(--m) 100% 0/16px 2px,var(--m) 100% 0/2px 16px,var(--m) 0 100%/16px 2px,var(--m) 0 100%/2px 16px,var(--m) 100% 100%/16px 2px,var(--m) 100% 100%/2px 16px,var(--raised);background-repeat:no-repeat}
+[data-theme=riso] #drop-zone:is(:hover,.over,:focus-within){background-color:#ff5e3a33}
+/* Buttons lift on hover and press down into their offset print. */
+[data-theme=riso] :is(#hero-cta,#get-csv,#album-link):hover{translate:-1px -2px;box-shadow:6px 7px 0 var(--orange)}
+[data-theme=riso] :is(#close-album,#close-make):hover{translate:-1px -2px;box-shadow:4px 5px 0 var(--blue)}
+[data-theme=riso] :is(#hero-cta,#get-csv,#album-link,#close-album,#close-make,#make-own):active{translate:3px 4px;scale:1;box-shadow:0 0 0 transparent}
+[data-theme=riso] #theme-dots button{border-color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink);color:var(--ink)}
+[data-theme=riso] #theme-dots button[aria-pressed=true]{background:var(--ink);color:var(--orange);box-shadow:3px 3px 0 var(--orange)}
+[data-theme=riso] #theme-dots [data-theme-pick] i{border-radius:0}
+/* The caption is a strip of masking tape. */
+[data-theme=riso] #cover-caption{background:#efe2b8;border-radius:0;box-shadow:1px 2px 0 #1d1b1a26;rotate:-2deg;padding:7px 12px 6px}
+[data-theme=riso] #cover-caption b{font:700 13px/1.2 var(--label);text-transform:uppercase;letter-spacing:.04em}
+[data-theme=riso] #cover-caption span{font:500 11px/1.2 var(--label);letter-spacing:.06em;color:var(--blue)}
+[data-theme=riso] #matches mark{text-decoration:none;background:var(--orange);mix-blend-mode:multiply}
 
 /* ---------- Liquid glass: clear, bending glass over a dark wall of covers. ---------- */
 [data-theme=glass]{
@@ -197,12 +297,14 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
 [data-theme=glass] #viewport{z-index:1}
 /* Covers are rounded like app icons, each under a pane of glass: light catches
    the top rim and a sheen runs across the upper corner. They spring up when hovered. */
-[data-theme=glass] .cover{background:none;border-radius:13%;overflow:hidden;box-shadow:0 8px 22px #0009;transition:transform .32s cubic-bezier(.3,1.55,.45,1),box-shadow .3s}
+[data-theme=glass] .cover{background:none;border-radius:13%;overflow:hidden;box-shadow:0 8px 22px #0009;transition:transform .32s cubic-bezier(.3,1.55,.45,1),box-shadow .3s;
+  /* app.js tilts the hovered cover away from the pointer, like a tvOS icon. */
+  transform:translate3d(var(--dx,0px),var(--dy,0px),0) perspective(600px) rotateX(var(--tilt-y,0deg)) rotateY(var(--tilt-x,0deg)) scale(var(--scale,1))}
 [data-theme=glass] .cover>img{border-radius:inherit}
 [data-theme=glass] .cover:before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;
-  background:linear-gradient(155deg,#ffffff47,#ffffff0d 32%,#fff0 50%,#ffffff12);
+  background:radial-gradient(55% 55% at var(--sheen-x,30%) var(--sheen-y,15%),#ffffff45,#fff0 70%),linear-gradient(155deg,#ffffff47,#ffffff0d 32%,#fff0 50%,#ffffff12);
   box-shadow:inset 0 1.5px 0 #ffffffb3,inset 0 0 0 1px #ffffff2e,inset 0 -1px 0 #ffffff1f}
-[data-theme=glass] .cover.active{box-shadow:0 22px 50px #000b,0 0 0 1px #ffffff55}
+[data-theme=glass] .cover:is(.active,.lit,:focus-visible){box-shadow:0 22px 50px #000b,0 0 0 1px #ffffff55}
 /* Panels: dark tinted glass that blurs and bends what is behind it, with light on the rims. */
 [data-theme=glass] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#toast,#hero-cta){
   border:0;box-shadow:var(--panel-shadow);
@@ -212,15 +314,16 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
 [data-theme=glass] :is(#album-dialog,#make-dialog){--panel:#161924d1}
 [data-theme=glass] :is(#album-dialog,#make-dialog)::backdrop{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 [data-theme=glass] #hero-cta{--panel:#ffffff30}
-[data-theme=glass] #wall-switch button{font:600 13px/1 var(--label);letter-spacing:0;color:#ffffffb3}
-[data-theme=glass] #wall-switch button[aria-pressed=true]{background:#ffffff2e;border-color:transparent;color:#fff;box-shadow:inset 1px 1px 0 #ffffff80,inset -1px -1px 0 #ffffff26}
+[data-theme=glass] #wall-switch button{font:600 14px/1 var(--label);letter-spacing:0;text-transform:none;color:#ffffffb3}
+[data-theme=glass] #wall-switch button[aria-pressed=true]{color:#fff}
+[data-theme=glass] #wall-switch:before{background:#ffffff2e;border-color:transparent;box-shadow:inset 1px 1px 0 #ffffff80,inset -1px -1px 0 #ffffff26}
 [data-theme=glass] :is(#album-title,#make-title){--fit:.6;font-weight:800;letter-spacing:-.045em;line-height:.95}
 [data-theme=glass] :is(#album-artist,.make-lede){font-style:normal;font-weight:500;letter-spacing:-.01em}
 [data-theme=glass] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong,#query){font-weight:500;letter-spacing:-.01em}
 [data-theme=glass] :is(#hero-cta,#get-csv){font:600 15px/1 var(--label);letter-spacing:0;text-transform:none;color:#fff}
 [data-theme=glass] #hero-cta{padding:18px 30px}
-/* The track list fades out above the window's round bottom corners instead of being cut off. */
-[data-theme=glass] .album-layout{padding-bottom:28px;-webkit-mask:linear-gradient(#000 calc(100% - 36px),#0000);mask:linear-gradient(#000 calc(100% - 36px),#0000)}
+/* The list ends above the window's round bottom corners. */
+[data-theme=glass] .album-layout{padding-bottom:28px}
 [data-theme=glass] #album-cover{border-radius:16px;box-shadow:0 24px 60px #000c}
 [data-theme=glass] :is(#close-album,#close-make){border:0;background:#ffffff1f;box-shadow:inset 1px 1px 0 #ffffff80}
 /* The headline: glass letters (lettering.js) over the moving wall. */
@@ -233,6 +336,28 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
 .glass-fill{inset:0;width:100%;height:100%;clip-path:url(#glass-clip);background:linear-gradient(180deg,#fffffff0,#ffffffbf 55%,#ffffffd9);backdrop-filter:blur(2px) saturate(1.8) brightness(1.5) url(#glass-bend-soft)}
 .glass-shadow g{fill:#000;opacity:.3;filter:blur(.05em);transform:translateY(.05em)}
 .glass-rim g{fill:none;stroke:url(#glass-rim-light);stroke-width:2px}
+/* Panels grow on a spring; so does the dock's highlight. */
+[data-theme=glass]{--focus-offset:3px;--pop-scale:.92;--pop-ease:cubic-bezier(.3,1.25,.5,1);--pop-time:.4s;--ind-ease:cubic-bezier(.3,1.25,.5,1)}
+[data-theme=glass] .cover:focus-visible{box-shadow:0 0 0 6px #ffffff22,0 22px 50px #000b}
+[data-theme=glass] .cover.missing{background:#ffffff14}
+[data-theme=glass] .sleeve{font:600 clamp(10px,calc(var(--tile) * .11),15px)/1.15 var(--label);color:#ffffffb3}
+/* Controls inside panels: a filled search field with a magnifier, a frosted drop zone, picker rows with hairlines. */
+[data-theme=glass] #query{border:0;border-radius:12px;padding:11px 12px 11px 38px;font:500 17px/1.2 var(--label);background:#ffffff1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='%23fff9' stroke-width='2'/%3E%3Cpath d='M15.5 15.5L20 20' stroke='%23fff9' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 12px 50%/17px no-repeat;box-shadow:inset 0 1px 0 #ffffff26}
+[data-theme=glass] #query:focus{box-shadow:inset 0 1px 0 #ffffff40,0 0 0 1.5px #ffffff80}
+[data-theme=glass] #drop-zone{border:0;border-radius:16px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff26,inset 0 1px 0 #ffffff59}
+[data-theme=glass] #drop-zone:is(:hover,.over,:focus-within){background:#ffffff24;box-shadow:inset 0 0 0 1.5px #ffffffb3,inset 0 1px 0 #ffffff80}
+[data-theme=glass] #theme-panel button{padding:11px 12px}
+[data-theme=glass] #theme-panel button+button{box-shadow:inset 0 1px 0 #ffffff1a}
+/* Pressed buttons sink and spring back. */
+[data-theme=glass] :is(#hero-cta,#get-csv,#make-own,#album-link,#wall-switch button,#close-album,#close-make,#theme-dots button){transition:scale .35s cubic-bezier(.3,1.5,.5,1)}
+[data-theme=glass] :is(#hero-cta,#get-csv,#make-own,#album-link,#wall-switch button,#close-album,#close-make,#theme-dots button):active{scale:.96;transition-duration:.08s}
+[data-theme=glass] #theme-dots button{-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 1px 1px 0 #ffffff59,inset -1px -1px 0 #ffffff1f}
+[data-theme=glass] #theme-dots button[aria-pressed=true]{background:#ffffff2e;border-color:transparent}
+/* The caption is a small glass capsule. */
+[data-theme=glass] #cover-caption{border-radius:14px;background:var(--panel);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:var(--panel-shadow)}
+[data-theme=glass] #cover-caption b{font:600 13px/1.25 var(--label)}
+[data-theme=glass] #cover-caption span{font:400 12px/1.3 var(--label);letter-spacing:0;text-transform:none;color:#ffffffb3}
+[data-theme=glass] #matches mark{text-decoration:none;font-weight:700;color:#fff}
 
 /* ---------- Material: Material 3 Expressive, tonal surfaces and shape morphs. ---------- */
 [data-theme=material]{
@@ -260,18 +385,19 @@ body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;poi
 [data-theme=material] :is(.cover>img,.artist-collage){inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);
   clip-path:polygon(50% 0%,53.3% 0%,56.6% 0%,59.9% 0%,63.4% 0%,67% 0%,70.7% 0%,74.7% 0%,78.9% 0%,83.4% 0%,88.1% 0.3%,92.2% 1.9%,95.6% 4.4%,98.1% 7.8%,99.7% 11.9%,100% 16.6%,100% 21.1%,100% 25.3%,100% 29.3%,100% 33%,100% 36.6%,100% 40.1%,100% 43.4%,100% 46.7%,100% 50%,100% 53.3%,100% 56.6%,100% 59.9%,100% 63.4%,100% 67%,100% 70.7%,100% 74.7%,100% 78.9%,100% 83.4%,99.7% 88.1%,98.1% 92.2%,95.6% 95.6%,92.2% 98.1%,88.1% 99.7%,83.4% 100%,78.9% 100%,74.7% 100%,70.7% 100%,67% 100%,63.4% 100%,59.9% 100%,56.6% 100%,53.3% 100%,50% 100%,46.7% 100%,43.4% 100%,40.1% 100%,36.6% 100%,33% 100%,29.3% 100%,25.3% 100%,21.1% 100%,16.6% 100%,11.9% 99.7%,7.8% 98.1%,4.4% 95.6%,1.9% 92.2%,0.3% 88.1%,0% 83.4%,0% 78.9%,0% 74.7%,0% 70.7%,0% 67%,0% 63.4%,0% 59.9%,0% 56.6%,0% 53.3%,0% 50%,0% 46.7%,0% 43.4%,0% 40.1%,0% 36.6%,0% 33%,0% 29.3%,0% 25.3%,0% 21.1%,0% 16.6%,0.3% 11.9%,1.9% 7.8%,4.4% 4.4%,7.8% 1.9%,11.9% 0.3%,16.6% 0%,21.1% 0%,25.3% 0%,29.3% 0%,33% 0%,36.6% 0%,40.1% 0%,43.4% 0%,46.7% 0%);
   transition:clip-path .4s cubic-bezier(.2,0,0,1)}
-[data-theme=material] .cover.active{border-radius:28px;background:var(--primary-container);box-shadow:0 3px 8px #00000038}
-[data-theme=material] .cover.active>:is(img,.artist-collage){clip-path:polygon(50% 3%,53.2% 1.4%,56.5% 0.7%,59.7% 1%,62.7% 2.6%,65.3% 4.9%,67.5% 7.6%,69.7% 10.1%,72% 11.9%,74.7% 13%,77.9% 13.6%,81.4% 14.2%,84.7% 15.3%,87.5% 17.1%,89.5% 19.7%,90.5% 23%,90.7% 26.5%,90.7% 29.9%,90.9% 33.1%,91.7% 35.8%,93.3% 38.4%,95.5% 40.9%,97.7% 43.7%,99.4% 46.8%,100% 50%,99.4% 53.2%,97.7% 56.3%,95.5% 59.1%,93.3% 61.6%,91.7% 64.2%,90.9% 66.9%,90.7% 70.1%,90.7% 73.5%,90.5% 77%,89.5% 80.3%,87.5% 82.9%,84.7% 84.7%,81.4% 85.8%,77.9% 86.4%,74.7% 87%,72% 88.1%,69.7% 89.9%,67.5% 92.4%,65.3% 95.1%,62.7% 97.4%,59.7% 99%,56.5% 99.3%,53.2% 98.6%,50% 97%,47% 95.2%,44.2% 93.8%,41.4% 93.2%,38.4% 93.3%,35.1% 94%,31.6% 94.5%,28.1% 94.4%,25% 93.3%,22.5% 91.2%,20.7% 88.2%,19.4% 84.9%,18.3% 81.7%,16.9% 79%,14.9% 76.9%,12.3% 75.2%,9.3% 73.5%,6.4% 71.5%,4% 69%,2.7% 66.1%,2.6% 62.7%,3.3% 59.3%,4.5% 56%,5.6% 52.9%,6% 50%,5.6% 47.1%,4.5% 44%,3.3% 40.7%,2.6% 37.3%,2.7% 33.9%,4% 31%,6.4% 28.5%,9.3% 26.5%,12.3% 24.8%,14.9% 23.1%,16.9% 21%,18.3% 18.3%,19.4% 15.1%,20.7% 11.8%,22.5% 8.8%,25% 6.7%,28.1% 5.6%,31.6% 5.5%,35.1% 6%,38.4% 6.7%,41.4% 6.8%,44.2% 6.2%,47% 4.8%)}
+[data-theme=material] .cover:is(.active,.lit,:focus-visible){border-radius:28px;background:var(--primary-container);box-shadow:0 3px 8px #00000038}
+[data-theme=material] .cover:is(.active,.lit,:focus-visible)>:is(img,.artist-collage){clip-path:polygon(50% 3%,53.2% 1.4%,56.5% 0.7%,59.7% 1%,62.7% 2.6%,65.3% 4.9%,67.5% 7.6%,69.7% 10.1%,72% 11.9%,74.7% 13%,77.9% 13.6%,81.4% 14.2%,84.7% 15.3%,87.5% 17.1%,89.5% 19.7%,90.5% 23%,90.7% 26.5%,90.7% 29.9%,90.9% 33.1%,91.7% 35.8%,93.3% 38.4%,95.5% 40.9%,97.7% 43.7%,99.4% 46.8%,100% 50%,99.4% 53.2%,97.7% 56.3%,95.5% 59.1%,93.3% 61.6%,91.7% 64.2%,90.9% 66.9%,90.7% 70.1%,90.7% 73.5%,90.5% 77%,89.5% 80.3%,87.5% 82.9%,84.7% 84.7%,81.4% 85.8%,77.9% 86.4%,74.7% 87%,72% 88.1%,69.7% 89.9%,67.5% 92.4%,65.3% 95.1%,62.7% 97.4%,59.7% 99%,56.5% 99.3%,53.2% 98.6%,50% 97%,47% 95.2%,44.2% 93.8%,41.4% 93.2%,38.4% 93.3%,35.1% 94%,31.6% 94.5%,28.1% 94.4%,25% 93.3%,22.5% 91.2%,20.7% 88.2%,19.4% 84.9%,18.3% 81.7%,16.9% 79%,14.9% 76.9%,12.3% 75.2%,9.3% 73.5%,6.4% 71.5%,4% 69%,2.7% 66.1%,2.6% 62.7%,3.3% 59.3%,4.5% 56%,5.6% 52.9%,6% 50%,5.6% 47.1%,4.5% 44%,3.3% 40.7%,2.6% 37.3%,2.7% 33.9%,4% 31%,6.4% 28.5%,9.3% 26.5%,12.3% 24.8%,14.9% 23.1%,16.9% 21%,18.3% 18.3%,19.4% 15.1%,20.7% 11.8%,22.5% 8.8%,25% 6.7%,28.1% 5.6%,31.6% 5.5%,35.1% 6%,38.4% 6.7%,41.4% 6.8%,44.2% 6.2%,47% 4.8%)}
 [data-theme=material] :is(#wall-switch,#finder,#theme-panel,#make-own,#home){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
 [data-theme=material] :is(#album-dialog,#make-dialog){border:0;background:#f8fafd;box-shadow:0 8px 12px 6px #00000026,0 4px 4px #0000004d}
 [data-theme=material] #wall-switch{border-radius:999px;padding:8px}
 [data-theme=material] #wall-switch button{font:500 14px/1 var(--label);letter-spacing:.01em;text-transform:none;color:var(--soft);border-radius:999px;transition:background .2s}
-[data-theme=material] #wall-switch button[aria-pressed=true]{background:var(--raised);border-color:transparent;box-shadow:none;color:var(--on-secondary-container)}
+[data-theme=material] #wall-switch button[aria-pressed=true]{color:var(--on-secondary-container)}
+[data-theme=material] #wall-switch:before{background:var(--raised);border-color:transparent;box-shadow:none;border-radius:999px}
 [data-theme=material] #wall-switch button:hover{background:#1f1f1f14}
 [data-theme=material] :is(#album-title,#make-title){--fit:.6;font-weight:700;font-variation-settings:'wdth' 110;letter-spacing:-.02em}
 [data-theme=material] :is(#album-artist,.make-lede){font-style:normal;color:var(--soft)}
 [data-theme=material] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong){font-weight:400;font-size:18px}
-[data-theme=material] #liked-tracks a:hover{background:#0b57d014;padding-left:12px;border-radius:12px}
+[data-theme=material] #liked-tracks a:hover{background:#0b57d014;border-radius:12px}
 [data-theme=material] :is(#hero-cta,#get-csv){border:0;font:500 16px/1 var(--label);letter-spacing:.01em;text-transform:none}
 /* The landing call to action is a large extended FAB. */
 [data-theme=material] #hero-cta{padding:22px 30px;border-radius:28px;background:var(--primary-container);color:var(--on-primary-container);box-shadow:0 4px 8px 3px #00000026,0 1px 3px #0000004d;transition:border-radius .3s,box-shadow .2s}
@@ -285,16 +411,49 @@ body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;poi
 /* "Make your own" and the Spotify link are tonal buttons. */
 [data-theme=material] :is(#make-own,#album-link){border:0;background:var(--raised);color:var(--on-secondary-container);padding:12px 20px}
 [data-theme=material] #toast{border:0;background:#303030;color:#f2f2f2;border-radius:8px;font:400 14px/1.4 var(--label);letter-spacing:0}
+/* Panels open downward with emphasized easing; the toast rises like a snackbar. */
+[data-theme=material]{--pop-scale:1 .8;--pop-y:0 0;--pop-ease:cubic-bezier(.05,.7,.1,1);--pop-time:.3s}
+[data-theme=material] #toast{--pop-scale:1;--pop-y:0 12px}
+[data-theme=material] .cover:focus-visible{--scale:1.04}
+[data-theme=material] .cover.missing{background:var(--empty)}
+[data-theme=material] .sleeve{font:500 clamp(10px,calc(var(--tile) * .11),15px)/1.15 var(--label);color:var(--soft)}
+/* The search field is an M3 search bar. */
+[data-theme=material] #query{background:#e9eef6;border:0;border-radius:28px;padding:12px 18px;font:400 18px/1.2 var(--label)}
+[data-theme=material] #query:focus{box-shadow:inset 0 0 0 2px var(--primary)}
+/* Material Symbols for the icons (the font is loaded in the page head). */
+[data-theme=material] :is(#hero-cta,#close-album,#close-make,#find,#theme-button):before{font:400 24px/1 'Material Symbols Rounded';font-feature-settings:'liga';letter-spacing:0;text-transform:none}
+[data-theme=material] #hero-cta{display:flex;align-items:center;gap:12px;padding:20px 28px 20px 22px}
+[data-theme=material] #hero-cta:before{content:"add" / ""}
+[data-theme=material] :is(#close-album,#close-make){width:40px;height:40px;font-size:0;display:grid;place-items:center}
+[data-theme=material] :is(#close-album,#close-make):before{content:"close" / ""}
+[data-theme=material] #find i,[data-theme=material] #theme-button svg{display:none}
+[data-theme=material] #find:before{content:"search" / ""}
+[data-theme=material] #theme-button:before{content:"palette" / ""}
+/* Pressed buttons squish to squarer corners under a state layer, and app.js adds a ripple. */
+[data-theme=material] :is(#hero-cta,#get-csv,#album-link,[data-theme-pick],#matches button,#liked-tracks a){position:relative}
+[data-theme=material] :is(#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,[data-theme-pick],#matches button,#liked-tracks a){overflow:hidden}
+[data-theme=material] :is(#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#theme-panel button){transition:border-radius .35s cubic-bezier(.42,1.67,.21,.9),background-color .2s,scale .1s}
+[data-theme=material] :is(#wall-switch button,#get-csv,#make-own,#album-link):active{border-radius:10px;background-image:linear-gradient(#1f1f1f1a,#1f1f1f1a);scale:1}
+[data-theme=material] #hero-cta:active{border-radius:12px;scale:1}
+[data-theme=material] .cover:active{scale:.96}
+[data-theme=material] #theme-dots button{border-radius:8px;border-color:var(--line);background:var(--ground);color:var(--soft)}
+[data-theme=material] #theme-dots button[aria-pressed=true]{background:var(--raised);border-color:transparent;color:var(--on-secondary-container)}
+/* The caption is an M3 plain tooltip. */
+[data-theme=material] #cover-caption{background:#303030;color:#f2f2f2;border-radius:4px;box-shadow:none;padding:4px 8px}
+[data-theme=material] #cover-caption b{font:500 12px/16px var(--label)}
+[data-theme=material] #cover-caption span{margin:0;font:400 12px/16px var(--label);letter-spacing:0;text-transform:none;color:#f2f2f2b3}
+[data-theme=material] #matches mark{text-decoration:none;background:var(--primary-container);color:var(--on-primary-container);border-radius:4px}
 
 /* Glass and Material write small labels in sentence case at 14px, not Chrome's small monospace capitals. */
-:is([data-theme=glass],[data-theme=material]) :is(#make-own,#album-link,#album-year,.track-heading h2,#hero-own,#drop-zone span,#matches small){font:500 14px/1.2 var(--label);letter-spacing:0;text-transform:none}
+:is([data-theme=glass],[data-theme=material]) :is(#make-own,#album-link,#album-year,.track-heading h2,#hero-own,#drop-zone span,#matches small,.track-number,#track-count){font:500 14px/1.2 var(--label);letter-spacing:0;text-transform:none}
+:is([data-theme=glass],[data-theme=material]) :is(.track-number,#track-count){font-variant-numeric:tabular-nums;color:var(--muted)}
 
 /* ---------- Terminal: green phosphor on a CRT. sheet.js draws the covers as worn VHS tape. ---------- */
 [data-theme=terminal]{
   --ground:#020a04;--ink:#3dff6e;--soft:#2fd45c;--muted:#1f9a43;
   --line:#3dff6e59;--line-faint:#3dff6e26;--panel:#020a04f2;--raised:#0b2412;--raised-line:#3dff6e;--hover-line:#3dff6e;
   --button:#3dff6e;--button-ink:#020a04;--backdrop:#020a04d9;
-  --focus:#3dff6e;--empty:#0b2412;
+  --focus:#3dff6e;--focus-width:3px;--empty:#0b2412;
   --panel-radius:0;--pill:0;
   --panel-shadow:0 0 0 1px #020a04,0 0 24px #3dff6e33;
   --display:'VT323',ui-monospace,monospace;--label:'IBM Plex Mono',ui-monospace,monospace;--body:'IBM Plex Mono',ui-monospace,monospace;
@@ -308,10 +467,11 @@ body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;poi
 body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#finder,#theme-panel,#wall-switch){text-shadow:var(--glow)}
 /* Without WebGL2: green monochrome covers. */
 [data-theme=terminal] .cover>img{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(.8)}
-[data-theme=terminal] .cover.active>img{filter:none}
+[data-theme=terminal] .cover:is(.active,.lit,:focus-visible)>img{filter:none}
 [data-theme=terminal] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#toast){border:1px solid var(--ink);border-radius:0;box-shadow:var(--panel-shadow);backdrop-filter:none}
 [data-theme=terminal] #wall-switch button{font:500 13px/1 var(--label);letter-spacing:.08em;color:var(--soft);border-radius:0}
-[data-theme=terminal] #wall-switch button[aria-pressed=true]{background:var(--ink);color:var(--ground);border-color:var(--ink);box-shadow:none;text-shadow:none}
+[data-theme=terminal] #wall-switch button[aria-pressed=true]{color:var(--ground);text-shadow:none}
+[data-theme=terminal] #wall-switch:before{background:var(--ink);border-color:var(--ink);box-shadow:none}
 [data-theme=terminal] #wall-switch button[aria-pressed=true]:before{content:"> "}
 [data-theme=terminal] :is(#album-title,#make-title,#hero-title){font-weight:400;text-transform:uppercase;letter-spacing:.02em;line-height:.9}
 [data-theme=terminal] :is(#album-title,#make-title):before{content:"> "}
@@ -325,6 +485,42 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] :is(#close-album,#close-make){border:1px solid var(--ink);border-radius:0;background:var(--ground);color:var(--ink)}
 [data-theme=terminal] #theme-panel button[aria-pressed=true],[data-theme=terminal] #theme-panel button:hover{background:var(--raised)}
 [data-theme=terminal] #hero:before{background:radial-gradient(closest-side,#020a04f2,#020a0400)}
+/* Panels are drawn top to bottom and the toast types out, a few lines at a time; nothing slides. */
+[data-theme=terminal]{--pop-scale:1;--pop-y:0 0;--pop-clip:inset(100% 0 0 0);--pop-ease:steps(6)}
+[data-theme=terminal] :is(#finder,#theme-panel,#toast){clip-path:inset(-40px)}
+[data-theme=terminal] #toast{--pop-clip:inset(0 100% 0 0);--pop-ease:steps(20);--pop-time:.4s}
+[data-theme=terminal] #wall-switch.sliding:before{transition:none}
+/* A slow, faint band of light rolls down the screen. */
+[data-theme=terminal] #viewport:before{content:"";position:fixed;left:0;right:0;top:0;height:24vh;z-index:151;pointer-events:none;will-change:transform;background:linear-gradient(#3dff6e00,#3dff6e0c 50%,#3dff6e00);animation:crt-roll 11s linear infinite}
+@keyframes crt-roll{from{transform:translateY(-30vh)}to{transform:translateY(110vh)}}
+/* Without WebGL2, a cover with no picture shows NO SIGNAL. */
+[data-theme=terminal] .cover.missing{background:var(--raised)}
+[data-theme=terminal] .sleeve{font-size:0}
+[data-theme=terminal] .sleeve:after{content:"NO SIGNAL";font:400 clamp(12px,calc(var(--tile) * .16),20px)/1 var(--display);color:var(--ink);text-shadow:var(--glow)}
+/* The picker marks the current theme with [*] instead of colour swatches. */
+[data-theme=terminal] #theme-panel [data-theme-pick] i{display:none}
+[data-theme=terminal] #theme-panel button:before{content:"[ ]" / "";width:auto;height:auto;border-radius:0;background:none;font:500 15px var(--label);color:var(--muted)}
+[data-theme=terminal] #theme-panel button[aria-pressed=true]:before{content:"[*]" / "";color:var(--ink);background:none}
+[data-theme=terminal] #theme-dots [data-theme-pick] i{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(1.1);box-shadow:none;border-radius:0}
+[data-theme=terminal] #theme-dots button[aria-pressed=true]{background:var(--ink);color:var(--ground);text-shadow:none}
+/* Search is a prompt. */
+[data-theme=terminal] #finder:before{content:">";position:absolute;left:16px;top:16px;font:400 30px/1 var(--display);color:var(--ink);text-shadow:var(--glow)}
+[data-theme=terminal] #query{padding-left:26px;font:400 30px/1 var(--display);text-transform:uppercase;caret-color:var(--ink);caret-shape:block}
+[data-theme=terminal] #matches mark{text-decoration:none;background:var(--ink);color:var(--ground);text-shadow:none}
+/* Pressed buttons flip to inverse video at once. */
+[data-theme=terminal] :is(#hero-cta,#get-csv,#make-own,#album-link,#wall-switch button,#close-album,#close-make,#theme-dots button):active{scale:1;transition:none;background:var(--ink);color:var(--ground);text-shadow:none}
+/* Lists end in a hard cut with a pager prompt while more is below. */
+[data-theme=terminal] :is(.album-layout,#matches){-webkit-mask:none;mask:none}
+[data-theme=terminal] .album-layout:after{content:"-- MORE --";order:3;grid-column:1/-1;position:sticky;bottom:0;padding:6px 0 4px;background:var(--panel);font:500 13px/1 var(--label);letter-spacing:.1em;color:var(--muted);opacity:0;animation:more-below linear both;animation-timeline:scroll(nearest)}
+@keyframes more-below{0%,96%{opacity:1}100%{opacity:0}}
+/* The caption is a status line above the dock, and the hovered tape shows PLAY in its corner. */
+[data-theme=terminal] #cover-caption,[data-theme=terminal] #cover-caption.above{left:max(16px,env(safe-area-inset-left));top:auto;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);translate:none;max-width:calc(100vw - 32px);padding:2px 6px;border-radius:0;background:var(--panel);box-shadow:none;text-align:left}
+[data-theme=terminal] #cover-caption :is(b,span){display:inline;margin:0;font:500 14px/1.4 var(--label);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+[data-theme=terminal] #cover-caption b:before{content:"> "}
+[data-theme=terminal] #cover-caption span:empty{display:none}
+[data-theme=terminal] #cover-caption span:before{content:" / "}
+[data-theme=terminal] #cover-caption:after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:.3em;vertical-align:-.2em;background:var(--ink);box-shadow:var(--glow);animation:blink 1.06s steps(1) infinite}
+[data-theme=terminal] #cover-caption:before{content:"\25B6  PLAY" / "";position:fixed;left:calc(var(--left) + 8px);top:calc(var(--top) + 6px);font:400 16px/1 var(--display);color:#e9ffe9;text-shadow:var(--glow)}
 
 /* ---------- The landing headline, letter by letter (lettering.js makes the spans). ---------- */
 #hero-title .ch{--i:0;--r:.5}
@@ -352,5 +548,6 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 
 @media(prefers-reduced-motion:reduce){
   body[data-theme=neon]:before,body[data-theme=glass]:before,body[data-theme=glass]:after,[data-theme=comic] #wall:before,[data-theme=comic] #wall:after,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
-  [data-theme=material] :is(.cover>img,.artist-collage),[data-theme=riso] .cover>:is(img,.artist-collage){transition:none}
+  [data-theme=material] :is(.cover>img,.artist-collage),[data-theme=riso] .cover>:is(img,.artist-collage),.cover:before,:is(#hero-cta,#get-csv,#make-own):after{transition:none!important}
+  .cover:before,.cover:after,#drop-zone,#viewport:before,#cover-caption:after,:is(#finder,#theme-panel,#toast){animation:none!important}
 }

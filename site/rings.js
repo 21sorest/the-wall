@@ -15,7 +15,7 @@
   precision highp float;
   in vec2 vUv; out vec4 outColor;
   uniform vec2 uCanvas, uHalf, uPointer;
-  uniform float uRadius, uBase, uTime, uPull, uInset, uReach, uSeed, uNoBottom;
+  uniform float uRadius, uBase, uTime, uPull, uInset, uReach, uSeed, uNoBottom, uReveal;
   uniform vec4 uFreq;
   const float TAU = 6.2831853;
   const int MAXT = 36;
@@ -115,6 +115,8 @@
     vec2 c = max(uHalf - uRadius, 0.);
     P = 4. * (c.x + c.y) + TAU * uRadius;
     pS = arc(uPointer); pD = sdRound(uPointer, uHalf, uRadius);
+    // A window that just opened has its metal pour round the border from the top left.
+    if (uReveal < 1. && arc(p) > uReveal * P) discard;
     t = uTime;
     float F = field(p);
     float aa = max(fwidth(F), .3);
@@ -162,7 +164,7 @@
     const loc = gl.getAttribLocation(prog, 'aPos');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    for (const name of ['uCanvas', 'uHalf', 'uPointer', 'uRadius', 'uBase', 'uTime', 'uPull', 'uInset', 'uFreq', 'uReach', 'uSeed', 'uNoBottom']) U[name] = gl.getUniformLocation(prog, name);
+    for (const name of ['uCanvas', 'uHalf', 'uPointer', 'uRadius', 'uBase', 'uTime', 'uPull', 'uInset', 'uFreq', 'uReach', 'uSeed', 'uNoBottom', 'uReveal']) U[name] = gl.getUniformLocation(prog, name);
     host.prepend(canvas);
     host.classList.add('has-liquid');
     const r = {host, canvas, gl, U, base, noBottom, margin: Math.ceil(base * 14), seed: rings.length * 1.618 + .37, w: 0, h: 0, pull: 0, aim: 0, px: 0, py: 0, dirty: true};
@@ -212,6 +214,7 @@
     gl.uniform1f(U.uReach, r.margin - 3);
     gl.uniform1f(U.uSeed, r.seed);
     gl.uniform1f(U.uNoBottom, r.noBottom ? 1 : 0);
+    gl.uniform1f(U.uReveal, r.reveal);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -228,7 +231,9 @@
     // While a window is open, only its own border moves; the rest sits behind the backdrop.
     const modal = document.querySelector('dialog[open]');
     for (const r of rings) {
-      if (!r.host.getClientRects().length) continue;   // hidden panel or closed dialog
+      if (!r.host.getClientRects().length) { r.shownAt = 0; continue; }   // hidden panel or closed dialog
+      r.shownAt ||= now;
+      r.reveal = still || r.host.tagName !== 'DIALOG' ? 1 : Math.min(1, (now - r.shownAt) / 450);
       if (modal && !modal.contains(r.host)) continue;
       if (r.dirty || r.w !== r.host.offsetWidth || r.h !== r.host.offsetHeight) layout(r);
       const target = still ? 0 : r.aim;
@@ -249,6 +254,9 @@
   if (home) ring(home, 3.2);
   const picker = document.querySelector('#theme-panel');
   if (picker) ring(picker, 4.2, true);
+  const cta = document.querySelector('#hero-cta');
+  if (cta) ring(cta, 3.2);
+  ring(document.querySelector('#toast'), 3.2, true);
   document.addEventListener('themechange', () => { for (const r of rings) r.dirty = true; wake(); });
   // Panels and the dialog appear without resizing the page; wake on those too.
   new MutationObserver(() => { for (const r of rings) r.dirty = true; wake(); })

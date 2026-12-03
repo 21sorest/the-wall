@@ -1,8 +1,8 @@
 'use strict';
 // Theme effects that need more than CSS:
 // - the landing headline split into word and letter spans, so each theme's CSS
-//   can move single letters (Neon tubes flicker, Comic letters boil, Material
-//   letters swell, Terminal types them out);
+//   can move single letters (Neon tubes flicker, Comic letters boil, Riso
+//   letters lean, Material letters thicken in a wave);
 // - Chrome: the headline drawn as liquid metal in WebGL, lit like the dock
 //   borders in rings.js, with drips and tendrils growing off the letters;
 // - Liquid glass: the headline as glass letters that refract the wall behind;

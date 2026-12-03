@@ -36,6 +36,7 @@ function showCollection(data) {
     tab.setAttribute('aria-pressed',String(tab.dataset.mode === mode));
     if (tab.dataset.mode === 'artists') tab.hidden = !collections.artists.length;
   });
+  moveIndicator();
   items = collections[mode];
   if (!wall.childElementCount) return;   // first load: the call to layout() at the end builds the wall
   cancelAnimationFrame(frame); frame = 0; previousTime = 0;
@@ -45,7 +46,7 @@ function showCollection(data) {
   layout();
 }
 let columns, rows, tile, pitch, maxX, maxY, cameraX, cameraY, targetX, targetY;
-let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, suppressClick = false;
+let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, fling = null, suppressClick = false;
 let anchorX, anchorY, viewWidth = 0, viewHeight = 0, gridStagger = 0;
 const positions = [];
 const clamp = (value, min, max) => Math.max(min, Math.min(max,value));
@@ -98,6 +99,13 @@ function createCell(index) {
   cell.addEventListener('click', event => {
     if (!event.defaultPrevented) openAlbum(album,cell);
   });
+  // A cover without a picture shows its name on a plain sleeve.
+  const missing = () => {
+    cell.classList.add('missing');
+    const sleeve = document.createElement('span');
+    sleeve.className = 'sleeve'; sleeve.setAttribute('aria-hidden','true'); sleeve.textContent = album.name;
+    cell.append(sleeve);
+  };
   if (index >= items.length) cell.setAttribute('aria-hidden','true');   // a repeat
   if (album.kind === 'artist' && album.image_url) cell.classList.add('artist-photo');
   if (album.kind === 'artist' && !album.image_url && album.covers.length > 1) {
@@ -124,22 +132,19 @@ function createCell(index) {
       if (album.kind === 'artist' && album.image_url && album.covers[0]) {
         image.src = picture(album.covers[0],false);
         delete image.dataset.full;
-        image.addEventListener('error',() => {image.remove(); cell.classList.add('missing');},{once:true});
-      } else {image.remove(); cell.classList.add('missing');}
+        image.addEventListener('error',() => {image.remove(); missing();},{once:true});
+      } else {image.remove(); missing();}
     }, {once:true});
     cell.append(image);
-  } else cell.classList.add('missing');
+  } else missing();
   cell.addEventListener('focus', () => {
     if (index < items.length && index !== rover) {
       if (cells[rover]) cells[rover].tabIndex = -1;
       rover = index; cell.tabIndex = 0;
     }
     if (!cell.matches(':focus-visible')) return;
-    const position = screenPosition(index);
-    targetX = cameraX + position.x + tile / 2 - innerWidth / 2;
-    targetY = cameraY + position.y + tile / 2 - innerHeight / 2;
     pointer = null;
-    wake();
+    centreOn(index);
   });
   return cell;
 }
@@ -156,15 +161,61 @@ let hoverIndex = -1, hoverShift = {x: 0, y: 0};
 function clearHover() {
   hoverIndex = -1; hoverShift = {x: 0, y: 0};
   for (const cell of active) {
-    for (const property of ['--scale','--dx','--dy','--z']) cell.style.removeProperty(property);
+    for (const property of ['--scale','--dx','--dy','--z','--tilt-x','--tilt-y','--sheen-x','--sheen-y']) cell.style.removeProperty(property);
     cell.classList.remove('active');
   }
   active = [];
+  setCaption(-1);
+}
+// The hovered cover's name and artist, under it, or above it when the dock is
+// in the way. It appears after a short wait, so a quick sweep does not flicker.
+// sheet.js calls this too. scale and shift describe the magnified cover.
+const caption = document.querySelector('#cover-caption');
+let captionIndex = -1, captionTimer = 0;
+function setCaption(index, scale = 1, shiftX = 0, shiftY = 0) {
+  if (index !== captionIndex) {
+    captionIndex = index;
+    clearTimeout(captionTimer);
+    caption.classList.remove('on');
+    if (index < 0) return;
+    const item = items[cellItems[index]];
+    caption.querySelector('b').textContent = item.name;
+    caption.querySelector('span').textContent = item.kind !== 'artist' || item.releases > 1 ? item.artist : '';
+    captionTimer = setTimeout(() => caption.classList.add('on'), reducedMotion.matches ? 0 : 150);
+  }
+  if (index < 0) return;
+  const at = screenPosition(index), half = tile * scale / 2;
+  const x = at.x + tile / 2 + shiftX, y = at.y + tile / 2 + shiftY;
+  const above = y + half + 80 > innerHeight - 80;
+  caption.classList.toggle('above', above);
+  caption.style.setProperty('--x', x + 'px');
+  caption.style.setProperty('--y', (above ? y - half - 10 : y + half + 10) + 'px');
+  // Terminal marks the cover's top left corner.
+  caption.style.setProperty('--left', x - half + 'px');
+  caption.style.setProperty('--top', y - half + 'px');
+}
+// A cover lit with no mouse over it: under a finger, or the one a search result
+// opened. sheet.js lights it too.
+let lit = -1, litTimer = 0;
+function light(index, ms) {
+  clearTimeout(litTimer);
+  cells[lit]?.classList.remove('lit');
+  lit = index;
+  cells[lit]?.classList.add('lit');
+  if (ms) litTimer = setTimeout(() => light(-1), ms);
+  window.wallSheet?.wake();
+}
+// Pan so a cover sits in the middle of the screen, the short way round the wrap.
+function centreOn(index) {
+  const at = screenPosition(index), width = columns * pitch, height = rows * pitch;
+  targetX = cameraX + wrap(at.x + tile / 2 - innerWidth / 2 + width / 2,width) - width / 2;
+  targetY = cameraY + wrap(at.y + tile / 2 - innerHeight / 2 + height / 2,height) - height / 2;
+  wake();
 }
 function layout() {
   window.wallSheet?.relayout();
   cancelAnimationFrame(frame); frame = 0;
-  clearHover(); pointer = null; drag = null;
+  clearHover(); light(-1); pointer = null; drag = null; fling = null;
   const theme = window.wallTheme;
   const width = viewport.clientWidth, height = viewport.clientHeight;
   // Keep the same cover under the middle of the screen when the grid changes:
@@ -303,6 +354,16 @@ function paint() {
           image.src = image.dataset.full;
           delete image.dataset.full;
         }
+        // Liquid glass: the cover tilts away under the pointer and its sheen follows it.
+        if (!still && window.wallThemeName === 'glass') {
+          const tx = clamp((pointer.x - centerX - shiftX) / (tile * scale / 2),-1,1);
+          const ty = clamp((pointer.y - centerY - shiftY) / (tile * scale / 2),-1,1);
+          cell.style.setProperty('--tilt-x',tx * 7 + 'deg');
+          cell.style.setProperty('--tilt-y',-ty * 7 + 'deg');
+          cell.style.setProperty('--sheen-x',50 + tx * 50 + '%');
+          cell.style.setProperty('--sheen-y',50 + ty * 50 + '%');
+        }
+        setCaption(index,scale,shiftX,shiftY);
       }
       if (changed) active.push(cell);
     }
@@ -332,6 +393,14 @@ function tick(time) {
     targetY += vy * speed * elapsed / 1000;
     moving = vx !== 0 || vy !== 0;
   }
+  if (fling) {
+    // A flicked wall glides on and slows down.
+    targetX += fling.vx * elapsed / 1000;
+    targetY += fling.vy * elapsed / 1000;
+    fling.vx *= Math.exp(-elapsed / 325); fling.vy *= Math.exp(-elapsed / 325);
+    if (Math.hypot(fling.vx,fling.vy) < 5) fling = null;
+    else moving = true;
+  }
   const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 115);
   cameraX += (targetX - cameraX) * ease;
   cameraY += (targetY - cameraY) * ease;
@@ -350,7 +419,16 @@ viewport.addEventListener('pointermove', event => {
     if (Math.hypot(dx,dy) > 6 && !drag.moved) {
       drag.moved = true;
       viewport.setPointerCapture(event.pointerId);
+      clearTimeout(drag.press); light(-1);
     }
+    // The finger's smoothed speed, for the fling when it lifts.
+    const dt = event.timeStamp - drag.t;
+    if (dt > 0) {
+      const k = Math.min(1,dt / 50);
+      drag.vx += ((drag.lastX - event.clientX) / dt * 1000 - drag.vx) * k;
+      drag.vy += ((drag.lastY - event.clientY) / dt * 1000 - drag.vy) * k;
+    }
+    drag.lastX = event.clientX; drag.lastY = event.clientY; drag.t = event.timeStamp;
     targetX = drag.cameraX - dx;
     targetY = drag.cameraY - dy;
     pointer = null;
@@ -367,24 +445,33 @@ viewport.addEventListener('wheel',event => {
   const dx = (event.shiftKey && !event.deltaX ? event.deltaY : event.deltaX) * unit;
   const dy = (event.shiftKey && !event.deltaX ? 0 : event.deltaY) * unit;
   targetX += dx; targetY += dy;
-  pointer = null;
+  pointer = null; fling = null;
   wake();
 },{passive:false});
 viewport.addEventListener('pointerdown', event => {
-  suppressClick = false;
+  suppressClick = false; fling = null;
   if (event.pointerType === 'mouse') {
     // Hold the selected cover still between mouse-down and click.
     cancelAnimationFrame(frame); frame = 0; previousTime = 0;
     targetX = cameraX; targetY = cameraY; pointer = null;
     return;
   }
-  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,cameraX:targetX,cameraY:targetY,moved:false,cell:window.wallSheet?.coverAt(event) || event.target.closest('.cover')};
+  const cell = window.wallSheet?.coverAt(event) || event.target.closest('.cover');
+  // A finger that rests on a cover lights it, as a mouse would.
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,cameraX:targetX,cameraY:targetY,moved:false,cell,
+    lastX:event.clientX,lastY:event.clientY,t:event.timeStamp,vx:0,vy:0,press:setTimeout(() => light(cells.indexOf(cell)),90)};
 });
 viewport.addEventListener('pointerup', event => {
   if (!drag || drag.id !== event.pointerId) return;
   const finished = drag;
   suppressClick = finished.moved;
   drag = null;
+  clearTimeout(finished.press); light(-1);
+  // A flick keeps the wall moving; a finger that stopped before lifting does not.
+  if (finished.moved && !reducedMotion.matches && event.timeStamp - finished.t < 80) {
+    fling = {vx:finished.vx,vy:finished.vy};
+    wake();
+  }
   if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
   // Handle touch taps directly, including after a captured drag gesture.
   if (!finished.moved && finished.cell) {
@@ -393,7 +480,7 @@ viewport.addEventListener('pointerup', event => {
     event.preventDefault();
   }
 });
-viewport.addEventListener('pointercancel', () => {drag = null; suppressClick = false;});
+viewport.addEventListener('pointercancel', () => {if (drag) {clearTimeout(drag.press); light(-1);} drag = null; suppressClick = false;});
 viewport.addEventListener('click', event => {if (suppressClick) {event.preventDefault(); suppressClick = false;}},true);
 // Arrow keys move focus between covers, over each item's first copy. Past an
 // edge, focus wraps to the other side, as the wall does.
@@ -416,11 +503,12 @@ window.addEventListener('blur', () => {pointer = null; clearHover();});
 window.addEventListener('resize',layout);
 reducedMotion.addEventListener('change',() => {pointer = null; clearHover(); wake();});
 
+// origin: the cover (or a rect) the window grows out of.
 function openAlbum(album,origin) {
   window.wallSheet?.relayout();
-  const from = origin?.getBoundingClientRect();
+  const from = origin instanceof Element ? origin.getBoundingClientRect() : origin;
   cancelAnimationFrame(frame); frame = 0; previousTime = 0;
-  targetX = cameraX; targetY = cameraY;
+  targetX = cameraX; targetY = cameraY; fling = null;
   pointer = null; clearHover();
   const art = document.querySelector('#album-cover');
   art.hidden = !album.cover_url;
@@ -444,6 +532,13 @@ function openAlbum(album,origin) {
     const link = document.createElement('a');
     const number = document.createElement('span'); number.className = 'track-number'; number.textContent = String(index + 1).padStart(2,'0');
     const name = document.createElement('span'); name.className = 'track-name'; name.textContent = track.name;
+    // A featured artist or a remaster note after the title is set smaller.
+    const tail = /\s*(\((?:feat|ft|with)\.?[^)]*\)|\s-\s.*(?:Remaster|Version|Live|Edit).*)$/i.exec(track.name);
+    if (tail?.index) {
+      const extra = document.createElement('span'); extra.className = 'track-extra'; extra.textContent = tail[0];
+      name.textContent = track.name.slice(0,tail.index);
+      name.append(extra);
+    }
     const icon = document.createElement('span'); icon.className = 'track-icon'; icon.textContent = '▶'; icon.setAttribute('aria-hidden','true');
     link.append(number,name,icon);
     link.href = 'https://open.spotify.com/track/' + track.uri.split(':').pop();
@@ -451,17 +546,11 @@ function openAlbum(album,origin) {
     link.setAttribute('aria-label',track.name + ', open on Spotify');
     item.append(link); return item;
   }));
-  albumDialog.showModal();
+  openWindow(albumDialog,from);
   albumDialog.scrollTop = 0;
   albumDialog.querySelector('.album-layout').scrollTop = 0;
-  if (from && !reducedMotion.matches) {
-    const to = albumDialog.getBoundingClientRect();
-    const x = from.x + from.width/2 - to.x - to.width/2;
-    const y = from.y + from.height/2 - to.y - to.height/2;
-    albumDialog.animate([{transform:'translate('+x+'px,'+y+'px) scale(.18)',opacity:.25},{transform:'none',opacity:1}],{duration:320,easing:'cubic-bezier(.18,.78,.18,1)'});
-  }
 }
-document.querySelector('#close-album').addEventListener('click',() => albumDialog.close());
+document.querySelector('#close-album').addEventListener('click',() => closeWindow(albumDialog));
 document.querySelectorAll('#wall-switch [data-mode]').forEach(button => button.addEventListener('click',() => {
   cancelAnimationFrame(frame); frame = 0; previousTime = 0;
   clearHover();
@@ -470,12 +559,32 @@ document.querySelectorAll('#wall-switch [data-mode]').forEach(button => button.a
   items = collections[mode];
   wall.replaceChildren(); cells.length = 0;
   document.querySelectorAll('#wall-switch [data-mode]').forEach(tab => tab.setAttribute('aria-pressed',String(tab === button)));
+  moveIndicator(true);
   layout();
+  if (!reducedMotion.matches) (document.body.classList.contains('sheet-on') ? document.querySelector('#sheet') : wall).animate({opacity:[0,1]},{duration:220});
 }));
+// The dock's highlight sits under the pressed tab. It slides only when the
+// visitor switches tabs, so a theme change moves it at once.
+const dock = document.querySelector('#wall-switch');
+function moveIndicator(slide) {
+  const tab = dock.querySelector('[data-mode][aria-pressed=true]');
+  clearTimeout(moveIndicator.timer);
+  dock.classList.toggle('sliding',!!slide && !reducedMotion.matches);
+  if (slide) moveIndicator.timer = setTimeout(() => dock.classList.remove('sliding'),400);
+  for (const [name,value] of [['x',tab.offsetLeft],['y',tab.offsetTop],['w',tab.offsetWidth],['h',tab.offsetHeight]]) dock.style.setProperty('--ind-' + name,value + 'px');
+}
+new ResizeObserver(() => moveIndicator()).observe(dock);
 albumDialog.addEventListener('click',event => {
   if (event.target !== albumDialog) return;
   const rect = albumDialog.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) albumDialog.close();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeWindow(albumDialog);
+});
+// After a search result's window closes, the wall pans to that cover and lights it for a moment.
+let foundItem = -1;
+albumDialog.addEventListener('close',() => {
+  if (foundItem < 0) return;
+  centreOn(foundItem); light(foundItem,1400);
+  foundItem = -1;
 });
 
 const finder = document.querySelector('#finder');
@@ -484,6 +593,14 @@ const query = document.querySelector('#query');
 function closeFinder() {
   finder.hidden = true;
   findButton.setAttribute('aria-expanded','false');
+}
+// text split around the first match of needle, the match wrapped in <mark>.
+function marked(text, needle) {
+  const at = needle ? text.toLocaleLowerCase().indexOf(needle) : -1;
+  if (at < 0) return [text];
+  const mark = document.createElement('mark');
+  mark.textContent = text.slice(at,at + needle.length);
+  return [text.slice(0,at),mark,text.slice(at + needle.length)];
 }
 function showMatches() {
   const needle = query.value.trim().toLocaleLowerCase();
@@ -496,24 +613,36 @@ function showMatches() {
     if (item.cover_url) img.src = picture(item.cover_url,false);
     img.alt = ''; img.loading = 'lazy';
     const label = document.createElement('span');
-    label.textContent = item.name;
+    label.append(...marked(item.name,needle));
     // "1 release in this collection" says nothing, so an artist shows a count only above one.
     if (item.kind !== 'artist' || item.releases > 1) {
       const subtitle = document.createElement('small');
-      subtitle.textContent = item.artist;
+      subtitle.append(...marked(item.artist,needle));
       label.append(subtitle);
     }
     row.append(img,label);
-    row.onclick = () => {closeFinder();findButton.focus();openAlbum(item,findButton);};
+    row.onclick = () => {
+      const from = img.getBoundingClientRect();
+      closeFinder(); findButton.focus();
+      openAlbum(item,from);
+      // The window closes towards the middle, where the wall brings this cover.
+      albumDialog.origin = null; foundItem = items.indexOf(item);
+    };
     list.append(row);
   }
-  if (!results.length) list.textContent = 'No matches';
+  if (!results.length) {
+    const empty = document.createElement('p'); empty.className = 'no-match';
+    const term = document.createElement('i'); term.textContent = query.value.trim();
+    empty.append('Nothing called "',term,'" here.');
+    list.append(empty);
+  }
   list.scrollTop = 0;
 }
 function openFinder() {
   finder.hidden = false; findButton.setAttribute('aria-expanded','true');
   query.placeholder = mode === 'albums' ? 'Search albums or artists…' : 'Search artists…';
   query.value=''; showMatches(); query.focus();
+  if (!reducedMotion.matches) [...document.querySelectorAll('#matches button')].slice(0,8).forEach((row,i) => row.animate({opacity:[0,1],translate:['0 6px','0 0']},{duration:220,delay:i * 20,easing:'ease-out',fill:'backwards'}));
 }
 findButton.onclick = () => finder.hidden ? openFinder() : closeFinder();
 query.oninput = showMatches;
@@ -655,7 +784,7 @@ async function lookUpArtistPhotos(saved) {
 }
 const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
 function showToast(message) {
-  toast.textContent = message;
+  toast.querySelector('span').textContent = message;
   toast.hidden = false;
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => { toast.hidden = true; }, 6000);
@@ -664,12 +793,13 @@ function setStatus(message, isError) {
   makeStatus.textContent = message;
   makeStatus.classList.toggle('error', !!isError);
 }
-function openMake() {
+// origin: the button the window grows out of.
+function openMake(origin) {
   if (albumDialog.open) albumDialog.close();
   closeFinder();
   pointer = null; clearHover();
   setStatus('');
-  if (!makeDialog.open) makeDialog.showModal();
+  if (!makeDialog.open) openWindow(makeDialog,origin?.getBoundingClientRect());
 }
 async function importFile(file) {
   if (!file) return;
@@ -692,10 +822,14 @@ async function importFile(file) {
 }
 
 // On a wall, the owner's corner button starts a new import. A visitor's goes to the landing page.
-makeButton?.addEventListener('click', () => { if (ownWall) openMake(); else location.href = 'index.html'; });
-document.querySelector('#close-make').addEventListener('click', () => makeDialog.close());
-for (const dialog of [albumDialog, makeDialog]) dialog.addEventListener('close', wake);
-makeDialog.addEventListener('click', event => { if (event.target === makeDialog) makeDialog.close(); });
+makeButton?.addEventListener('click', () => { if (ownWall) openMake(makeButton); else location.href = 'index.html'; });
+document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
+for (const dialog of [albumDialog, makeDialog]) {
+  dialog.addEventListener('close', wake);
+  // Escape plays the closing motion too, when the browser lets the window stay open for it.
+  dialog.addEventListener('cancel', event => { if (event.cancelable) { event.preventDefault(); closeWindow(dialog); } });
+}
+makeDialog.addEventListener('click', event => { if (event.target === makeDialog) closeWindow(makeDialog); });
 fileInput.addEventListener('change', () => { importFile(fileInput.files[0]); fileInput.value = ''; });
 sampleButton.addEventListener('click', () => {
   photoRun++;
@@ -728,6 +862,7 @@ document.addEventListener('themechange', () => {
   if (!items) return;
   clearHover();
   layout();
+  moveIndicator();
 });
 // Wall page: the dock's theme button opens a picker. The choice is saved with the wall.
 const themeButton = document.querySelector('#theme-button');
@@ -758,8 +893,14 @@ function themeButtons(container, onPick) {
 }
 if (themePanel) {
   themeButtons(themePanel, name => {
-    window.setWallTheme(name);
-    markTheme(themePanel);
+    const pick = () => { window.setWallTheme(name); markTheme(themePanel); };
+    // The new theme spreads out in a circle from the row that was clicked.
+    if (document.startViewTransition && !reducedMotion.matches) {
+      const row = themePanel.querySelector('[data-theme-pick=' + name + ']').getBoundingClientRect();
+      document.documentElement.style.setProperty('--vt-x', row.x + row.width / 2 + 'px');
+      document.documentElement.style.setProperty('--vt-y', row.y + row.height / 2 + 'px');
+      document.startViewTransition(pick);
+    } else pick();
     if (ownWall) { ownWall.theme = name; saveWall(ownWall); }
     try { localStorage.setItem(THEME_KEY, name); } catch {}
   });
@@ -788,9 +929,16 @@ function cycleTheme(name) {
   // On a phone the row scrolls sideways; keep the current theme's name in view.
   dots.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest', behavior:reducedMotion.matches ? 'auto' : 'smooth'});
 }
+// The current theme's name fills with a bar until the next theme comes round.
+function cycleBar(button, ms) {
+  const dots = document.querySelector('#theme-dots');
+  dots.getAnimations({subtree:true}).filter(a => a.effect.pseudoElement === '::after').forEach(a => a.cancel());
+  if (ms) button?.animate({transform:['scaleX(0)','scaleX(1)']},{duration:ms,pseudoElement:'::after'});
+}
 function scheduleCycle() {
   clearTimeout(cycleTimer);
   if (reducedMotion.matches || pinned) return;   // the still version keeps one theme
+  cycleBar(document.querySelector('#theme-dots [aria-pressed=true]'),CYCLE_MS);
   cycleTimer = setTimeout(() => {
     if (!document.hidden && !albumDialog.open && !makeDialog.open && !reducedMotion.matches) {
       const order = window.THEME_ORDER;
@@ -805,15 +953,96 @@ if (landing) {
   // so a wall built from here opens in it.
   themeButtons(dots, name => {
     cycleTheme(name); pinned = true; clearTimeout(cycleTimer);
+    dots.classList.add('pinned'); cycleBar();
     try { localStorage.setItem(THEME_KEY, name); } catch {}
   });
-  document.querySelector('#hero-cta').addEventListener('click', openMake);
+  document.querySelector('#hero-cta').addEventListener('click', event => openMake(event.currentTarget));
   const ownLink = document.querySelector('#hero-own');
   if (ownLink) ownLink.hidden = !readSaved();
   // After a window closes, the next theme waits a full interval.
   for (const dialog of [albumDialog, makeDialog]) dialog.addEventListener('close', scheduleCycle);
   reducedMotion.addEventListener('change', scheduleCycle);
 }
+
+// ---------- Windows: each theme opens and closes them in its own way ----------
+// from: the rect the window grows out of, or none for the middle of the screen.
+function windowMotion(dialog, from) {
+  const to = dialog.getBoundingClientRect();
+  const x = from ? from.x + from.width / 2 - to.x - to.width / 2 : 0;
+  const y = from ? from.y + from.height / 2 - to.y - to.height / 2 : 0;
+  const zoom = {transform:'translate(' + x + 'px,' + y + 'px) scale(.18)',opacity:.25};
+  switch (window.wallThemeName) {
+    case 'comic': {
+      // Stop motion: three held frames, each a third closer to the middle.
+      const still = (k, scale, turn) => ({transform:'translate(' + x * k + 'px,' + y * k + 'px) scale(' + scale + ') rotate(' + turn + 'deg)',easing:'steps(1)'});
+      return {keyframes:[still(2 / 3,.86,-4),still(1 / 3,1.03,1.5),{transform:'none',offset:2 / 3},{transform:'none'}],duration:375};
+    }
+    case 'neon':
+      // No zoom: the window flickers on like a tube, then its glow warms up.
+      return {keyframes:[{opacity:0,boxShadow:'none'},{opacity:.85,offset:.16},{opacity:.35,offset:.3},{opacity:1,boxShadow:'none',offset:.55},{opacity:1,boxShadow:getComputedStyle(dialog).boxShadow}],duration:440,
+        close:{keyframes:[{opacity:1},{opacity:.4,offset:.25},{opacity:.9,offset:.45},{opacity:0}],duration:180}};
+    case 'riso':
+      // Pasted down, then the orange plate slides out of register.
+      return {keyframes:[{transform:'translateY(14px) rotate(-1.5deg)',boxShadow:'none',easing:'ease-out'},{transform:'none',boxShadow:'none',offset:.57},{transform:'none',boxShadow:getComputedStyle(dialog).boxShadow}],duration:460};
+    case 'glass':
+      return {keyframes:[zoom,{transform:'none',opacity:1}],duration:420,easing:'cubic-bezier(.3,1.25,.5,1)',
+        content:{keyframes:{opacity:[0,1],translate:['0 6px','0 0']},delay:40,duration:380,easing:'cubic-bezier(.3,1.25,.5,1)'}};
+    case 'material': {
+      // Container transform: the window opens out of the cover's rectangle.
+      const r = from || {x:to.x + to.width * .4,y:to.y + to.height * .4,width:to.width * .2,height:to.height * .2};
+      const side = (value, size) => clamp(value,0,size) + 'px';
+      const inset = 'inset(' + [side(r.y - to.y,to.height),side(to.right - r.x - r.width,to.width),side(to.bottom - r.y - r.height,to.height),side(r.x - to.x,to.width)].join(' ') + ' round 16px)';
+      return {keyframes:[{clipPath:inset},{clipPath:'inset(0 round 28px)'}],duration:450,easing:'cubic-bezier(.05,.7,.1,1)',
+        content:{keyframes:{opacity:[0,1]},delay:100,duration:200}};
+    }
+    case 'terminal':
+      // Drawn top to bottom, the rows printed one by one; it closes like a CRT switching off.
+      return {keyframes:[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],duration:220,easing:'steps(10)',rows:dialog.querySelectorAll('#liked-tracks li,.make-steps li'),
+        close:{keyframes:[{transform:'none',filter:'none'},{transform:'scale(1,.01)',filter:'brightness(3)',offset:.6},{transform:'scale(0,.01)',filter:'brightness(3)'}],duration:200}};
+    default:
+      return {keyframes:[zoom,{transform:'none',opacity:1}],duration:320,easing:'cubic-bezier(.18,.78,.18,1)'};
+  }
+}
+function openWindow(dialog, from) {
+  dialog.closing = null;
+  dialog.motions?.forEach(a => a.cancel());
+  dialog.showModal();
+  dialog.origin = from;
+  if (reducedMotion.matches) return;
+  const m = windowMotion(dialog,from);
+  dialog.motions = [dialog.animate(m.keyframes,{duration:m.duration,easing:m.easing}),dialog.animate({opacity:[0,1]},{duration:250,pseudoElement:'::backdrop'})];
+  if (m.content) for (const part of dialog.children) if (!part.matches('button,canvas')) part.animate(m.content.keyframes,{...m.content,fill:'backwards'});
+  [...m.rows || []].slice(0,24).forEach((row,i) => row.animate({opacity:[0,1]},{delay:m.duration + i * 35,duration:1,fill:'backwards'}));
+}
+// The opening motion played backwards and faster, unless the theme has its own.
+async function closeWindow(dialog) {
+  if (!dialog.open || dialog.closing) return;
+  if (reducedMotion.matches) { dialog.close(); return; }
+  const m = windowMotion(dialog,dialog.origin);
+  const close = m.close || {keyframes:m.keyframes,duration:m.duration * .6,easing:m.easing,direction:'reverse'};
+  const token = dialog.closing = {};
+  dialog.motions?.forEach(a => a.cancel());
+  dialog.motions = [dialog.animate(close.keyframes,{duration:close.duration,easing:close.easing,direction:close.direction,fill:'forwards'}),
+    dialog.animate({opacity:[1,0]},{duration:close.duration,pseudoElement:'::backdrop',fill:'forwards'})];
+  await Promise.all(dialog.motions.map(a => a.finished)).catch(() => {});
+  if (dialog.closing !== token) return;
+  dialog.closing = null;
+  dialog.close();
+  dialog.motions.forEach(a => a.cancel());
+}
+
+// Material: a ripple spreads from where a button is pressed.
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,[data-theme-pick],#matches button,#liked-tracks a';
+document.addEventListener('pointerdown', event => {
+  const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
+  if (!host) return;
+  const box = host.getBoundingClientRect(), size = 2 * Math.hypot(box.width,box.height);
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  Object.assign(ripple.style,{width:size + 'px',height:size + 'px',left:event.clientX - box.left - size / 2 + 'px',top:event.clientY - box.top - size / 2 + 'px'});
+  host.append(ripple);
+  ripple.animate({scale:[0,1],opacity:[.12,0]},{duration:450,easing:'cubic-bezier(.2,0,0,1)'}).finished.then(() => ripple.remove());
+});
 
 // ---------- Start ----------
 if (landing) {

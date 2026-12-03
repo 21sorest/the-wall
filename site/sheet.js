@@ -124,7 +124,17 @@
     float inside = inX * inY;
 
     float hov = uHoverOn * float(all(equal(g, uHover)));
-    if (uMode > .5) { outColor = vec4(terminal(art, c, dFdx(c) * s, inside, hov, f, ready), 1.); return; }
+    if (uMode > .5) {
+      // While the scan line sweeps, the hovered tape wobbles sideways like VHS tracking, inside its own cover.
+      vec2 gx = dFdx(c) * s, gy = dFdy(c) * s;
+      if (hov > 0. && uDecode < 1.) {
+        vec2 c2 = vec2(clamp(c.x + (1. - uDecode) * 3. * sin(c.y * .35 + uDecode * 40.), c.x - f.x, c.x - f.x + uTile), c.y), f2, g2;
+        float r2;
+        art = mix(placeholder(g), textureGrad(uAtlas, atlasUv(c2, f2, g2, r2), gx, gy).rgb, ready);
+      }
+      outColor = vec4(terminal(art, c, gx, inside, hov, f, ready), 1.);
+      return;
+    }
     vec3 n = normalize(vec3(-vGrad * uNormal, 1.));
     float slope = length(vGrad * uNormal);
     float spec = max(0., studio(n) - studio(vec3(0., 0., 1.)));
@@ -443,7 +453,8 @@
   const lens = {x: 0, y: 0, vx: 0, vy: 0, amt: 0};
   const bunch = {x: 0, y: 0, vx: 0, vy: 0};
   const motionOff = () => reducedMotion.matches;
-  const engaged = () => ptr.inside && !albumDialog.open && !drag;
+  // A finger dragging the Chrome sheet bends it as the mouse does.
+  const engaged = () => ptr.inside && !albumDialog.open && (!drag || window.wallTheme?.sheet === 'chrome');
 
   function simulate(dt) {
     const kN = K.neighbour * (8 / spacing) ** 2;
@@ -651,11 +662,14 @@
 
     // Highlight: keyboard focus wins, otherwise whatever is drawn under the cursor.
     const focused = document.activeElement?.classList?.contains('cover') && document.activeElement.matches(':focus-visible') ? cells.indexOf(document.activeElement) : -1;
-    if (focused >= 0) hover = {col: focused % columns, row: Math.floor(focused / columns)};
+    // A cover lit by app.js (under a finger, or found by search) comes next.
+    const shown = focused >= 0 ? focused : lit;
+    if (shown >= 0) hover = {col: shown % columns, row: Math.floor(shown / columns), index: shown};
     else if (engaged()) hover = cellAtScreen(ptr.x, ptr.y);
     else hover = null;
     const key = hover ? hover.col + ',' + hover.row : '';
     if (key !== decodeKey) { decodeKey = key; decodeStart = now; }
+    setCaption(hover && !drag ? hover.index : -1, isFlat ? 1 : 1.5);
 
     pumpLoads(visibleItems());
     draw(now);
@@ -704,13 +718,13 @@
     gl.uniform1f(U.uNormal, 1.7);
     gl.uniform1f(U.uMode, window.wallTheme?.sheet === 'terminal' ? 1 : 0);
     gl.uniform1f(U.uStagger, stagger());
-    gl.uniform1f(U.uDecode, Math.min(1, (now - decodeStart) / DECODE_MS));
+    gl.uniform1f(U.uDecode, motionOff() ? 1 : Math.min(1, (now - decodeStart) / DECODE_MS));
     gl.drawElements(gl.TRIANGLES, (gcols - 1) * (grows - 1) * 6, gl.UNSIGNED_INT, 0);
   }
 
   // ---------- input ----------
   viewport.addEventListener('pointermove', e => {
-    if (!on() || e.pointerType !== 'mouse') return;
+    if (!on() || (e.pointerType !== 'mouse' && !drag)) return;
     if (!ptr.seen) { ptr.px = e.clientX; ptr.py = e.clientY; lens.x = e.clientX; lens.y = e.clientY; }
     ptr.x = e.clientX; ptr.y = e.clientY; ptr.inside = true; ptr.seen = true;
     wake();
