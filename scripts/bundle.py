@@ -1,7 +1,7 @@
 """Bundle site/ into self-contained pages for hosts that take only HTML (Postplan).
 
-Every local <script src> and <link rel=stylesheet> is inlined; remote fonts stay
-as links. Writes output/postplan/index.html and wall.html.
+Every local <script src> and <link rel=stylesheet> is inlined, the favicon is
+dropped, and remote fonts stay as links. Writes output/postplan/index.html and wall.html.
 Usage: python scripts/bundle.py
 """
 import re
@@ -22,6 +22,8 @@ def bundle(page):
         return '<style>' + (SITE / m.group(1)).read_text(encoding='utf-8') + '</style>'
 
     html, scripts = re.subn(r'<script src="(?!https?:)([^"]+)"></script>', script, html)
+    # Postplan only accepts https links for icons, and the favicon is a data: URI.
+    html = re.sub(r'<link rel="icon"[^>]*>', '', html)
     html, styles = re.subn(r'<link rel="stylesheet" href="(?!https?:)([^"]+)">', style, html)
     assert scripts and styles, f'{page}: nothing inlined, check the tag format'
     assert not re.search(r'(src|href)="(?!https?:|data:|#|index\.html|wall\.html)[^"]+\.(js|css)"', html), f'{page}: a local file was left as a link'
