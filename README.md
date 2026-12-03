@@ -13,7 +13,7 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
   - `rings.js` draws the liquid-metal borders on the dock, search panel, and album window in the Chrome theme.
   - `lettering.js` splits the landing headline into letters for each theme's animation, draws it as liquid metal in Chrome and as glass in Liquid glass, and makes Comic's line filter and doodles.
   - `themes.js` lists the themes: renderer, gaps, stagger, density and hover. `setWallTheme(name)` switches.
-  - `style.css` is the layout and the Chrome theme (called Mercury in the friend's version). `themes.css` holds the other eight, including Gallery and Pixel. Pixel is a 16-bit game menu whose windows open through a mosaic filter from `lettering.js`.
+  - `style.css` is the layout and the Chrome theme (called Mercury in the friend's version). `themes.css` holds the other nine, including Gallery, Pixel and Vinyl (LPs on a record shop pegboard). Pixel is a 16-bit game menu whose windows open through a mosaic filter from `lettering.js`.
   - Without WebGL2, the site shows a flat wall with per-cover hover instead of the bending sheet.
 - `scripts/extract_albums.py` turns an Exportify CSV into `albums.json` grouped by album.
 - `scripts/refresh_artist_images.py` fetches artist images for the Artists view and writes them into `site/albums.js`. `scripts/artist-images.json` caches past lookups so a rerun skips artists it already found.
