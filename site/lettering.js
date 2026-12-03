@@ -6,7 +6,8 @@
 // - Chrome: the headline drawn as liquid metal in WebGL, lit like the dock
 //   borders in rings.js, with drips and tendrils growing off the letters;
 // - Liquid glass: the headline as glass letters that refract the wall behind;
-// - Comic: the boiling line filter and the hand-drawn doodles for the gutters.
+// - Comic: the boiling line filter and the hand-drawn doodles for the gutters;
+// - Pixel: the mosaic filters its windows open through.
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const svgNS = 'http://www.w3.org/2000/svg';
@@ -30,7 +31,11 @@
       <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter>
     <filter id="glass-bend-soft" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="1" seed="5" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>` +
+    // Pixel: mosaic-n samples one pixel in every n by n block and spreads it over the block.
+    [24, 12, 6, 3].map(n => `<filter id="mosaic-${n}" x="0" y="0" width="100%" height="100%">
+      <feFlood x="${n / 2}" y="${n / 2}" width="1" height="1"/><feComposite width="${n}" height="${n}"/><feTile result="grid"/>
+      <feComposite in="SourceGraphic" in2="grid" operator="in"/><feMorphology operator="dilate" radius="${n / 2}"/></filter>`).join('');
   document.body.prepend(defs);
   const syncBoil = () => reduced.matches ? defs.pauseAnimations() : defs.unpauseAnimations();
   syncBoil();

@@ -999,6 +999,9 @@ function windowMotion(dialog, from) {
       // Drawn top to bottom, the rows printed one by one; it closes like a CRT switching off.
       return {keyframes:[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],duration:220,easing:'steps(10)',rows:dialog.querySelectorAll('#liked-tracks li,.make-steps li'),
         close:{keyframes:[{transform:'none',filter:'none'},{transform:'scale(1,.01)',filter:'brightness(3)',offset:.6},{transform:'scale(0,.01)',filter:'brightness(3)'}],duration:200}};
+    case 'pixel':
+      // Big pixels resolve into the window in four held frames, like a 16-bit mosaic fade (filters in lettering.js).
+      return {keyframes:[...[24,12,6,3].map(n => ({filter:'url(#mosaic-' + n + ')',easing:'steps(1)'})),{filter:'none'}],duration:320};
     default:
       return {keyframes:[zoom,{transform:'none',opacity:1}],duration:320,easing:'cubic-bezier(.18,.78,.18,1)'};
   }

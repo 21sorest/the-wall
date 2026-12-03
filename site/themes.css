@@ -522,6 +522,186 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #cover-caption:after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:.3em;vertical-align:-.2em;background:var(--ink);box-shadow:var(--glow);animation:blink 1.06s steps(1) infinite}
 [data-theme=terminal] #cover-caption:before{content:"\25B6  PLAY" / "";position:fixed;left:calc(var(--left) + 8px);top:calc(var(--top) + 6px);font:400 16px/1 var(--display);color:#e9ffe9;text-shadow:var(--glow)}
 
+/* ---------- Pixel: a 16-bit game menu. Framed windows, a gold cursor, a banded dusk sky in the gaps. ---------- */
+[data-theme=pixel]{
+  --ground:#17142e;--ink:#f6f1e3;--soft:#c9c6ea;--muted:#8d8bbd;
+  --line:#4b4890;--line-faint:#34327a;--panel:#24225e;--raised:#34318a;--raised-line:#f6f1e3;--hover-line:#ffcd5a;
+  --button:#ffcd5a;--button-ink:#1b1430;--backdrop:#0d0b1c99;
+  --focus:#ffcd5a;--focus-width:3px;--focus-offset:3px;--error:#ff8a73;--empty:#24225e;
+  --panel-radius:0;--pill:0;--panel-shadow:none;
+  --display:'Pixelify Sans',ui-monospace,monospace;--label:Silkscreen,ui-monospace,monospace;--body:'Pixelify Sans',ui-monospace,monospace;
+  --gold:#ffcd5a;--sky:#5ec8f2;--night:#0e0c20;
+  /* Pixel art drawn as tiny SVGs and scaled up as nine-slice frames, like a game's window skin.
+     skin: a window (night outline, cream and lavender lines, stepped corners). plate: a plain outlined box.
+     btn and btn-gold: raised buttons lit from the top left. cursor: the gold selection box. slot: a cover's frame. */
+  --skin:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'><path fill='%230e0c20' d='M2 0h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1z'/><path fill='%23f6f1e3' d='M2 1h3v1h1v3h-1v1h-3v-1h-1v-3h1z'/><path fill='%238d8bbd' d='M2 2h3v3h-3z'/><path fill='%2324225e' d='M3 3h1v1h-1z'/></svg>");
+  --plate:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%230e0c20' d='M1 0h3v1h1v3h-1v1h-3v-1h-1v-3h1z'/><path fill='%2324225e' d='M1 1h3v3h-3z'/></svg>");
+  --btn:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%230e0c20' d='M1 0h3v1h1v3h-1v1h-3v-1h-1v-3h1z'/><path fill='%2334318a' d='M1 1h3v3h-3z'/><path fill='%235a57c2' d='M1 1h3v1h-2v2h-1z'/><path fill='%231f1d56' d='M3 2h1v2h-3v-1h2z'/></svg>");
+  --btn-gold:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%230e0c20' d='M1 0h3v1h1v3h-1v1h-3v-1h-1v-3h1z'/><path fill='%23ffcd5a' d='M1 1h3v3h-3z'/><path fill='%23fff1b8' d='M1 1h3v1h-2v2h-1z'/><path fill='%23d98a2b' d='M3 2h1v2h-3v-1h2z'/></svg>");
+  --cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%230e0c20' d='M1 0h3v1h1v3h-1v1h-3v-1h-1v-3h1z'/><path fill='%23ffcd5a' d='M1 1h3v3h-3z'/><path fill='%233d3a9e' d='M2 2h1v1h-1z'/></svg>");
+  --slot:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='5' height='5' shape-rendering='crispEdges'><path fill='%230e0c20' fill-rule='evenodd' d='M1 0h3v1h1v3h-1v1h-3v-1h-1v-3h1zM1 1v3h3v-3z'/><path fill='%23fff' fill-opacity='.35' d='M1 1h3v1h-2v2h-1z'/><path fill='%230e0c20' fill-opacity='.45' d='M3 2h1v2h-3v-1h2z'/></svg>");
+  --brackets:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='11' height='11' shape-rendering='crispEdges'><g id='c'><path fill='%230e0c20' d='M0 0h5v3h-2v2h-3z'/><path fill='%23ffcd5a' d='M1 1h3v1h-2v2h-1z'/></g><use xlink:href='%23c' transform='matrix(-1 0 0 1 11 0)'/><use xlink:href='%23c' transform='matrix(1 0 0 -1 0 11)'/><use xlink:href='%23c' transform='matrix(-1 0 0 -1 11 11)'/></svg>");
+  --pointer:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='18' viewBox='0 0 7 9' shape-rendering='crispEdges'><path fill='%230e0c20' d='M0 0h2v1h2v1h2v1h1v3h-1v1h-2v1h-2v1h-2z'/><path fill='%23ffcd5a' d='M1 1h1v1h2v1h2v3h-2v1h-2v1h-1z'/><path fill='%23fff1b8' d='M1 1h1v1h2v1h-3z'/></svg>");
+  /* Icons, drawn in the text colour through a mask. */
+  --icon-find:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'><path fill-rule='evenodd' d='M2 0h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1zM2 2v3h3v-3z'/><path d='M5 5h2v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1z'/></svg>");
+  --icon-theme:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'><path fill-rule='evenodd' d='M3 0h4v1h2v2h1v3h-1v1h-3v1h1v1h-1v1h-3v-1h-2v-2h-1v-4h1v-2h2zM3 2h2v2h-2zM6 3h2v2h-2zM2 5h2v2h-2z'/></svg>");
+  --icon-close:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'><path d='M0 0h2v1h1v1h1v-1h1v-1h2v2h-1v1h-1v1h1v1h1v2h-2v-1h-1v-1h-1v1h-1v1h-2v-2h1v-1h1v-1h-1v-1h-1z'/></svg>");
+  --notch:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px);
+}
+/* A dusk sky in hard colour bands, with a few pixel stars, shows through the gaps. It stays put while the wall moves. */
+body[data-theme=pixel]:before,body[data-theme=pixel]:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none}
+body[data-theme=pixel]:before{background:
+  url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='610' height='430' shape-rendering='crispEdges' fill='%23f6f1e3'><path d='M24 30h3v3h-3zM150 12h3v3h-3zM296 96h3v3h-3zM70 220h3v3h-3zM431 41h3v3h-3zM530 170h3v3h-3zM380 300h3v3h-3zM205 380h3v3h-3zM575 365h3v3h-3z'/><path fill='%235ec8f2' d='M118 154h3v3h3v3h-3v3h-3v-3h-3v-3h3zM488 258h3v3h3v3h-3v3h-3v-3h-3v-3h3z'/></svg>") 0 0/610px 430px,
+  linear-gradient(#120f29 0 18%,#17143a 18% 34%,#1f1a4a 34% 48%,#2b1f5c 48% 60%,#3f2568 60% 70%,#5d2b6e 70% 78%,#86346c 78% 85%,#b44663 85% 91%,#e06a55 91% 96%,#f7a25a 96%)}
+body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#000 40%,#0000 70%);mask:linear-gradient(#000 40%,#0000 70%);animation:pixel-twinkle 2.4s steps(1) infinite;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='530' height='370' shape-rendering='crispEdges' fill='%23fff1b8'><path d='M40 70h3v3h3v3h-3v3h-3v-3h-3v-3h3zM350 240h3v3h-3zM180 30h3v3h-3zM460 110h3v3h3v3h-3v3h-3v-3h-3v-3h3zM110 310h3v3h-3z'/></svg>") 60px 20px/530px 370px}
+@keyframes pixel-twinkle{0%,100%{opacity:1}50%{opacity:.25}}
+[data-theme=pixel] #viewport{z-index:1}
+/* Every cover sits in a framed slot with stepped corners. The hovered one grows in three
+   frames and a gold cursor frames it, with a pointer at its left; both pulse gently. */
+/* The slot's fill stays inside its outline (content-box), so the stepped corners stay clear. */
+[data-theme=pixel] .cover{padding:2px;background:var(--empty) content-box;transition:transform 150ms steps(3)}
+[data-theme=pixel] :is(.cover>img,.artist-collage){clip-path:var(--notch)}
+[data-theme=pixel] .cover:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border:4px solid transparent;border-image:var(--slot) 2/4px}
+[data-theme=pixel] .cover:after{content:var(--pointer) "";inset:-12px;z-index:2;border:15px solid transparent;border-image:var(--brackets) 5/15px;
+  padding-top:calc(50% - 12px);text-align:left;text-indent:-25px;font-size:0;line-height:0;transform:none;transition:none}
+[data-theme=pixel] .cover:is(.active,.lit,:focus-visible):after{animation:pixel-pulse 1s steps(1) infinite}
+@keyframes pixel-pulse{50%{scale:1.04}}
+[data-theme=pixel] .cover:focus-visible{outline:0}
+/* A cover with no picture is an empty slot in a dithered pattern, its name lettered in. */
+[data-theme=pixel] .cover.missing{background:conic-gradient(#24225e 25%,#1b1947 0 50%,#24225e 0 75%,#1b1947 0) 0 0/4px 4px content-box}
+[data-theme=pixel] .sleeve{font:600 clamp(10px,calc(var(--tile) * .13),16px)/1.1 var(--display);color:var(--soft)}
+/* Windows, the dock and small panels wear the window skin. The skin paints inside the
+   existing border, so nothing moves when the theme changes. */
+[data-theme=pixel] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#theme-panel,#toast,#cover-caption){border:2px solid transparent;border-image:var(--skin) 3 fill/9px;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme=pixel] :is(#wall-switch,#finder,#theme-panel,#toast,#cover-caption){filter:drop-shadow(0 4px 0 #0e0c20aa)}
+[data-theme=pixel] :is(#toast,#cover-caption){border-image-width:6px}
+[data-theme=pixel] :is(#album-dialog,#make-dialog)::backdrop{background:conic-gradient(#0e0c20 25%,#0000 0 50%,#0e0c20 0 75%,#0000 0) 0 0/4px 4px,var(--backdrop)}
+[data-theme=pixel] #wall-switch{padding:10px;border-radius:0}
+[data-theme=pixel] #wall-switch button{font:400 14px/1 var(--label);letter-spacing:.04em;color:var(--soft);border-radius:0;transition:none}
+[data-theme=pixel] #wall-switch button:hover{color:var(--gold)}
+[data-theme=pixel] #wall-switch button[aria-pressed=true]{color:var(--ink)}
+[data-theme=pixel] #wall-switch button:active{scale:1;translate:0 2px}
+/* The dock's highlight is the gold cursor box; it moves in four frames. */
+[data-theme=pixel] #wall-switch:before{border:2px solid transparent;border-image:var(--cursor) 2 fill/4px;background:none;box-shadow:none}
+[data-theme=pixel]{--ind-ease:steps(4)}
+/* Pixel icons for search and themes. */
+[data-theme=pixel] #find i{width:20px;height:20px;border:0;border-radius:0;background:currentColor;
+  -webkit-mask:var(--icon-find) center/contain no-repeat;
+  mask:var(--icon-find) center/contain no-repeat}
+[data-theme=pixel] #find i:after,[data-theme=pixel] #theme-button svg{display:none}
+[data-theme=pixel] #theme-button:before{content:"";width:20px;height:20px;background:currentColor;
+  -webkit-mask:var(--icon-theme) center/contain no-repeat;
+  mask:var(--icon-theme) center/contain no-repeat}
+/* Search is a name-entry field with a dashed pixel line; the gold pointer marks the row under the cursor. */
+[data-theme=pixel] #finder{padding:16px 16px 12px}
+[data-theme=pixel] #query{border:0;padding:6px 4px 12px;font:500 22px/1.2 var(--display);caret-color:var(--gold);
+  background:repeating-linear-gradient(90deg,var(--muted) 0 6px,#0000 6px 9px) left bottom/100% 3px no-repeat}
+[data-theme=pixel] #query::-webkit-search-cancel-button{width:14px;height:14px;-webkit-mask:var(--icon-close) center/contain no-repeat;mask:var(--icon-close) center/contain no-repeat}
+[data-theme=pixel] #query:focus{background-image:repeating-linear-gradient(90deg,var(--gold) 0 6px,#0000 6px 9px)}
+[data-theme=pixel] :is(#matches button,#liked-tracks a){border-radius:0;font:400 18px/1.2 var(--display)}
+[data-theme=pixel] #matches button{padding-left:24px}
+[data-theme=pixel] #matches img{border-radius:0;clip-path:var(--notch)}
+[data-theme=pixel] :is(#matches button,#liked-tracks a):is(:hover,:focus-visible){outline:0;background:var(--pointer) 5px 50%/14px 18px no-repeat,var(--raised)}
+[data-theme=pixel] #matches small{font:400 11px/1.3 var(--label);letter-spacing:.04em;color:var(--muted)}
+[data-theme=pixel] #matches mark{color:var(--gold);text-decoration:underline 3px #f0765a;text-underline-offset:3px;text-decoration-skip-ink:none}
+[data-theme=pixel] .no-match{font:400 18px/1.3 var(--display);color:var(--muted)}
+[data-theme=pixel] .no-match i{font-style:normal;color:var(--gold)}
+/* The theme picker: the gold pointer marks the current theme. */
+[data-theme=pixel] #theme-panel{padding:12px}
+[data-theme=pixel] #theme-panel button{border-radius:0}
+[data-theme=pixel] #theme-panel button:before{width:14px;height:18px;border-radius:0}
+[data-theme=pixel] #theme-panel button[aria-pressed=true]:before{background:var(--pointer) center/contain no-repeat}
+[data-theme=pixel] #theme-panel button:hover,[data-theme=pixel] #theme-panel button[aria-pressed=true]{background:var(--raised)}
+/* This theme's row in every picker: its name in Pixelify Sans on a chip of the dusk sky. */
+[data-theme-pick=pixel]{--face:700 20px/1.1 'Pixelify Sans',monospace}
+:is(#theme-panel,#theme-dots) [data-theme-pick=pixel] i{border-radius:0;background:linear-gradient(#17142e 0 55%,#5d2b6e 55% 70%,#e06a55 70% 85%,#ffcd5a 85%)}
+#theme-panel [data-theme-pick=pixel] i:after{color:#f6f1e3}
+/* Album and import windows. */
+[data-theme=pixel] :is(#album-title,#make-title){--fit:.56;font-weight:700;letter-spacing:0;line-height:.98;text-shadow:0 4px 0 #5d2b6e}
+[data-theme=pixel] #make-title{color:var(--gold)}
+[data-theme=pixel] #album-year{font:400 14px/1.2 var(--label);letter-spacing:.04em;color:var(--gold)}
+[data-theme=pixel] :is(.track-heading h2,#track-count,.track-number){font:400 13px/1.2 var(--label);letter-spacing:.04em;color:var(--soft)}
+[data-theme=pixel] .track-number{color:var(--muted)}
+[data-theme=pixel] :is(#album-artist,.make-lede){font:500 22px/1.25 var(--display);color:var(--sky)}
+[data-theme=pixel] #make-dialog .make-lede{font-size:18px;color:var(--soft)}
+[data-theme=pixel] .track-heading{border-bottom:3px solid var(--line)}
+[data-theme=pixel] #liked-tracks a{border-bottom:2px solid var(--line-faint)}
+[data-theme=pixel] .track-icon{color:var(--gold)}
+[data-theme=pixel] #album-cover{border:9px solid transparent;border-image:var(--skin) 3/9px;border-radius:0;box-shadow:none}
+[data-theme=pixel] .make-steps li{border-bottom:2px solid var(--line-faint);font:400 18px/1.3 var(--display)}
+[data-theme=pixel] .make-steps li:before{content:counter(step);display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid transparent;border-image:var(--plate) 2 fill/4px;font:400 14px/1 var(--label);letter-spacing:0;color:var(--gold)}
+/* Buttons are raised pixel blocks with a hard shadow; pressed, they sink into it. */
+[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,#close-album,#close-make,#home,#hero-own){border:1px solid transparent;border-image:var(--btn) 2 fill/6px;background:none;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;
+  filter:drop-shadow(0 4px 0 #0e0c20);transition:none;color:var(--ink)}
+[data-theme=pixel] :is(#hero-cta,#get-csv){border-image-source:var(--btn-gold);color:var(--button-ink);font:600 20px/1 var(--display);letter-spacing:.02em;text-transform:none}
+[data-theme=pixel] #get-csv{font-size:17px;padding:13px 20px}
+[data-theme=pixel] :is(#make-own,#album-link,#hero-own){font:400 13px/1 var(--label);letter-spacing:.04em;padding:12px 16px}
+[data-theme=pixel] #home{font:700 20px/1 var(--display);padding:10px 16px}
+[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,#close-album,#close-make,#home,#hero-own):hover{filter:drop-shadow(0 6px 0 #0e0c20);translate:0 -2px}
+[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,#close-album,#close-make,#home,#hero-own):active{filter:none;translate:0 4px;scale:1}
+[data-theme=pixel] :is(#close-album,#close-make){display:grid;place-items:center;width:36px;height:36px;font-size:0}
+[data-theme=pixel] :is(#close-album,#close-make):before{content:"";width:14px;height:14px;background:currentColor;
+  -webkit-mask:var(--icon-close) center/contain no-repeat;
+  mask:var(--icon-close) center/contain no-repeat}
+/* The landing call to action: a gold block with a nudging pointer, like a title screen's start. */
+[data-theme=pixel] #hero-cta{display:flex;align-items:center;gap:12px;padding:18px 28px 18px 22px}
+[data-theme=pixel] #hero-cta:before{content:"";width:14px;height:18px;background:var(--button-ink);animation:pixel-nudge 1s steps(1) infinite;
+  -webkit-mask:var(--pointer) center/contain no-repeat;mask:var(--pointer) center/contain no-repeat}
+@keyframes pixel-nudge{50%{translate:4px 0}}
+@media(max-width:600px){[data-theme=pixel] #hero-cta{padding:14px 20px 14px 16px;font-size:17px}}
+/* The drop zone is a dashed pixel box whose dashes march when a file comes near. */
+[data-theme=pixel] #drop-zone{--dash:var(--muted);border:0;border-radius:0;
+  background:repeating-linear-gradient(90deg,var(--dash) 0 6px,#0000 6px 12px) 0 0/100% 3px no-repeat,repeating-linear-gradient(90deg,var(--dash) 0 6px,#0000 6px 12px) 0 100%/100% 3px no-repeat,
+    repeating-linear-gradient(var(--dash) 0 6px,#0000 6px 12px) 0 0/3px 100% no-repeat,repeating-linear-gradient(var(--dash) 0 6px,#0000 6px 12px) 100% 0/3px 100% no-repeat,#1b1947}
+[data-theme=pixel] #drop-zone:is(:hover,.over,:focus-within){--dash:var(--gold);background-color:#2b2970;animation:pixel-march .5s steps(2) infinite}
+@keyframes pixel-march{to{background-position:12px 0,-12px 100%,0 -12px,100% 12px}}
+[data-theme=pixel] #drop-zone strong{font:600 24px/1.1 var(--display)}
+[data-theme=pixel] #drop-zone span{font:400 12px/1.3 var(--label);letter-spacing:.04em;color:var(--soft)}
+[data-theme=pixel] #make-status{font:400 16px/1.4 var(--display);letter-spacing:0}
+[data-theme=pixel] #make-status.error{border-radius:0}
+[data-theme=pixel] #show-sample{font:400 12px/1.5 var(--label);letter-spacing:.04em}
+/* Panels open from their middle line in four frames, like a game window; the toast opens sideways. */
+[data-theme=pixel]{--pop-scale:1;--pop-y:0 0;--pop-clip:inset(50% 0);--pop-ease:steps(4);--pop-time:.2s}
+[data-theme=pixel] :is(#finder,#theme-panel,#toast){clip-path:inset(-12px)}
+[data-theme=pixel] #toast{--pop-clip:inset(0 50%)}
+/* The toast is a dialogue box with a bobbing arrow in its corner. */
+[data-theme=pixel] #toast{padding:14px 38px 14px 18px;font:400 17px/1.35 var(--display);letter-spacing:0;text-align:left}
+[data-theme=pixel] #toast:after{content:"";position:absolute;right:12px;bottom:10px;width:14px;height:11px;animation:pixel-bob .9s steps(1) infinite;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 7' shape-rendering='crispEdges'><path fill='%230e0c20' d='M0 0h9v3h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-1h-1z'/><path fill='%23ffcd5a' d='M1 1h7v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z'/></svg>") center/contain no-repeat}
+@keyframes pixel-bob{50%{translate:0 3px}}
+/* The caption is a small name plate with a cream tail pointing at the cover. */
+[data-theme=pixel] #cover-caption{padding:10px 14px 11px;border-radius:0}
+[data-theme=pixel] #cover-caption:before{content:"";position:absolute;left:calc(50% - 9px);top:-6px;width:18px;height:10px;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 5' shape-rendering='crispEdges'><path fill='%230e0c20' d='M3 0h3v1h1v1h1v1h1v2h-9v-2h1v-1h1v-1h1z'/><path fill='%23f6f1e3' d='M4 1h1v1h1v1h1v1h1v1h-7v-1h1v-1h1v-1h1z'/></svg>") center/100% 100% no-repeat}
+[data-theme=pixel] #cover-caption.above:before{top:auto;bottom:-6px;scale:1 -1}
+[data-theme=pixel] #cover-caption b{font:600 17px/1.15 var(--display)}
+[data-theme=pixel] #cover-caption span{margin-top:4px;font:400 11px/1.3 var(--label);letter-spacing:.04em;color:var(--soft)}
+/* Landing theme names: small plates; the current one wears the gold cursor. The font stays, so the row keeps its width. */
+[data-theme=pixel] #theme-dots button{border-radius:0;border-color:transparent;border-image:var(--plate) 2 fill/4px;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--soft);transition:none}
+[data-theme=pixel] #theme-dots button:hover{color:var(--gold)}
+[data-theme=pixel] #theme-dots button[aria-pressed=true]{border-image-source:var(--cursor);color:var(--ink)}
+[data-theme=pixel] #theme-dots button[aria-pressed=true]:after{left:4px;bottom:4px;width:calc(100% - 8px);background:var(--gold)}
+[data-theme=pixel] #theme-dots button:active{scale:1;translate:0 2px}
+[data-theme=pixel] #theme-dots [data-theme-pick] i{border-radius:0;box-shadow:0 0 0 2px var(--night)}
+/* The title screen: a banded scrim, then letters with a night outline and a plum drop,
+   the second phrase in gold. One letter after another hops a pixel step, like a title's shimmer. */
+/* The scrim fades out by dithering: a solid core, then a checkerboard, then one dot in four. */
+[data-theme=pixel] #hero:before,[data-theme=pixel] #hero:after{content:"";position:absolute;inset:calc(-18% - 40px) -12% calc(-40% - 40px);z-index:-1;pointer-events:none}
+[data-theme=pixel] #hero:before{background:radial-gradient(closest-side,#17142ee6 0 50%,#0000 50%),conic-gradient(#17142ee6 25%,#0000 0 50%,#17142ee6 0 75%,#0000 0) 0 0/4px 4px;
+  -webkit-mask:radial-gradient(closest-side,#000 0 68%,#0000 68%);mask:radial-gradient(closest-side,#000 0 68%,#0000 68%)}
+[data-theme=pixel] #hero:after{background:conic-gradient(from 90deg at 2px 2px,#17142ee6 25%,#0000 0) 0 0/4px 4px;
+  -webkit-mask:radial-gradient(closest-side,#0000 0 68%,#000 68% 86%,#0000 86%);mask:radial-gradient(closest-side,#0000 0 68%,#000 68% 86%,#0000 86%)}
+body[data-theme=pixel] #hero-title{font-size-adjust:cap-height .64;font-weight:700;letter-spacing:.01em;line-height:1.02;color:var(--ink);
+  text-shadow:.035em 0 var(--night),-.035em 0 var(--night),0 .035em var(--night),0 -.035em var(--night),.035em .035em var(--night),-.035em .035em var(--night),.035em -.035em var(--night),-.035em -.035em var(--night),
+    0 .085em #5d2b6e,.035em .085em #5d2b6e,-.035em .085em #5d2b6e,0 .12em var(--night),.035em .12em var(--night),-.035em .12em var(--night)}
+[data-theme=pixel] #hero-title .w:nth-of-type(n+3){color:var(--gold)}
+[data-theme=pixel] #hero-title .ch{display:inline-block;animation:pixel-hop 3s steps(1) calc(var(--i) * 70ms) infinite}
+@keyframes pixel-hop{0%,8%,100%{translate:0 0}4%{translate:0 -.06em}}
+@media(prefers-reduced-motion:reduce){
+  body[data-theme=pixel]:after,[data-theme=pixel] #hero-cta:before,[data-theme=pixel] #toast:after{animation:none!important}
+}
+
 /* ---------- The landing headline, letter by letter (lettering.js makes the spans). ---------- */
 #hero-title .ch{--i:0;--r:.5}
 /* Neon: the sign powers on tube by tube, then a few tubes buzz now and then. */
