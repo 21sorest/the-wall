@@ -522,6 +522,142 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #cover-caption:after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:.3em;vertical-align:-.2em;background:var(--ink);box-shadow:var(--glow);animation:blink 1.06s steps(1) infinite}
 [data-theme=terminal] #cover-caption:before{content:"\25B6  PLAY" / "";position:fixed;left:calc(var(--left) + 8px);top:calc(var(--top) + 6px);font:400 16px/1 var(--display);color:#e9ffe9;text-shadow:var(--glow)}
 
+/* ---------- Gallery: a salon hang of framed covers on a deep red museum wall. ---------- */
+[data-theme=gallery]{
+  color-scheme:light;
+  --ground:#561a1c;--ink:#2a1c14;--soft:#5a4636;--muted:#8a7360;
+  --line:#2a1c1433;--line-faint:#2a1c141c;--panel:#f4eddc;--raised:#e9dfc8;--raised-line:#b8954a;--hover-line:#7c2328;
+  --button:#d9b45f;--button-ink:#3a2410;--backdrop:#1c0708d9;
+  --focus:#f0d58e;--error:#9b2226;--empty:#e2d6bc;
+  --panel-radius:2px;--pill:2px;
+  --panel-shadow:0 30px 80px #0c0203cc,0 6px 14px #12040580;
+  --display:'EB Garamond',Garamond,Georgia,serif;--label:'EB Garamond',Garamond,Georgia,serif;--body:'EB Garamond',Garamond,Georgia,serif;
+  --caps:'Cinzel','Trajan Pro',Georgia,serif;
+  --red:#7c2328;
+  /* Gilt moulding: each side its own shade, so the corners meet in a mitre. */
+  --gilt-sides:#e2c67f #98763a #6a4a1d #bb9750;
+  --brass:linear-gradient(175deg,#f6e2a2,#d9b45f 42%,#b48a3e 58%,#e5c87e);
+}
+/* The wall: deep red limewash, brighter under the ceiling lights and darker at the edges. */
+body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(90% 60% at 50% -12%,#ffcf8a33,#ffcf8a00 70%),radial-gradient(130% 110% at 50% 45%,#12040500 45%,#12040599),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='700'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .011' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .01 0 0 0 0 .01 2 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),#561a1c}
+[data-theme=gallery] #viewport{z-index:1}
+/* Every cover is a framed print: the picture in a cream mat with a bevelled
+   opening, inside a moulding hung off the wall. Most frames are gilt; a few are
+   ebony or walnut, as in a salon hang. */
+[data-theme=gallery] .cover{background:linear-gradient(#f7f0df,#e9ddc3);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+[data-theme=gallery] :is(.cover>img,.artist-collage){inset:10%;width:80%;height:80%;box-shadow:0 0 0 1.5px #fffaf0,0 0 0 2.5px #c8b791;filter:brightness(.9) saturate(.92);transition:filter .45s}
+[data-theme=gallery] .cover:before{content:"";position:absolute;inset:-8px;z-index:-1;pointer-events:none;border:8px solid;border-color:var(--gilt-sides);
+  box-shadow:inset 0 0 0 1px #f6e3a6,inset 0 3px 6px #2a120873,0 0 0 1px #2a1a0a,0 12px 16px -6px #120405e6,0 3px 4px #12040599;transition:box-shadow .45s;
+  outline:1px solid #3a24104d;outline-offset:-5px}
+[data-theme=gallery] .cover:nth-child(7n+3):before{border-color:#4a3e37 #2a221e #0d0a09 #3a302b;box-shadow:inset 0 0 0 2px #c9a24e,inset 0 3px 6px #2a120873,0 0 0 1px #0d0a09,0 12px 16px -6px #120405e6,0 3px 4px #12040599}
+[data-theme=gallery] .cover:nth-child(11n+6):before{border-color:#9a6a42 #6b4226 #4a2c18 #7a4e2e;box-shadow:inset 0 0 0 1px #c49a6c,inset 0 3px 6px #2a120873,0 0 0 1px #2a1608,0 12px 16px -6px #120405e6,0 3px 4px #12040599}
+/* Hovered, the work comes off the wall a little and its picture light comes on. */
+[data-theme=gallery] .cover:is(.active,.lit,:focus-visible)>:is(img,.artist-collage){filter:none}
+[data-theme=gallery] .cover:after{inset:-70% -45% 25%;z-index:-2;transform:none;background:radial-gradient(50% 55% at 50% 40%,#ffd89a8c,#ffd89a2e 55%,#ffd89a00);transition:opacity .6s}
+[data-theme=gallery] .cover:is(.active,.lit,:focus-visible):before{box-shadow:inset 0 0 0 1px #f6e3a6,inset 0 3px 6px #2a120873,0 0 0 1px #2a1a0a,0 26px 30px -10px #0c0203f2,0 6px 10px #12040599}
+[data-theme=gallery] .cover:focus-visible{outline-offset:12px}
+/* A cover with no picture: an empty mat, its title written on the backing board. */
+[data-theme=gallery] .sleeve{inset:10%;padding:6%;background:var(--empty);box-shadow:inset 0 1px 4px #2a120840;font:italic 400 clamp(10px,calc(var(--tile) * .11),16px)/1.1 var(--display);color:#6a5644}
+
+/* Panels are cream wall labels with a thin gilt fillet. */
+[data-theme=gallery] :is(#wall-switch,#finder,#theme-panel,#make-own,#toast){border:0;border-radius:2px;background:var(--panel);backdrop-filter:none;
+  box-shadow:inset 0 0 0 1px #c9a557,inset 0 0 0 3px var(--panel),inset 0 0 0 4px #c9a55766,0 14px 34px #0c0203a6,0 2px 4px #12040580}
+[data-theme=gallery] :is(#album-dialog,#make-dialog,#finder,#theme-panel,#wall-switch,#make-own,#toast,#theme-dots,#hero-actions){--focus:var(--red)}
+[data-theme=gallery] #wall-switch{padding:6px}
+[data-theme=gallery] #wall-switch button{font:500 16px/1 var(--label);font-variant-caps:all-small-caps;letter-spacing:.12em;color:var(--soft);border-radius:1px}
+[data-theme=gallery] #wall-switch button:hover{color:var(--red)}
+[data-theme=gallery] #wall-switch button[aria-pressed=true]{color:var(--panel)}
+[data-theme=gallery] #wall-switch:before{background:var(--red);border-color:#5a1418;border-radius:1px;box-shadow:inset 0 1px #ffffff1f}
+[data-theme=gallery]{--pop-scale:1;--pop-y:0 -8px;--pop-ease:cubic-bezier(.25,.6,.3,1);--pop-time:.35s;--ind-ease:cubic-bezier(.4,0,.2,1)}
+[data-theme=gallery] #wall-switch.sliding:before{transition-duration:.45s}
+
+/* Windows hang like large framed works: a gilt moulding around a cream mat. */
+[data-theme=gallery] :is(#album-dialog,#make-dialog){border:12px solid;border-color:var(--gilt-sides);border-radius:0;background:linear-gradient(#f7f0df,#efe5cf);
+  box-shadow:inset 0 0 0 1px #f6e3a6,inset 0 5px 12px #2a120859,0 0 0 1px #2a1a0a,var(--panel-shadow)}
+[data-theme=gallery] :is(#close-album,#close-make){border:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:400 28px/1 var(--display)}
+[data-theme=gallery] :is(#close-album,#close-make):hover{border-color:var(--red);color:var(--red)}
+[data-theme=gallery] :is(#album-title,#make-title){font-family:var(--caps);font-weight:600;letter-spacing:.02em;line-height:1;color:var(--red)}
+[data-theme=gallery] #album-title{--fit:.78;--title-size:clamp(36px,5vw,64px)}
+[data-theme=gallery] :is(#album-year,.track-heading h2,#track-count,.track-number,.make-steps li:before,#drop-zone span,#matches small,#make-own,#hero-own){font:500 17px/1.2 var(--label);font-variant-caps:all-small-caps;font-variant-numeric:oldstyle-nums;letter-spacing:.12em;text-transform:none;color:var(--muted)}
+[data-theme=gallery] :is(#album-artist,.make-lede){color:var(--soft)}
+[data-theme=gallery] :is(#liked-tracks a,.make-steps li,#matches button){font-size:20px;font-variant-numeric:oldstyle-nums}
+[data-theme=gallery] #liked-tracks a:hover{color:var(--red)}
+[data-theme=gallery] .track-heading{border-bottom-color:#b8954a}
+/* The cover in the window is a print in a narrow ebony frame. */
+[data-theme=gallery] #album-cover{border:7px solid;border-color:#4a3e37 #2a221e #0d0a09 #3a302b;border-radius:0;box-shadow:inset 0 0 0 1px #c9a24e,0 16px 30px #2a120866}
+/* Steps are numbered in Roman numerals, like rooms in a museum. */
+[data-theme=gallery] .make-steps li:before{content:counter(step,upper-roman) ".";flex:none;min-width:2.4em;font:600 14px/1.3 var(--caps);letter-spacing:.06em;color:var(--red)}
+[data-theme=gallery] :is(#make-status,#show-sample){font:400 16px/1.5 var(--body);letter-spacing:0}
+[data-theme=gallery] #show-sample{font-style:italic}
+/* The drop zone is an empty mat waiting for a work: a bevelled opening, marked out in red when a file comes near. */
+[data-theme=gallery] #drop-zone{border:0;border-radius:0;background:var(--empty);box-shadow:inset 0 0 0 1.5px #fffaf0,inset 0 0 0 2.5px #c8b791,inset 0 3px 8px #2a120833;transition:background .3s,outline-color .3s;outline:1px dashed transparent;outline-offset:-10px}
+[data-theme=gallery] #drop-zone:is(:hover,.over,:focus-within){background:#efe6d0;outline-color:var(--red)}
+[data-theme=gallery] #drop-zone strong{font-style:italic;color:var(--ink)}
+
+/* Brass plaques: the call to action, the Exportify and Spotify links, and the home link.
+   Engraved letters, a screw at each end, and the light moves across when hovered. */
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#home){border:0;border-radius:1px;color:#3a2410;font:600 14px/1 var(--caps);letter-spacing:.14em;text-transform:none;text-shadow:0 1px 0 #fbeec266;
+  --screw:#fbeec2 0 .8px,#b08a44 1.4px 2.2px,#5a3d12 2.8px,#0000 3.4px;
+  background:radial-gradient(circle at 11px 50%,var(--screw)),radial-gradient(circle at calc(100% - 11px) 50%,var(--screw)),var(--brass) 0 0/100% 220%;
+  box-shadow:inset 0 0 0 1px #fff3c480,inset 0 -2px 0 #7d5a2266,0 0 0 1px #5a3d12,0 10px 24px #0c020399;transition:background-position .5s,translate .06s,box-shadow .06s}
+[data-theme=gallery] :is(#get-csv,#album-link){padding:12px 28px}
+[data-theme=gallery] #hero-cta{padding:20px 34px;font-size:15px}
+[data-theme=gallery] #home{padding:12px 24px;font-size:16px}
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#home):hover{filter:none;background-position:0 0,0 0,0 100%}
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#home):active{scale:1;translate:0 1px;box-shadow:inset 0 0 0 1px #fff3c466,inset 0 2px 3px #5a3d1266,0 0 0 1px #5a3d12,0 4px 10px #0c020380}
+[data-theme=gallery] :is(#make-own,#close-album,#close-make,#wall-switch button):active{scale:1;translate:0 1px}
+[data-theme=gallery] #make-own{padding:10px 18px;color:var(--ink)}
+
+/* Search: a visitors' book line, results with tiny framed thumbnails, the match picked out in gold leaf. */
+[data-theme=gallery] #query{font:italic 400 24px/1.1 var(--display);border-bottom-color:#b8954a}
+[data-theme=gallery] #query:focus{border-bottom-color:var(--red)}
+[data-theme=gallery] #matches button:is(:hover,:focus-visible){outline:0;background:var(--raised)}
+[data-theme=gallery] #matches button:focus-visible{outline:2px solid var(--red)}
+[data-theme=gallery] #matches img{border-radius:0;box-shadow:0 0 0 2px #fffaf0,0 0 0 3.5px #b48a3e}
+[data-theme=gallery] #matches small{font-size:14px;margin-top:2px}
+[data-theme=gallery] #matches mark{text-decoration:none;color:var(--red);background:linear-gradient(#0000 60%,#e6c97a99 60% 92%,#0000 92%)}
+[data-theme=gallery] .no-match{font-style:italic}
+
+/* The theme picker: rows on the label card, the current one marked with a red dot. */
+[data-theme=gallery] #theme-panel button:hover,[data-theme=gallery] #theme-panel button[aria-pressed=true]{background:var(--raised)}
+[data-theme=gallery] #theme-panel button[aria-pressed=true]:before{background:var(--red)}
+[data-theme-pick=gallery]{--face:600 18px/1.1 Cinzel,Georgia,serif}
+[data-theme-pick=gallery] span{letter-spacing:.06em}
+#theme-panel [data-theme-pick=gallery] i{box-shadow:0 0 0 2px #d9b45f}
+
+/* The toast is a wall label too; it lowers into place. */
+[data-theme=gallery] #toast{padding:12px 20px;font:400 17px/1.35 var(--body);letter-spacing:0;color:var(--ink)}
+/* The hovered cover's caption is a museum label under the frame: artist in small capitals, then the title in italics. */
+[data-theme=gallery] #cover-caption{left:clamp(16px,calc(var(--left) - 8px),calc(100vw - 236px));translate:0 0;margin-top:12px;max-width:220px;display:flex;flex-direction:column-reverse;text-align:left;border-radius:1px;background:#f7f1e3;padding:9px 13px 10px;
+  box-shadow:0 8px 18px #0c020380,0 1px 2px #12040599}
+[data-theme=gallery] #cover-caption.above{translate:0 -100%;margin-top:-12px}
+[data-theme=gallery] #cover-caption b{font:italic 400 17px/1.2 var(--display);color:var(--ink)}
+[data-theme=gallery] #cover-caption span{margin:0 0 2px;font:600 15px/1.2 var(--label);font-variant-caps:all-small-caps;letter-spacing:.1em;text-transform:none;color:var(--red)}
+
+/* Landing: the title wall is lit from above, and the headline is gilt letters
+   mounted off the wall. The letters come up one after another as the lights
+   do, and their shadows swing slowly as the light moves. */
+[data-theme=gallery] #hero:before{background:radial-gradient(closest-side,#7a2a2c 0,#641f22f5 55%,#561a1c00)}
+[data-theme=gallery] #hero-title{font-family:var(--caps);font-weight:600;text-transform:uppercase;letter-spacing:.03em;line-height:1.04;color:#e3c77e;
+  filter:drop-shadow(.02em .05em .02em #12040599);animation:gallery-light 14s ease-in-out infinite alternate}
+body[data-theme=gallery] #hero-title{font-size-adjust:cap-height .52}
+[data-theme=gallery] #hero-title .ch{background:linear-gradient(172deg,#fbecb8,#dcb763 38%,#a97e2f 60%,#e8cb82 78%,#8d6626);-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:gallery-on 1.4s calc(var(--i) * 45ms) ease-out both}
+@keyframes gallery-light{from{filter:drop-shadow(-.035em .05em .02em #12040599)}to{filter:drop-shadow(.035em .05em .02em #12040599)}}
+@keyframes gallery-on{from{opacity:.15}}
+[data-theme=gallery] #hero-own{background:var(--panel);color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px #c9a557,0 8px 20px #0c020380}
+[data-theme=gallery] #hero-own:hover{color:var(--red)}
+/* The theme names are small labels; the current one is a brass plaque. */
+[data-theme=gallery] #theme-dots button{border-radius:1px;background:var(--panel);color:var(--soft);backdrop-filter:none;box-shadow:inset 0 0 0 1px #c9a557,0 4px 10px #0c020366}
+[data-theme=gallery] #theme-dots button:hover{color:var(--red);border-color:transparent}
+[data-theme=gallery] #theme-dots button[aria-pressed=true]{background:var(--brass);color:#3a2410;border-color:transparent;box-shadow:inset 0 0 0 1px #fff3c480,0 0 0 1px #5a3d12,0 4px 10px #0c020380}
+[data-theme=gallery] #theme-dots [data-theme-pick] i{border-radius:1px;box-shadow:0 0 0 1px #5a3d12}
+@media(prefers-reduced-motion:reduce){
+  [data-theme=gallery] :is(.cover>img,.artist-collage,#hero-cta,#get-csv,#album-link,#home,#drop-zone){transition:none!important}
+}
+
 /* ---------- The landing headline, letter by letter (lettering.js makes the spans). ---------- */
 #hero-title .ch{--i:0;--r:.5}
 /* Neon: the sign powers on tube by tube, then a few tubes buzz now and then. */

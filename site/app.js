@@ -999,6 +999,9 @@ function windowMotion(dialog, from) {
       // Drawn top to bottom, the rows printed one by one; it closes like a CRT switching off.
       return {keyframes:[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],duration:220,easing:'steps(10)',rows:dialog.querySelectorAll('#liked-tracks li,.make-steps li'),
         close:{keyframes:[{transform:'none',filter:'none'},{transform:'scale(1,.01)',filter:'brightness(3)',offset:.6},{transform:'scale(0,.01)',filter:'brightness(3)'}],duration:200}};
+    case 'gallery':
+      // Hung on the wall: it lowers into place from just above and settles on its wire.
+      return {keyframes:[{transform:'translateY(-28px) rotate(-1.2deg)',opacity:0},{transform:'translateY(3px) rotate(.35deg)',opacity:1,offset:.62},{transform:'none',opacity:1}],duration:640,easing:'cubic-bezier(.3,.6,.35,1)'};
     default:
       return {keyframes:[zoom,{transform:'none',opacity:1}],duration:320,easing:'cubic-bezier(.18,.78,.18,1)'};
   }
