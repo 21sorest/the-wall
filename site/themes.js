@@ -26,8 +26,10 @@ window.THEMES = {
     hover: {radius: 0, scale: 1.04}, swatch: ['#f8fafd', '#0b57d0']},
   terminal: {label: 'Terminal', renderer: 'sheet', sheet: 'terminal', gap: 14, stagger: 0, density: 150,
     hover: {radius: 0, scale: 1}, swatch: ['#020a04', '#3dff6e']},
+  vinyl: {label: 'Vinyl', renderer: 'dom', gap: 22, stagger: 0, density: 160,
+    hover: {radius: 0, scale: 1.12}, swatch: ['#1d1814', '#dca12f']},
 };
-window.THEME_ORDER = ['chrome', 'comic', 'neon', 'riso', 'glass', 'material', 'terminal'];
+window.THEME_ORDER = ['chrome', 'comic', 'neon', 'riso', 'glass', 'material', 'terminal', 'vinyl'];
 window.wallTheme = window.THEMES.chrome;
 window.wallThemeName = 'chrome';
 

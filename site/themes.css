@@ -522,6 +522,150 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #cover-caption:after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:.3em;vertical-align:-.2em;background:var(--ink);box-shadow:var(--glow);animation:blink 1.06s steps(1) infinite}
 [data-theme=terminal] #cover-caption:before{content:"\25B6  PLAY" / "";position:fixed;left:calc(var(--left) + 8px);top:calc(var(--top) + 6px);font:400 16px/1 var(--display);color:#e9ffe9;text-shadow:var(--glow)}
 
+/* ---------- Vinyl: LPs hung on a record shop's pegboard, panels printed like the back of a sleeve. ---------- */
+[data-theme=vinyl]{
+  color-scheme:light;
+  --ground:#84603f;--ink:#1d1814;--soft:#4b4036;--muted:#7f705f;
+  --line:#1d181455;--line-faint:#1d181424;--panel:#f2e9d6;--raised:#e5d8bd;--raised-line:#1d1814;--hover-line:#1d1814;
+  --button:#1d1814;--button-ink:#f2e9d6;--backdrop:#2b1d12b8;
+  --focus:#1d1814;--focus-width:3px;--focus-offset:3px;--error:#a3321f;--empty:#e5d8bd;
+  --panel-radius:4px;--pill:999px;
+  --panel-shadow:0 2px 3px #2b1d1259,0 18px 44px #2b1d1280;
+  --display:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--label:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;--body:'Libre Caslon Text',Georgia,serif;
+  --mustard:#dca12f;--vinyl:#161311;
+  /* Record grooves and the light they catch; the label is drawn where a disc is used. */
+  --grooves:repeating-radial-gradient(circle closest-side,#161311 0 1px,#26211e 1.6px 2.4px);
+  --sheen:conic-gradient(from 25deg,#fff0 0 5%,#ffffff2e 10%,#fff0 15% 50%,#ffffff24 58%,#fff0 63%);
+  /* Grooves seen far from the middle of the record, almost straight, for pill shapes. */
+  --groove-strip:repeating-radial-gradient(circle at 50% -600%,#161311 0 1px,#2a2420 1.5px 2.5px);
+  --pop-y:0 12px;--pop-scale:1;--pop-ease:cubic-bezier(.2,.7,.2,1);--pop-time:.28s;--ind-ease:cubic-bezier(.3,.9,.3,1);
+}
+body[data-theme=vinyl]{background:var(--ground)}
+/* Tempered hardboard pegboard. Its holes repeat four times per pitch, so a column
+   and a row of them run down the middle of every gap, and they move with the covers. */
+[data-theme=vinyl] #wall:before{--hole:calc(var(--pitch) / 4);--at:calc(var(--tile) + var(--gap) / 2 - var(--hole) / 2);
+  content:"";position:absolute;inset:calc(var(--pitch) * -3);z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(circle,#26180e 0 2.6px,#0000 3.2px) var(--at) var(--at)/var(--hole) var(--hole),
+    radial-gradient(circle at 50% 62%,#b58f69 0 3px,#0000 3.6px) var(--at) var(--at)/var(--hole) var(--hole),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .06' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .12 0 0 0 0 .06 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 50% 30%,#86644580,#0000),var(--ground)}
+/* Each LP hangs in a clear poly bag a little bigger than the sleeve: a gloss runs
+   across it and a faint worn ring shows where the record inside has rubbed. */
+[data-theme=vinyl] .cover{background:var(--empty);--lbl:hsl(calc(var(--lean,0deg) * 45 + 100deg) 52% 50%);transition:transform 260ms cubic-bezier(.2,.7,.2,1)}
+[data-theme=vinyl] .cover>:is(img,.artist-collage){border-radius:1px;box-shadow:0 2px 3px #24160c80,0 9px 16px #24160c4d}
+[data-theme=vinyl] .cover:before{content:"";position:absolute;inset:-3px;z-index:1;border-radius:3px;pointer-events:none;
+  background:radial-gradient(circle closest-side at 50% 50%,#fff0 86%,#ffffff1a 91%,#fff0 95%),linear-gradient(118deg,#fff0 28%,#ffffff24 40%,#ffffff0a 47%,#fff0 54%);
+  box-shadow:inset 0 0 0 1px #ffffff33,inset 0 1px 0 #ffffff4d}
+/* The record rests hidden in the sleeve, so a sleeve still loading its picture, or with none,
+   shows no record through it. On hover it slides out to the right, turning as it comes. */
+[data-theme=vinyl] .cover:after{inset:3%;z-index:-1;border-radius:50%;transform:none;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity 0s .5s;
+  background:radial-gradient(circle at 50% 42%,#f6efe0cc 0 1.2%,#0000 1.6%),radial-gradient(circle closest-side,#0b0908 0 3%,var(--lbl) 3.6% 33%,#0000 33.6%),var(--sheen),var(--grooves),var(--vinyl);
+  box-shadow:0 4px 10px #24160c66}
+[data-theme=vinyl] .cover:is(.active,.lit,:focus-visible):after{opacity:1;transform:translateX(54%) rotate(100deg);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+[data-theme=vinyl] .cover:focus-visible{outline-color:var(--panel)}
+[data-theme=vinyl] .cover:active{scale:.98}
+/* A cover with no picture is a plain paper company sleeve; its die-cut hole shows the label with the name on it. */
+[data-theme=vinyl] .cover.missing{background:none;box-shadow:none}
+[data-theme=vinyl] .sleeve{inset:0;padding:29%;border-radius:1px;color:var(--ink);font:800 clamp(8px,calc(var(--tile) * .085),12px)/1 var(--display);text-transform:uppercase;letter-spacing:.02em;
+  background:radial-gradient(circle closest-side,#0b0908 0 2.5%,var(--lbl) 3% 58%,#1d181440 58.5% 60%,#f2e9d6 61%);box-shadow:0 2px 3px #24160c80,0 9px 16px #24160c4d}
+
+/* Panels are printed card stock. */
+[data-theme=vinyl] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
+/* The big windows are the back of a sleeve, with the ring a record wears into it. */
+[data-theme=vinyl] :is(#album-dialog,#make-dialog){background:radial-gradient(circle closest-side at 74% 46%,#0000 88%,#5a3d200b 92%,#5a3d2012 95%,#0000 98%) 0 0/100% 100% no-repeat,var(--panel);box-shadow:inset 0 0 0 10px var(--panel),inset 0 0 0 11px #1d181433,var(--panel-shadow)}
+[data-theme=vinyl] #wall-switch{padding:6px}
+[data-theme=vinyl] #wall-switch button{font:700 15px/1 var(--label);letter-spacing:.14em;color:var(--soft)}
+[data-theme=vinyl] #wall-switch button:hover{color:var(--ink)}
+[data-theme=vinyl] #wall-switch button[aria-pressed=true]{color:var(--panel)}
+/* The dock's highlight is a strip of record that slides under the picked tab. */
+[data-theme=vinyl] #wall-switch:before{background:radial-gradient(60% 140% at 30% 0,#ffffff1f,#fff0 70%),var(--groove-strip),var(--vinyl);border-color:#000;box-shadow:0 1px 2px #0006}
+[data-theme=vinyl] #make-title{padding-right:34px}
+[data-theme=vinyl] :is(#album-title,#make-title){--fit:.38;font-weight:800;text-transform:uppercase;letter-spacing:0;line-height:.88}
+[data-theme=vinyl] :is(#album-artist,.make-lede){font-family:var(--body);font-size:clamp(18px,2vw,23px);color:var(--soft)}
+/* Small labels are catalogue print: condensed capitals; the year sits in a stamped box. */
+[data-theme=vinyl] :is(#album-year,.track-heading h2,#track-count,#matches small,#drop-zone span,#hero-own,#make-own,#album-link){font:700 15px/1.1 var(--label);letter-spacing:.14em;text-transform:uppercase}
+[data-theme=vinyl] #album-year{display:inline-block;padding:4px 8px 3px;border:1.5px solid var(--ink);color:var(--ink)}
+[data-theme=vinyl] #album-year:empty{display:none}
+[data-theme=vinyl] .track-heading{border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);padding:9px 0 8px}
+[data-theme=vinyl] .track-heading h2{color:var(--ink)}
+[data-theme=vinyl] :is(#liked-tracks a,.make-steps li,#matches button){font-family:var(--body);font-size:17px}
+[data-theme=vinyl] #liked-tracks a:hover{background:var(--raised)}
+/* Track and step numbers read like a sleeve's running order: A1, A2... */
+[data-theme=vinyl] .make-steps li:before{content:"A" counter(step)}
+[data-theme=vinyl] :is(#liked-tracks .track-number,.make-steps li:before){min-width:2.2em;font:800 16px/1 var(--label);letter-spacing:.04em;color:var(--ink)}
+/* In the album window the record peeks out of its sleeve. */
+[data-theme=vinyl] #album-cover{border-radius:1px;box-shadow:0 3px 6px #24160c66,0 16px 34px #24160c4d}
+[data-theme=vinyl] .album-art:before{content:"";position:absolute;left:3%;top:0;width:94%;aspect-ratio:1;border-radius:50%;z-index:0;translate:13% 0;animation:vinyl-peek .9s .25s cubic-bezier(.2,.7,.2,1) backwards;
+  background:radial-gradient(circle closest-side,var(--panel) 0 3%,var(--mustard) 3.6% 33%,#0000 33.6%),var(--sheen),var(--grooves),var(--vinyl);box-shadow:0 6px 16px #24160c59}
+@keyframes vinyl-peek{from{translate:0 0;rotate:-60deg}}
+[data-theme=vinyl] #album-link{margin-top:24px;padding:10px 18px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink)}
+[data-theme=vinyl] :is(#album-link,#make-own):hover{background:var(--raised)}
+/* Close buttons are small black records; the cross turns with them. */
+[data-theme=vinyl] :is(#close-album,#close-make){border:0;background:radial-gradient(circle closest-side,#0000 0 30%,#ffffff14 31% 33%,#0000 34%),var(--grooves),var(--vinyl);color:var(--panel);transition:rotate .45s cubic-bezier(.2,.7,.2,1),scale .1s}
+[data-theme=vinyl] :is(#close-album,#close-make):hover{rotate:90deg}
+/* The call to action is a strip of black vinyl with a turning label at its end. */
+[data-theme=vinyl] :is(#hero-cta,#get-csv){display:flex;align-items:center;gap:12px;padding:12px 24px 12px 12px;border:0;background:radial-gradient(60% 140% at 25% 0,#ffffff24,#fff0 70%),var(--groove-strip),var(--vinyl);color:var(--panel);font:800 18px/1 var(--display);letter-spacing:.12em;box-shadow:0 2px 3px #0006,0 12px 30px #24160c80}
+[data-theme=vinyl] #hero-cta{padding:14px 30px 14px 14px;font-size:21px}
+[data-theme=vinyl] :is(#hero-cta,#get-csv):before{content:"";flex:none;width:1.5em;height:1.5em;border-radius:50%;background:radial-gradient(circle at 50% 24%,var(--panel) 0 7%,#0000 9%),radial-gradient(circle,var(--vinyl) 0 11%,var(--mustard) 13%)}
+[data-theme=vinyl] :is(#hero-cta,#get-csv):hover{filter:none}
+[data-theme=vinyl] :is(#hero-cta,#get-csv):hover:before{animation:vinyl-spin 1.8s linear infinite}
+@keyframes vinyl-spin{to{rotate:1turn}}
+[data-theme=vinyl] :is(#hero-cta,#get-csv,#album-link,#make-own,#close-album,#close-make,#theme-dots button):active{scale:.97;translate:0 1px}
+[data-theme=vinyl] #make-own{color:var(--ink);padding:11px 18px}
+[data-theme=vinyl] #home{font:italic 400 18px/1 var(--body);padding:10px 16px}
+/* Search: an italic serif on a printed double rule. */
+[data-theme=vinyl] #query{font:italic 400 22px/1.2 var(--body);border-bottom:3px double var(--ink);padding:4px 4px 9px}
+[data-theme=vinyl] #query:focus{border-bottom-color:var(--ink)}
+[data-theme=vinyl] #matches button:is(:hover,:focus-visible){outline:0;background:var(--raised)}
+[data-theme=vinyl] #matches img{border-radius:1px;box-shadow:0 1px 3px #24160c66}
+[data-theme=vinyl] #matches mark{background:var(--mustard);color:var(--ink);border-radius:2px;text-decoration:none;box-shadow:0 0 0 1px var(--mustard)}
+[data-theme=vinyl] .no-match{font:italic 400 19px/1.3 var(--body)}
+/* The picker: rows set in each theme's face, the current one marked with a small record. */
+[data-theme-pick=vinyl]{--face:800 23px/1.1 'Sofia Sans Extra Condensed','Arial Narrow',sans-serif}
+[data-theme-pick=vinyl] span{text-transform:uppercase;letter-spacing:.06em}
+[data-theme=vinyl] #theme-panel button:hover,[data-theme=vinyl] #theme-panel button[aria-pressed=true]{background:var(--raised)}
+[data-theme=vinyl] #theme-panel button:before{width:10px;height:10px}
+[data-theme=vinyl] #theme-panel button[aria-pressed=true]:before{background:radial-gradient(circle,var(--vinyl) 0 12%,var(--mustard) 16% 38%,var(--vinyl) 42%)}
+/* Vinyl's own swatch is a tiny record wherever it appears. */
+#theme-dots [data-theme-pick=vinyl] i{background:radial-gradient(circle,#f2e9d6 0 9%,#dca12f 11% 36%,#1d1814 39%)}
+/* On the landing page the theme names are the tabs of record shop dividers. */
+[data-theme=vinyl] #theme-dots button{border-radius:8px 8px 2px 2px;background:var(--panel);color:var(--soft);box-shadow:0 2px 6px #24160c4d;backdrop-filter:none}
+[data-theme=vinyl] #theme-dots button:hover{color:var(--ink);border-color:transparent}
+[data-theme=vinyl] #theme-dots button[aria-pressed=true]{background:var(--mustard);color:var(--ink);border-color:transparent}
+/* The drop zone is an empty sleeve; a record waits at its mouth and slides in when a file comes near. */
+[data-theme=vinyl] #drop-zone{position:relative;overflow:hidden;border:1.5px solid var(--ink);border-radius:3px;background:var(--raised)}
+[data-theme=vinyl] #drop-zone:before{content:"";position:absolute;top:50%;right:0;width:200px;height:200px;margin-top:-100px;border-radius:50%;translate:150px 0;transition:translate .5s cubic-bezier(.2,.7,.2,1),rotate .5s cubic-bezier(.2,.7,.2,1);
+  background:radial-gradient(circle closest-side,var(--raised) 0 3%,var(--mustard) 3.6% 33%,#0000 33.6%),var(--sheen),var(--grooves),var(--vinyl)}
+[data-theme=vinyl] #drop-zone:is(:hover,.over,:focus-within){background:#eadfc6}
+[data-theme=vinyl] #drop-zone:is(:hover,.over,:focus-within):before{translate:110px 0;rotate:-50deg}
+[data-theme=vinyl] #drop-zone>*{position:relative}
+[data-theme=vinyl] #drop-zone strong{font:800 27px/1 var(--display);text-transform:uppercase;letter-spacing:.04em}
+/* The toast is a hype sticker on the shrink-wrap. */
+[data-theme=vinyl] #toast{--pop-y:0 0;--pop-scale:1.08;border:0;border-radius:6px;rotate:-1.5deg;padding:11px 18px;background:linear-gradient(115deg,#fff0 30%,#ffffff59 44%,#fff0 56%),var(--mustard);color:var(--ink);font:800 17px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;box-shadow:0 2px 3px #0005,0 10px 24px #24160c66}
+/* The caption is a price-tag label stuck on the bag. */
+[data-theme=vinyl] #cover-caption{border-radius:2px;background:var(--panel);box-shadow:inset 0 0 0 4px var(--panel),inset 0 0 0 5px #1d181440,0 6px 16px #24160c80;padding:9px 14px 10px}
+[data-theme=vinyl] #cover-caption b{font:italic 400 16px/1.2 var(--body)}
+[data-theme=vinyl] #cover-caption span{font:700 13px/1.2 var(--label);letter-spacing:.14em;color:var(--muted)}
+/* The landing headline is a sleeve's title: condensed capitals over an italic serif.
+   It rides up and down a hair, like a slightly warped record turning at 33 1/3 (1.8 s a turn). */
+[data-theme=vinyl] #hero:before{background:radial-gradient(closest-side,#3f2a19f0 40%,#3f2a1900)}
+[data-theme=vinyl] #hero-title{color:var(--panel);letter-spacing:0;line-height:.92}
+[data-theme=vinyl] #hero-title .w:nth-of-type(-n+2){font-weight:850;text-transform:uppercase;letter-spacing:.01em;font-size-adjust:cap-height .52}
+[data-theme=vinyl] #hero-title .w:nth-of-type(n+3){font-family:var(--body);font-style:italic;font-weight:400;color:var(--mustard);letter-spacing:-.02em}
+[data-theme=vinyl] #hero-title .w:last-of-type{margin-left:.12em}
+[data-theme=vinyl] #hero-title .ch{display:inline-block;animation:vinyl-warp 1.8s ease-in-out calc(var(--i) * -.1s) infinite}
+@keyframes vinyl-warp{0%,100%{translate:0 -.022em}50%{translate:0 .022em}}
+[data-theme=vinyl] #hero-own{background:var(--panel);color:var(--soft);backdrop-filter:none}
+@media(max-width:600px){
+  [data-theme=vinyl] .album-art:before{display:none}
+  [data-theme=vinyl] #hero-cta{padding:11px 22px 11px 11px;font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  [data-theme=vinyl] :is(.album-art:before,#hero-cta:before,#get-csv:before){animation:none!important}
+  [data-theme=vinyl] :is(#drop-zone:before,#close-album,#close-make){transition:none!important}
+}
+
 /* ---------- The landing headline, letter by letter (lettering.js makes the spans). ---------- */
 #hero-title .ch{--i:0;--r:.5}
 /* Neon: the sign powers on tube by tube, then a few tubes buzz now and then. */

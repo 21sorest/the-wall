@@ -999,6 +999,11 @@ function windowMotion(dialog, from) {
       // Drawn top to bottom, the rows printed one by one; it closes like a CRT switching off.
       return {keyframes:[{clipPath:'inset(0 0 100% 0)'},{clipPath:'inset(0)'}],duration:220,easing:'steps(10)',rows:dialog.querySelectorAll('#liked-tracks li,.make-steps li'),
         close:{keyframes:[{transform:'none',filter:'none'},{transform:'scale(1,.01)',filter:'brightness(3)',offset:.6},{transform:'scale(0,.01)',filter:'brightness(3)'}],duration:200}};
+    case 'vinyl': {
+      // A gatefold sleeve: the window swings open on its left spine, then lies flat.
+      const fold = (turn, opacity, offset) => ({transformOrigin:'0 50%',transform:'perspective(1600px) rotateY(' + turn + 'deg)',opacity,offset});
+      return {keyframes:[fold(70,0,0),fold(18,1,.45),fold(0,1,1)],duration:560,easing:'cubic-bezier(.25,.7,.3,1)'};
+    }
     default:
       return {keyframes:[zoom,{transform:'none',opacity:1}],duration:320,easing:'cubic-bezier(.18,.78,.18,1)'};
   }
