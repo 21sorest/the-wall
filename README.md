@@ -9,7 +9,7 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
   - `app.js` handles the grid, camera, panning, search, the album dialog, and the "Make your own" import screen. An imported wall is saved in the browser's localStorage and replaces the sample wall until the visitor goes back to it. After an import it looks up artist photos through Spotify's oEmbed endpoint and saves them with the wall.
   - `import.js` turns an Exportify CSV into the collection shape `app.js` draws. It groups tracks the same way `scripts/extract_albums.py` does.
   - `sheet.js` draws the wall as one WebGL2 mesh so all covers bend together.
-  - `sheet.js` also draws the Terminal theme, where every cover looks like a worn green VHS tape and the hovered one brightens.
+  - `sheet.js` also draws the Terminal theme, where every cover looks like worn VHS tape with a light green tint and the hovered one plays clean.
   - `rings.js` draws the liquid-metal borders on the dock, search panel, and album window in the Chrome theme.
   - `lettering.js` splits the landing headline into letters for each theme's animation, draws it as liquid metal in Chrome and as glass in Liquid glass, and makes Comic's line filter and doodles.
   - `themes.js` lists the themes: renderer, gaps, stagger, density and hover. `setWallTheme(name)` switches.

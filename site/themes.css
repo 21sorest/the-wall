@@ -97,8 +97,16 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 @keyframes neon-hum{from{opacity:.72}to{opacity:1}}
 [data-theme=neon] .cover{background:#000;border-radius:3px;transition:transform 120ms cubic-bezier(.3,1.6,.5,1),box-shadow .15s}
 [data-theme=neon] .cover>img{border-radius:3px;opacity:.68;filter:saturate(1.15);transition:opacity .15s}
-/* One cover pops forward; nothing around it moves. */
-[data-theme=neon] .cover.active{box-shadow:0 0 0 2px var(--pink),0 0 22px var(--pink),0 0 60px #29e7ff99}
+/* Every cover hangs in its own tube frame out in the gutter. The colour comes
+   from app.js's per-cover --lean (nine steps), so neighbours rarely match:
+   blue, violet, pink, red, orange and yellow. The tubes glow softly and the
+   hovered cover's tube burns at full strength. */
+[data-theme=neon] .cover{--tube:hsl(calc(var(--lean,0deg) * 45 + 300deg) 100% 62%)}
+[data-theme=neon] .cover:before{content:"";position:absolute;inset:-7px;border-radius:8px;pointer-events:none;
+  border:2px solid color-mix(in srgb,var(--tube) 45%,#fff);box-shadow:0 0 4px var(--tube),0 0 14px var(--tube),inset 0 0 5px var(--tube);
+  opacity:.5;transition:opacity .15s}
+[data-theme=neon] .cover.active:before,[data-theme=neon] .cover:focus-visible:before{opacity:1}
+[data-theme=neon] .cover.active{box-shadow:0 0 40px color-mix(in srgb,var(--tube) 60%,transparent)}
 [data-theme=neon] .cover.active>img,[data-theme=neon] .cover:focus-visible>img{opacity:1}
 [data-theme=neon] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel){border:1px solid var(--pink);box-shadow:var(--panel-shadow)}
 [data-theme=neon] #wall-switch button[aria-pressed=true]{color:var(--cyan);background:none;border-color:var(--cyan);box-shadow:0 0 10px #29e7ff88,inset 0 0 8px #29e7ff44;text-shadow:0 0 8px var(--cyan)}
@@ -108,11 +116,11 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 /* The landing sign, after the bent-tube signs on Miami Beach: a thin pink
    script, an orange second phrase, and "wall." in cyan multi-line tubes. Each
    word sets its tube colour; the glow is a white core inside that colour. */
-[data-theme=neon] #hero-title{font-family:'Neonderthaw',cursive;font-size:clamp(64px,12vw,176px);line-height:1;letter-spacing:0;text-shadow:none}
+[data-theme=neon] #hero-title{font-family:'Neonderthaw',cursive;line-height:1;letter-spacing:0;text-shadow:none}
 [data-theme=neon] #hero-title .w{--tube:var(--pink);color:#fff2fc;
   text-shadow:0 0 1px #fff,0 0 4px var(--tube),0 0 10px var(--tube),0 0 22px var(--tube),0 0 48px var(--tube),0 0 90px color-mix(in srgb,var(--tube) 50%,transparent)}
 [data-theme=neon] #hero-title .w:nth-of-type(n+3){--tube:#ff7a2f;color:#fff3e8}
-[data-theme=neon] #hero-title .w:last-of-type{--tube:var(--cyan);color:#effdff;font:400 .5em/1 'Monoton',var(--display);letter-spacing:.04em;margin-left:.1em}
+[data-theme=neon] #hero-title .w:last-of-type{--tube:var(--cyan);color:#effdff;font-family:'Monoton',var(--display);letter-spacing:.04em;margin-left:.1em}
 [data-theme=neon] #album-title{--fit:.52}
 /* The scrolling layout clips at its edges; reach out to the window's edges so the title's glow has room. */
 [data-theme=neon] .album-layout{margin:0 -20px;padding:0 28px 0 20px}
@@ -155,7 +163,7 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 [data-theme=riso] #wall-switch button{color:var(--ink);font:700 12px/1 var(--label);letter-spacing:.06em}
 [data-theme=riso] #wall-switch button[aria-pressed=true]{background:var(--ink);color:var(--orange);border-color:var(--ink);box-shadow:none}
 [data-theme=riso] :is(#album-title,#make-title,#hero-title){text-transform:uppercase;letter-spacing:-.02em;color:var(--blue);text-shadow:4px 3px 0 #ff5e3acc;mix-blend-mode:multiply}
-[data-theme=riso] #hero-title{font-size:clamp(38px,6.4vw,96px);line-height:.92}
+[data-theme=riso] #hero-title{line-height:.92}
 [data-theme=riso] #album-title{--title-size:clamp(38px,5.6vw,76px);--fit:.82}
 [data-theme=riso] :is(#album-artist,.make-lede){font-style:normal;font-family:var(--label);font-weight:500;color:var(--ink)}
 [data-theme=riso] #liked-tracks a,[data-theme=riso] .make-steps li,[data-theme=riso] #matches button,[data-theme=riso] #theme-panel button,[data-theme=riso] #drop-zone strong{font-family:var(--label);font-weight:500;font-size:17px}
@@ -173,17 +181,19 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
   --focus:#ffffffe6;--empty:#ffffff14;
   --panel-radius:18px;--pill:14px;
   --panel-shadow:inset 1.5px 1.5px 0 #ffffffa6,inset -1px -1px 0 #ffffff3d,inset 0 0 22px #ffffff14,0 14px 40px #00000073;
-  --display:'Inter',system-ui,sans-serif;--label:'Inter',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;
+  --display:-apple-system,'SF Pro Display','Inter',system-ui,sans-serif;--label:-apple-system,'SF Pro Text','Inter',system-ui,sans-serif;--body:-apple-system,'SF Pro Text','Inter',system-ui,sans-serif;
   --glass:url(#glass-bend) blur(28px) saturate(1.7);
 }
 body[data-theme=glass]{background:#0b0d16}
-/* Coloured light drifts slowly behind the grid, like an iPhone wallpaper under glass.
-   It is blurred once and then only moved, so the browser never repaints it. */
-body[data-theme=glass]:before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;will-change:transform;
-  background:radial-gradient(32% 38% at 22% 26%,#3d5afe,#3d5afe00 70%),radial-gradient(30% 34% at 78% 22%,#b23cff,#b23cff00 70%),
-    radial-gradient(38% 40% at 70% 78%,#00b8d4,#00b8d400 70%),radial-gradient(32% 34% at 26% 80%,#ff4f9a,#ff4f9a00 70%);
-  opacity:.6;filter:blur(48px) saturate(1.3);animation:glass-flow 28s ease-in-out infinite alternate}
-@keyframes glass-flow{from{transform:translate(-5%,-3%) rotate(0deg) scale(1)}to{transform:translate(5%,4%) rotate(16deg) scale(1.12)}}
+/* An iPhone-style wallpaper: one soft, many-coloured shape in the middle that
+   slowly turns and folds over itself. Two blurred colour wheels turn in opposite
+   directions; only transform changes, so the browser never repaints them. */
+body[data-theme=glass]:before,body[data-theme=glass]:after{content:"";position:fixed;left:50%;top:50%;z-index:0;pointer-events:none;will-change:transform;border-radius:50%}
+body[data-theme=glass]:before{width:95vmin;height:95vmin;margin:-47.5vmin;opacity:.75;filter:blur(70px) saturate(1.2);
+  background:conic-gradient(from 0deg,#ff5f8f,#ffb347,#ffe26a,#4fe3c1,#3d8bff,#9b5cff,#ff5f8f);animation:glass-turn 40s linear infinite}
+body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;opacity:.55;filter:blur(60px);mix-blend-mode:screen;
+  background:conic-gradient(from 180deg,#3d8bff,#ff5f8f,#ffe26a,#3d8bff);animation:glass-turn 26s linear infinite reverse}
+@keyframes glass-turn{to{transform:rotate(1turn)}}
 [data-theme=glass] #viewport{z-index:1}
 /* Covers are rounded like app icons, each under a pane of glass: light catches
    the top rim and a sheen runs across the upper corner. They spring up when hovered. */
@@ -264,7 +274,7 @@ body[data-theme=glass]:before{content:"";position:fixed;inset:-20%;z-index:0;poi
 [data-theme=material] #theme-panel button[aria-pressed=true],[data-theme=material] #theme-panel button:hover{background:var(--raised)}
 [data-theme=material] #hero:before{background:radial-gradient(closest-side,#f8fafdf7 55%,#f8fafd00)}
 /* A wide, heavy Roboto Flex headline with its last word on a tonal shape. */
-[data-theme=material] #hero-title{font-size:clamp(40px,7.6vw,112px);font-weight:720;font-variation-settings:'wdth' 118;letter-spacing:-.03em;color:var(--ink)}
+[data-theme=material] #hero-title{font-weight:720;font-variation-settings:'wdth' 118;letter-spacing:-.03em;color:var(--ink)}
 /* "Make your own" and the Spotify link are tonal buttons. */
 [data-theme=material] :is(#make-own,#album-link){border:0;background:var(--raised);color:var(--on-secondary-container);padding:12px 20px}
 [data-theme=material] #toast{border:0;background:#303030;color:#f2f2f2;border-radius:8px;font:400 14px/1.4 var(--label);letter-spacing:0}
@@ -285,7 +295,7 @@ body[data-theme=glass]:before{content:"";position:fixed;inset:-20%;z-index:0;poi
 }
 /* Scan lines, a dark rim like curved glass, and a faint flicker. */
 [data-theme=terminal] #viewport:after{content:"";position:fixed;inset:0;z-index:150;pointer-events:none;
-  background:repeating-linear-gradient(180deg,#0000 0 2px,#00000059 2px 3px),radial-gradient(120% 100% at 50% 50%,#0000 60%,#000a 100%);
+  background:repeating-linear-gradient(180deg,#0000 0 4px,#00000038 4px 5px),radial-gradient(120% 100% at 50% 50%,#0000 60%,#000a 100%);
   animation:crt-flicker 4s steps(2) infinite}
 @keyframes crt-flicker{0%,100%{opacity:1}50%{opacity:.93}}
 body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#finder,#theme-panel,#wall-switch){text-shadow:var(--glow)}
@@ -334,6 +344,6 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 @keyframes blink{50%{opacity:0}}
 
 @media(prefers-reduced-motion:reduce){
-  body[data-theme=neon]:before,body[data-theme=glass]:before,[data-theme=comic] #wall:before,[data-theme=comic] #wall:after,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
+  body[data-theme=neon]:before,body[data-theme=glass]:before,body[data-theme=glass]:after,[data-theme=comic] #wall:before,[data-theme=comic] #wall:after,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
   [data-theme=material] :is(.cover>img,.artist-collage),[data-theme=riso] .cover>:is(img,.artist-collage){transition:none}
 }

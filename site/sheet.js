@@ -85,26 +85,28 @@
   vec3 placeholder(vec2 g){
     return vec3(.13, .14, .16) * (.7 + .6 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453));
   }
-  // Terminal: the cover as a worn VHS tape on a green CRT. The red channel
-  // bleeds a little to the right, rows are scan lines, and grain sits on top.
+  // Terminal: the cover as a worn VHS tape on a green CRT: a light green tint,
+  // the red channel bleeding a little to the right, faint scan lines every
+  // 4 px and grain. The hovered cover plays clean, in its own colours.
   const vec3 PHOSPHOR = vec3(.25, 1., .45);
   vec3 terminal(vec3 art, vec2 c, vec2 grad, float inside, float hov, vec2 f, float ready){
+    float worn = 1. - hov;
     vec2 f2, g2;
     float r2;
     float bleed = textureGrad(uAtlas, atlasUv(c - vec2(2.5, 0.), f2, g2, r2), grad.xy, grad.xy).r;
-    vec3 tape = vec3(mix(art.r, bleed, .7), art.g, art.b);
+    vec3 tape = vec3(mix(art.r, bleed, .6 * worn), art.g, art.b);
     float lum = dot(tape, vec3(.299, .587, .114));
-    vec3 green = mix(tape, PHOSPHOR * lum * 1.4, .55 - .4 * hov);
-    float scan = .78 + .22 * sin(gl_FragCoord.y * 3.14159);
+    vec3 green = mix(tape, PHOSPHOR * lum * 1.3, .28 * worn);
+    float scan = 1. - .12 * worn * step(3., mod(gl_FragCoord.y, 4.));
     float grain = fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.9898, 78.233))) * 43758.5453) - .5;
-    vec3 col = (green * (.72 + .33 * hov) + grain * .06) * scan;
+    vec3 col = (green * (.88 + .12 * hov) + grain * .04 * worn) * scan;
     vec3 empty = vec3(.02, .07, .03);
     col = mix(empty, col, ready);
     vec2 dots = fract(vRest / 12.) - .5;   // faint dots mark the gutters
     vec3 gutter = vec3(.004, .02, .008) + PHOSPHOR * .05 * step(length(dots), .12);
     col = mix(gutter, col, inside);
-    // The hovered cover gets one bright scan line sweeping down it.
-    col += PHOSPHOR * inside * hov * .8 * exp(-abs(f.y / uTile - uDecode) * uTile / 2.) * step(uDecode, .999);
+    // The hovered cover gets one soft white scan line sweeping down it.
+    col += vec3(.35) * inside * hov * exp(-abs(f.y / uTile - uDecode) * uTile / 2.) * step(uDecode, .999);
     return col;
   }
   void main(){

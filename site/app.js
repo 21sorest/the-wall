@@ -94,7 +94,7 @@ function createCell(index) {
   cell.tabIndex = index === rover ? 0 : -1;
   cell.setAttribute('aria-label', album.name + ' by ' + album.artist + ', view liked tracks');
   cell.setAttribute('aria-haspopup','dialog');
-  cell.style.setProperty('--lean', ((index * 37 % 9) - 4) * .6 + 'deg');   // used by Riso poster
+  cell.style.setProperty('--lean', ((index * 37 % 9) - 4) * .6 + 'deg');   // Riso poster's lean, Neon's tube colour
   cell.addEventListener('click', event => {
     if (!event.defaultPrevented) openAlbum(album,cell);
   });

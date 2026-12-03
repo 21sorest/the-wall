@@ -165,7 +165,11 @@ body.sheet-on #wall{opacity:0}
    when the theme (and its font) changes. */
 #hero{position:fixed;left:50%;bottom:calc(50% - 40px);z-index:250;width:min(1100px,92vw);transform:translateX(-50%);text-align:center;pointer-events:none}
 #hero:before{content:"";position:absolute;inset:calc(-18% - 40px) -12% calc(-40% - 40px);z-index:-1;background:radial-gradient(closest-side,#08090cf5 45%,#08090c00);pointer-events:none}
-#hero-title{position:relative;margin:0;font:400 clamp(48px,9vw,132px)/.9 var(--display);letter-spacing:-.03em;padding-bottom:.08em;text-wrap:balance}
+#hero-title{position:relative;margin:0;font:400 clamp(44px,8vw,116px)/.9 var(--display);letter-spacing:-.03em;padding-bottom:.08em;text-wrap:balance}
+/* Every theme's headline has the same cap height, whatever its font. Chrome and
+   Liquid glass are left out: lettering.js redraws their letters on a canvas or in
+   SVG from the plain font size, which would not follow this. */
+body:not([data-theme=chrome],[data-theme=glass]) #hero-title{font-size-adjust:cap-height .7}
 #hero-title .w{white-space:nowrap}
 #hero-actions{position:fixed;left:50%;top:calc(50% + 64px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
 #hero-cta{padding:16px 26px;font-size:12px;box-shadow:0 12px 40px #0008}
