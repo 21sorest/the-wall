@@ -7,6 +7,7 @@
   --ground:#efe6d0;--ink:#1c1a17;--soft:#3d3a35;--muted:#7d776c;
   --line:#1c1a1740;--line-faint:#1c1a1724;--panel:#fffdf6;--raised:#ffe9a8;--raised-line:#1c1a17;--hover-line:#1c1a17;
   --button:#ffd23f;--button-ink:#1c1a17;--backdrop:#e9e3d6c0;
+  --focus:#1c1a17;--error:#b3261e;
   --panel-radius:6px;--pill:8px;
   --panel-shadow:none;
   --display:'Patrick Hand','Comic Sans MS',cursive;--label:'Patrick Hand','Comic Sans MS',cursive;--body:'Patrick Hand','Comic Sans MS',cursive;
@@ -18,7 +19,7 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1400' height='1000'%3E%3Cfilter id='c' x='0' y='0'%3E%3CfeTurbulence type='turbulence' baseFrequency='.0045 .0055' numOctaves='5' seed='11'/%3E%3CfeDiffuseLighting lighting-color='%23f6efdc' surfaceScale='3.2' diffuseConstant='1.05'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23c)'/%3E%3C/svg%3E") center/cover,#efe6d0}
 [data-theme=comic] #viewport{z-index:1}
 /* Doodles ride in the gutters between rows, on three sheets from lettering.js
-   that repeat every 2, 3 and 5 pitches. app.js sets --snap-xN and --snap-yN so
+   that repeat every 3, 5 and 7 pitches. app.js sets --snap-xN and --snap-yN so
    the sheets stay put on the wall. :before and :after hold two copies drawn
    with a different wobble; showing one, then the other, makes the ink boil.
    Only their opacity changes, so the browser never repaints them. */
@@ -26,11 +27,11 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
   --x:calc(var(--pitch) * 4);--y:calc(var(--pitch) * 3.5 + var(--tile) + var(--gap) / 2);
   content:"";position:absolute;inset:calc(var(--pitch) * -4);z-index:-1;pointer-events:none;will-change:opacity;
   background:
-    var(--doodle-2a) calc(var(--x) + var(--snap-x2)) calc(var(--y) + var(--snap-y2))/calc(var(--pitch) * 2) calc(var(--pitch) * 2),
     var(--doodle-3a) calc(var(--x) + var(--snap-x3)) calc(var(--y) + var(--snap-y3))/calc(var(--pitch) * 3) calc(var(--pitch) * 3),
-    var(--doodle-5a) calc(var(--x) + var(--snap-x5)) calc(var(--y) + var(--snap-y5))/calc(var(--pitch) * 5) calc(var(--pitch) * 5);
+    var(--doodle-5a) calc(var(--x) + var(--snap-x5)) calc(var(--y) + var(--snap-y5))/calc(var(--pitch) * 5) calc(var(--pitch) * 5),
+    var(--doodle-7a) calc(var(--x) + var(--snap-x7)) calc(var(--y) + var(--snap-y7))/calc(var(--pitch) * 7) calc(var(--pitch) * 7);
   animation:comic-boil-a .4s steps(1) infinite}
-[data-theme=comic] #wall:after{background-image:var(--doodle-2b),var(--doodle-3b),var(--doodle-5b);opacity:0;animation-name:comic-boil-b}
+[data-theme=comic] #wall:after{background-image:var(--doodle-3b),var(--doodle-5b),var(--doodle-7b);opacity:0;animation-name:comic-boil-b}
 @keyframes comic-boil-a{0%{opacity:1}50%,100%{opacity:0}}
 @keyframes comic-boil-b{0%{opacity:0}50%,100%{opacity:1}}
 /* Each cover is a comic panel: white border, heavy ink outline, a hard shadow and
@@ -45,7 +46,6 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] .cover:after{inset:-42%;z-index:-1;border-radius:0;transform:scale(.4) rotate(-20deg);transition:opacity .12s,transform .25s cubic-bezier(.3,1.7,.5,1);
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 2l7 18 15-12-2 19 19-4-11 16 18 8-18 7 11 16-19-3 2 19-15-12-7 18-7-18-15 12 2-19-19 3 11-16-18-7 18-8-11-16 19 4-2-19 15 12z' fill='%23ffd23f' stroke='%231c1a17' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
 [data-theme=comic] .cover.active:after{transform:scale(1) rotate(0deg)}
-[data-theme=comic] :focus-visible{outline-color:#1c1a17}
 /* Panels lose their CSS border; a wobbly ink outline with a hard shadow is drawn
    behind the content and boiled by the #boil-line filter from lettering.js. */
 [data-theme=comic] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#hero-cta,#get-csv,#toast){border-color:transparent;box-shadow:none;backdrop-filter:none}
@@ -132,6 +132,7 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
   --ground:#f4ede1;--ink:#1d1b1a;--soft:#2b4bff;--muted:#7a6f63;
   --line:#1d1b1a;--line-faint:#1d1b1a2e;--panel:#fbf5ea;--raised:#efe4d2;--raised-line:#1d1b1a;--hover-line:#ff5e3a;
   --button:#2b4bff;--button-ink:#fbf5ea;--backdrop:#f4ede1d9;
+  --focus:#1d1b1a;--error:#b8321a;
   --panel-radius:0;--pill:0;
   --panel-shadow:7px 7px 0 #ff5e3a,-3px -3px 0 #2b4bff80;
   --display:'Archivo Black',Impact,sans-serif;--label:'Space Grotesk',system-ui,sans-serif;--body:'Space Grotesk',system-ui,sans-serif;
@@ -144,7 +145,7 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=riso] .cover{background:none;rotate:var(--lean);transition:transform 140ms cubic-bezier(.2,.7,.2,1),rotate .2s}
 [data-theme=riso] .cover>img{mix-blend-mode:multiply;box-shadow:2px 2px 0 #1d1b1a26}
 /* A strip of tape holds each poster up. */
-[data-theme=riso] .cover:before{content:"";position:absolute;z-index:2;left:30%;top:-7%;width:40%;height:12%;background:#fff8e0a6;rotate:calc(var(--lean) * -2);box-shadow:0 1px 1px #0001}
+[data-theme=riso] .cover:before{content:"";position:absolute;z-index:2;left:30%;top:-7%;width:40%;height:12%;background:#fff8e0a6;rotate:calc(var(--lean) * -2);box-shadow:0 1px 1px #0001;pointer-events:none}
 [data-theme=riso] .cover.active{rotate:0deg}
 /* The hovered poster pops out with its two inks slightly out of register. */
 [data-theme=riso] .cover.active>img{mix-blend-mode:normal;box-shadow:6px 5px 0 var(--orange),-5px -4px 0 #2b4bffb3}
@@ -196,17 +197,20 @@ body[data-theme=glass]{background:radial-gradient(120% 90% at 20% 0%,#1d2340,tra
 [data-theme=glass] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong,#query){font-weight:500;letter-spacing:-.01em}
 [data-theme=glass] :is(#hero-cta,#get-csv){font:600 15px/1 var(--label);letter-spacing:0;text-transform:none;color:#fff}
 [data-theme=glass] #hero-cta{padding:18px 30px}
+/* The track list fades out above the window's round bottom corners instead of being cut off. */
+[data-theme=glass] .album-layout{padding-bottom:28px;-webkit-mask:linear-gradient(#000 calc(100% - 36px),#0000);mask:linear-gradient(#000 calc(100% - 36px),#0000)}
 [data-theme=glass] #album-cover{border-radius:26px;box-shadow:0 24px 60px #000c}
 [data-theme=glass] :is(#close-album,#close-make){border:0;background:#ffffff1f;box-shadow:inset 1px 1px 0 #ffffff80}
 /* The headline: glass letters (lettering.js) over the moving wall. */
-[data-theme=glass] #hero:before{background:radial-gradient(closest-side,#0c0e14eb 45%,#0c0e1400)}
-[data-theme=glass] #hero-title{font-weight:800;letter-spacing:-.05em;color:transparent;line-height:.92}
+/* A light scrim, so the wall shows through the glass letters. */
+[data-theme=glass] #hero:before{background:radial-gradient(closest-side,#0c0e14b3 40%,#0c0e1400)}
+[data-theme=glass] #hero-title{font-weight:800;letter-spacing:-.035em;color:transparent;line-height:.92}
 .glass-title{display:none;position:absolute;inset:0;pointer-events:none}
 [data-theme=glass] .glass-title{display:block}
 .glass-title>*{position:absolute;left:0;top:0;overflow:visible}
-.glass-fill{inset:0;width:100%;height:100%;clip-path:url(#glass-clip);background:linear-gradient(180deg,#ffffffe6,#ffffffa8 50%,#ffffff94);backdrop-filter:blur(6px) saturate(1.8) url(#glass-bend)}
-.glass-shadow g{fill:#000;stroke:#000;stroke-width:.03em;opacity:.6;filter:blur(.07em);transform:translateY(.07em)}
-.glass-rim g{fill:none;stroke:url(#glass-rim-light);stroke-width:3px}
+.glass-fill{inset:0;width:100%;height:100%;clip-path:url(#glass-clip);background:linear-gradient(180deg,#ffffffcc,#ffffff80 50%,#ffffff8c);backdrop-filter:blur(3px) saturate(1.8) brightness(1.4) url(#glass-bend)}
+.glass-shadow g{fill:#000;opacity:.3;filter:blur(.05em);transform:translateY(.05em)}
+.glass-rim g{fill:none;stroke:url(#glass-rim-light);stroke-width:1.5px}
 
 /* ---------- Material: Material 3 Expressive, tonal surfaces and shape morphs. ---------- */
 [data-theme=material]{
@@ -214,6 +218,7 @@ body[data-theme=glass]{background:radial-gradient(120% 90% at 20% 0%,#1d2340,tra
   --ground:#fef7ff;--ink:#1d1b20;--soft:#49454f;--muted:#79747e;
   --line:#cac4d0;--line-faint:#e7e0ec;--panel:#f3edf7;--raised:#e8def8;--raised-line:#cac4d0;--hover-line:#6750a4;
   --button:#6750a4;--button-ink:#fff;--backdrop:#1d1b2052;
+  --focus:#6750a4;--focus-width:3px;--error:#b3261e;
   --panel-radius:28px;--pill:999px;
   --panel-shadow:0 1px 3px #0000004d,0 4px 8px 3px #00000026;
   --display:'Roboto Flex',Roboto,system-ui,sans-serif;--label:'Roboto Flex',Roboto,system-ui,sans-serif;--body:'Roboto Flex',Roboto,system-ui,sans-serif;
@@ -249,7 +254,12 @@ body[data-theme=glass]{background:radial-gradient(120% 90% at 20% 0%,#1d2340,tra
 [data-theme=material] #theme-panel button[aria-pressed=true],[data-theme=material] #theme-panel button:hover{background:#e8def8}
 [data-theme=material] #hero:before{background:radial-gradient(closest-side,#fef7fff7 55%,#fef7ff00)}
 [data-theme=material] #hero-title{font-weight:500;letter-spacing:-.02em;color:var(--ink)}
+/* "Make your own" and the Spotify link are tonal buttons. */
+[data-theme=material] :is(#make-own,#album-link){border:0;background:var(--raised);color:#1d192b;padding:12px 20px}
 [data-theme=material] #toast{border:0;background:#322f35;color:#f5eff7;border-radius:8px;font:400 14px/1.4 var(--label);letter-spacing:0}
+
+/* Glass and Material write small labels in sentence case at 14px, not Chrome's small monospace capitals. */
+:is([data-theme=glass],[data-theme=material]) :is(#make-own,#album-link,#album-year,.track-heading h2,#hero-own,#drop-zone span,#matches small){font:500 14px/1.2 var(--label);letter-spacing:0;text-transform:none}
 
 /* ---------- Terminal: green phosphor on a CRT. sheet.js draws the covers as ASCII. ---------- */
 [data-theme=terminal]{
@@ -301,11 +311,11 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=riso] #hero-title .ch{display:inline-block;rotate:calc((var(--r) - .5) * 7deg);translate:0 calc((var(--r) - .5) * .06em)}
 [data-theme=riso] #hero-title{animation:riso-drift 5s ease-in-out infinite alternate}
 @keyframes riso-drift{0%{text-shadow:4px 3px 0 #ff5e3acc}50%{text-shadow:7px 1px 0 #ff5e3acc}100%{text-shadow:2px 6px 0 #ff5e3acc}}
-/* Material: a wave of grade rolls through the letters. Grade thickens the strokes
-   without changing their width, so the lines never re-wrap. */
-[data-theme=material] #hero-title .ch{animation:m3-wave 2.6s cubic-bezier(.2,0,0,1) calc(var(--i) * .07s) infinite alternate}
-@keyframes m3-wave{from{font-variation-settings:'GRAD' -200}to{font-variation-settings:'GRAD' 150}}
-[data-theme=material] #hero-title .ch:nth-child(3n+2){color:var(--primary)}
+/* Material: a gentle wave of swelling letters rolls through the headline. Only
+   transform changes, so the browser never lays out or repaints the text again. */
+[data-theme=material] #hero-title .ch{display:inline-block;animation:m3-wave 2.6s cubic-bezier(.2,0,0,1) calc(var(--i) * .07s) infinite alternate}
+@keyframes m3-wave{from{transform:translateY(.02em) scale(.97)}to{transform:translateY(-.02em) scale(1.03)}}
+[data-theme=material] #hero-title .w:last-of-type{color:var(--primary)}
 /* Terminal: the headline types itself out, then a block cursor blinks. */
 [data-theme=terminal] #hero-title .ch{animation:type-in 1ms calc(.3s + var(--i) * 55ms) both,type-cursor 55ms calc(.3s + var(--i) * 55ms)}
 @keyframes type-in{from{opacity:0}to{opacity:1}}

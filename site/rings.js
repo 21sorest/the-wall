@@ -15,7 +15,7 @@
   precision highp float;
   in vec2 vUv; out vec4 outColor;
   uniform vec2 uCanvas, uHalf, uPointer;
-  uniform float uRadius, uBase, uTime, uPull, uInset, uReach, uSeed;
+  uniform float uRadius, uBase, uTime, uPull, uInset, uReach, uSeed, uNoBottom;
   uniform vec4 uFreq;
   const float TAU = 6.2831853;
   const int MAXT = 36;
@@ -64,12 +64,16 @@
     // Tendrils: slots spaced around the edge. Each one grows outward, may fork,
     // pinches off a droplet that keeps travelling, then pulls back in.
     float slots = min(float(MAXT), floor(P / 62.));
+    // Where the bottom edge starts and ends along the perimeter, corners included.
+    vec2 cc = max(uHalf - uRadius, 0.);
+    float qr = uRadius * 1.5707963, b0 = 2. * cc.x + qr + 2. * cc.y, b1 = b0 + 2. * cc.x + 2. * qr;
     for (int i = 0; i < MAXT; i++) {
       float fi = float(i);
       if (fi >= slots) break;
       float cyc = t * (.09 + .08 * hash(fi * 3.1)) + hash(fi * 7.7);
       float k = floor(cyc), u = fract(cyc), id = fi + k * 37.3;
       float s0 = (fi + .5 + (hash(id) - .5) * .8) * P / slots;
+      if (uNoBottom > .5 && s0 > b0 && s0 < b1) continue;             // a panel above the dock drips nothing onto it
       float ds = wrapd(s - s0);
       float pullHere = uPull * exp(-pow(wrapd(s0 - pS) / 90., 2.)) * exp(-max(pD, 0.) / 120.);
       if (hash(id + 1.3) < .18 - .18 * pullHere) continue;             // a few slots stay idle each cycle
@@ -82,22 +86,12 @@
       float r0 = uBase * (.7 + .5 * hash(id + 5.1));
       vec2 a = vec2(0., -uBase * .6), m = vec2(bend * Ln * .35, Ln * .55), b = vec2(bend * Ln, Ln);
       float T = smin(seg(q, a, m, r0, r0 * .55), seg(q, m, b, r0 * .55, r0 * .32), 2.);
-      // Up to two forks, each thinner, splaying to either side.
+      // Sometimes one fork, kept thick so it reads as metal, not a crack.
       float bl = smoothstep(.12, .5, u) * (1. - shrink);
       if (hash(id + 6.2) > .25) {
         float side = hash(id + 7.6) > .5 ? 1. : -1.;
-        vec2 e = m + vec2(side * Lmax * (.3 + .3 * hash(id + 8.8)), Lmax * (.2 + .25 * hash(id + 9.4))) * bl;
-        T = smin(T, seg(q, m, e, r0 * .42, r0 * .16), 1.6);
-        if (hash(id + 10.3) > .5) {   // a twig off the fork
-          vec2 f = e + vec2(side * Lmax * .18, Lmax * .2) * smoothstep(.25, .55, u) * (1. - shrink);
-          T = smin(T, seg(q, e, f, r0 * .18, r0 * .08), 1.);
-        }
-      }
-      if (hash(id + 11.9) > .55) {
-        float side = hash(id + 7.6) > .5 ? -1. : 1.;
-        vec2 j = mix(m, b, .45);
-        vec2 e = j + vec2(side * Lmax * .32, Lmax * .18) * bl;
-        T = smin(T, seg(q, j, e, r0 * .3, r0 * .12), 1.3);
+        vec2 e = m + vec2(side * Lmax * (.25 + .25 * hash(id + 8.8)), Lmax * (.2 + .2 * hash(id + 9.4))) * bl;
+        T = smin(T, seg(q, m, e, r0 * .5, r0 * .32), 1.6);
       }
       if (Ln > .5) F = smin(F, T, uBase * 1.6);
       // Droplet pinched off the tip, shrinking as it flies.
@@ -148,7 +142,8 @@
   const rings = [];
   let time = 0, last = 0, raf = 0;
 
-  function ring(host, base) {
+  // noBottom: no tendrils off the bottom edge (panels that open just above the dock).
+  function ring(host, base, noBottom = false) {
     const canvas = document.createElement('canvas');
     canvas.className = 'liquid-ring';
     canvas.setAttribute('aria-hidden', 'true');
@@ -167,10 +162,10 @@
     const loc = gl.getAttribLocation(prog, 'aPos');
     gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    for (const name of ['uCanvas', 'uHalf', 'uPointer', 'uRadius', 'uBase', 'uTime', 'uPull', 'uInset', 'uFreq', 'uReach', 'uSeed']) U[name] = gl.getUniformLocation(prog, name);
+    for (const name of ['uCanvas', 'uHalf', 'uPointer', 'uRadius', 'uBase', 'uTime', 'uPull', 'uInset', 'uFreq', 'uReach', 'uSeed', 'uNoBottom']) U[name] = gl.getUniformLocation(prog, name);
     host.prepend(canvas);
     host.classList.add('has-liquid');
-    const r = {host, canvas, gl, U, base, margin: Math.ceil(base * 14), seed: rings.length * 1.618 + .37, w: 0, h: 0, pull: 0, aim: 0, px: 0, py: 0, dirty: true};
+    const r = {host, canvas, gl, U, base, noBottom, margin: Math.ceil(base * 14), seed: rings.length * 1.618 + .37, w: 0, h: 0, pull: 0, aim: 0, px: 0, py: 0, dirty: true};
     new ResizeObserver(() => { r.dirty = true; wake(); }).observe(host);
     host.addEventListener('pointermove', e => {
       const b = host.getBoundingClientRect();
@@ -216,6 +211,7 @@
     gl.uniform4f(U.uFreq, ...r.freq);
     gl.uniform1f(U.uReach, r.margin - 3);
     gl.uniform1f(U.uSeed, r.seed);
+    gl.uniform1f(U.uNoBottom, r.noBottom ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
@@ -244,7 +240,7 @@
   }
 
   ring(document.querySelector('#wall-switch'), 4);
-  ring(document.querySelector('#finder'), 4.2);
+  ring(document.querySelector('#finder'), 4.2, true);
   ring(document.querySelector('#album-dialog'), 5);
   ring(document.querySelector('#make-dialog'), 5);
   const corner = document.querySelector('#make-own');
@@ -252,7 +248,7 @@
   const home = document.querySelector('#home');
   if (home) ring(home, 3.2);
   const picker = document.querySelector('#theme-panel');
-  if (picker) ring(picker, 4.2);
+  if (picker) ring(picker, 4.2, true);
   document.addEventListener('themechange', () => { for (const r of rings) r.dirty = true; wake(); });
   // Panels and the dialog appear without resizing the page; wake on those too.
   new MutationObserver(() => { for (const r of rings) r.dirty = true; wake(); })

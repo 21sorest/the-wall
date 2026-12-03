@@ -6,9 +6,9 @@ const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 // index.html is the landing page (sample wall, cycling themes); wall.html shows a wall.
 const page = document.body.dataset.page || 'wall';
 const landing = page === 'landing';
-function shuffle(list) {
+function shuffle(list, random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
   }
   return list;
@@ -24,7 +24,7 @@ function prepareCollection(data) {
   const artists = shuffle(data.artists.map(artist => {
     const releases = artist.album_ids.map(id => albumsById.get(id)).filter(Boolean);
     const covers = [...new Set(releases.map(release => release.cover_url).filter(Boolean))].slice(0,4);
-    return {id:artist.id,name:artist.name,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' in this collection',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
+    return {id:artist.id,name:artist.name,releases:releases.length,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' in this collection',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
   }).filter(artist => artist.tracks.length));
   return {albums,artists};
 }
@@ -44,23 +44,48 @@ let anchorX, anchorY, viewWidth = 0, viewHeight = 0, gridStagger = 0;
 const positions = [];
 const clamp = (value, min, max) => Math.max(min, Math.min(max,value));
 const wrap = (value, period) => ((value % period) + period) % period;
+// cellItems[i] is the index in items of the cover grid cell i shows (sheet.js reads it too).
+// The first cells show every item once, in order. The rest repeat items in a
+// shuffled order that never puts a cover next to itself, so repeats don't line up.
+let cellItems = [];
+function assignItems(count) {
+  const n = items.length, map = Array.from({length: Math.min(n,count)}, (_,i) => i);
+  let seed = 1;   // the same grid always gets the same repeats
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const besideItself = (i, item) => {
+    const row = Math.floor(i / columns), col = i % columns;
+    for (let r = row - 1; r <= row + 1; r++) for (let c = col - 1; c <= col + 1; c++) {
+      if (map[wrap(r,rows) * columns + wrap(c,columns)] === item) return true;
+    }
+    return false;
+  };
+  for (let start = n; start < count; start += n) {
+    const block = shuffle(Array.from({length: n}, (_,i) => i), random);
+    for (let k = 0; k < n && start + k < count; k++) {
+      const swap = block.findIndex((item,j) => j >= k && !besideItself(start + k,item));
+      if (swap > k) [block[k], block[swap]] = [block[swap], block[k]];
+      map[start + k] = block[k];
+    }
+  }
+  return map;
+}
+// Only one cover is in the tab order; arrow keys move between covers.
+let rover = 0;
 function createCell(index) {
-  const album = items[index % items.length];
+  const album = items[cellItems[index]];
   const cell = document.createElement('button');
   cell.type = 'button';
   cell.className = 'cover';
+  cell.item = cellItems[index];
   cell.dataset.album = album.id;
+  cell.tabIndex = index === rover ? 0 : -1;
   cell.setAttribute('aria-label', album.name + ' by ' + album.artist + ', view liked tracks');
   cell.setAttribute('aria-haspopup','dialog');
   cell.style.setProperty('--lean', ((index * 37 % 9) - 4) * .6 + 'deg');   // used by Riso poster
   cell.addEventListener('click', event => {
     if (!event.defaultPrevented) openAlbum(album,cell);
   });
-  if (index >= items.length) {
-    // Repeat only enough covers to complete the final row, never leave empty slots.
-    cell.tabIndex = -1;
-    cell.setAttribute('aria-hidden','true');
-  }
+  if (index >= items.length) cell.setAttribute('aria-hidden','true');   // a repeat
   if (album.kind === 'artist' && album.image_url) cell.classList.add('artist-photo');
   if (album.kind === 'artist' && !album.image_url && album.covers.length > 1) {
     cell.classList.add('artist-tile');
@@ -74,7 +99,8 @@ function createCell(index) {
     cell.append(art);
   } else if (album.cover_url) {
     const image = document.createElement('img');
-    image.src = album.cover_url.replace('ab67616d0000b273','ab67616d00004851');
+    // A small wall's bigger covers need the sharper picture from the start.
+    image.src = album.cover_url.replace('ab67616d0000b273',tile > 124 ? 'ab67616d00001e02' : 'ab67616d00004851');
     image.dataset.full = album.cover_url.replace('ab67616d0000b273','ab67616d00001e02');
     image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
     image.addEventListener('error', () => {
@@ -87,6 +113,10 @@ function createCell(index) {
     cell.append(image);
   } else cell.classList.add('missing');
   cell.addEventListener('focus', () => {
+    if (index < items.length && index !== rover) {
+      if (cells[rover]) cells[rover].tabIndex = -1;
+      rover = index; cell.tabIndex = 0;
+    }
     if (!cell.matches(':focus-visible')) return;
     const position = screenPosition(index);
     targetX = cameraX + position.x + tile / 2 - innerWidth / 2;
@@ -111,15 +141,18 @@ function layout() {
   clearHover(); pointer = null; drag = null;
   const theme = window.wallTheme;
   const width = viewport.clientWidth, height = viewport.clientHeight;
-  // Keep the same cover under the middle of the screen when the grid changes size:
-  // remember the middle in grid cells, not counting the shift of staggered rows.
+  // Keep the same cover under the middle of the screen when the grid changes:
+  // remember which item is there and where in its cell the middle falls.
   let keep = null;
-  if (Number.isFinite(cameraX) && pitch > 0) {
-    const row = (cameraY + viewHeight / 2) / pitch;
-    keep = {row, col: (cameraX + viewWidth / 2) / pitch - (wrap(Math.floor(row),rows) % 2) * gridStagger};
+  if (Number.isFinite(cameraX) && pitch > 0 && cellItems.length) {
+    const y = (cameraY + viewHeight / 2) / pitch, row = Math.floor(y);
+    const x = (cameraX + viewWidth / 2) / pitch - wrap(row,2) * gridStagger, col = Math.floor(x);
+    keep = {item: cellItems[wrap(row,rows) * columns + wrap(col,columns)], x: x - col, y: y - row};
   }
   viewWidth = width; viewHeight = height; gridStagger = theme.stagger || 0;
-  tile = clamp(Math.round(Math.sqrt(width * height / theme.density)),64,124);
+  // A small collection gets bigger covers, so each one repeats less on screen.
+  const perScreen = Math.min(theme.density, Math.max(30, items.length));
+  tile = clamp(Math.round(Math.sqrt(width * height / perScreen)),64,perScreen < theme.density ? 200 : 124);
   pitch = tile + theme.gap;
   columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
   rows = Math.max(Math.ceil(height / pitch) + 5, Math.ceil(items.length / columns));
@@ -131,12 +164,25 @@ function layout() {
   wall.style.setProperty('--gap',theme.gap + 'px');
   wall.style.setProperty('--pitch',pitch + 'px');
   const count = columns * rows;
+  if (rover >= items.length) rover = 0;
+  cellItems = assignItems(count);
+  // The repeats depend on the grid's shape, so a reused cell may need another cover.
+  for (let i = 0; i < Math.min(cells.length,count); i++) {
+    if (cells[i].item !== cellItems[i]) { const fresh = createCell(i); cells[i].replaceWith(fresh); cells[i] = fresh; }
+  }
   while (cells.length < count) {const cell = createCell(cells.length); cells.push(cell); wall.append(cell);}
   while (cells.length > count) cells.pop().remove();
   maxX = columns * pitch - 2 - width - 4;
   maxY = rows * pitch - 2 - height - 4;
-  cameraX = targetX = keep ? (keep.col + (wrap(Math.floor(keep.row),rows) % 2) * gridStagger) * pitch - width / 2 : (maxX + 4) / 2;
-  cameraY = targetY = keep ? keep.row * pitch - height / 2 : (maxY + 4) / 2;
+  if (keep) {
+    // Every item's first copy sits at the cell with its own index.
+    const k = keep.item % items.length, row = Math.floor(k / columns);
+    cameraX = targetX = (k % columns + keep.x + (row % 2) * gridStagger) * pitch - width / 2;
+    cameraY = targetY = (row + keep.y) * pitch - height / 2;
+  } else {
+    cameraX = targetX = (maxX + 4) / 2;
+    cameraY = targetY = (maxY + 4) / 2;
+  }
   paint();
   if (landing) wake();
 }
@@ -163,9 +209,10 @@ function paint() {
       cell.inView = visible;
     }
     positions.length = cells.length;
-    // Comic doodle sheets repeat every 2, 3 and 5 pitches. The tiles above jump by
+    // Comic doodle sheets repeat every 3, 5 and 7 pitches. The tiles above jump by
     // one pitch, so shift each sheet back to keep its doodles fixed on the wall.
-    for (const n of [2,3,5]) {
+    // Other themes skip this: each change restyles every cover.
+    if (window.wallThemeName === 'comic') for (const n of [3,5,7]) {
       wall.style.setProperty('--snap-x' + n, wrap(-anchorX,n * pitch) + 'px');
       wall.style.setProperty('--snap-y' + n, wrap(-anchorY,n * pitch) + 'px');
     }
@@ -235,7 +282,7 @@ function paint() {
 }
 function tick(time) {
   frame = 0;
-  if (albumDialog.open) return;
+  if (albumDialog.open || makeDialog.open) return;   // closing either one wakes the loop again
   const elapsed = previousTime ? Math.min(120,time - previousTime) : 16.67;
   previousTime = time;
   let moving = false;
@@ -319,6 +366,18 @@ viewport.addEventListener('pointerup', event => {
 });
 viewport.addEventListener('pointercancel', () => {drag = null; suppressClick = false;});
 viewport.addEventListener('click', event => {if (suppressClick) {event.preventDefault(); suppressClick = false;}},true);
+// Arrow keys move focus between covers, over each item's first copy. Past an
+// edge, focus wraps to the other side, as the wall does.
+wall.addEventListener('keydown', event => {
+  const cell = event.target.closest('.cover');
+  const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns}[event.key];
+  if (!cell || !step || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  const n = items.length, k = cell.item, col = k % columns;
+  let next = k + step;
+  if (next < 0 || next >= n) next = Math.abs(step) === 1 ? wrap(next,n) : step > 0 ? col : col + Math.floor((n - 1 - col) / columns) * columns;
+  cells[next].focus();
+});
 viewport.addEventListener('pointerleave', () => {pointer = null; clearHover();});
 document.addEventListener('mouseleave', () => {pointer = null; clearHover();});
 window.addEventListener('blur', () => {pointer = null; clearHover();});
@@ -406,9 +465,13 @@ function showMatches() {
     img.alt = ''; img.loading = 'lazy';
     const label = document.createElement('span');
     label.textContent = item.name;
-    const subtitle = document.createElement('small');
-    subtitle.textContent = item.artist;
-    label.append(subtitle); row.append(img,label);
+    // "1 release in this collection" says nothing, so an artist shows a count only above one.
+    if (item.kind !== 'artist' || item.releases > 1) {
+      const subtitle = document.createElement('small');
+      subtitle.textContent = item.artist;
+      label.append(subtitle);
+    }
+    row.append(img,label);
     row.onclick = () => {closeFinder();findButton.focus();openAlbum(item,findButton);};
     list.append(row);
   }
@@ -469,7 +532,8 @@ function saveWall(saved) {
 // Its refusals usually carry no CORS headers, so the browser reports them as a
 // TypeError, the same as a dropped connection. Three failures in a row therefore
 // count as a refusal: the lookup pauses, longer each time, and carries on while
-// the page stays open. An artist that fails 4 times is left for a week.
+// the page stays open. A failure during a refusal is not held against the
+// artist. An artist that fails 4 times otherwise is left for a week.
 let photoRun = 0;
 const PHOTO_WORKERS = 3, PHOTO_TRIES = 4, PHOTO_RETRY_MS = 7 * 24 * 3600 * 1000;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -533,14 +597,18 @@ async function lookUpArtistPhotos(saved) {
         if (changed >= 20) flush();
       } catch (error) {
         if (!live()) return;
-        const tries = (failures.get(artist.id) || 0) + 1;
-        failures.set(artist.id, tries);
-        if (tries < PHOTO_TRIES) queue.push(artist);
-        else { artist.photo_checked = Date.now(); changed++; }
         if (error.limited || ++streak >= 3) {
+          // Spotify is refusing for now. That says nothing about this artist, so it goes back in line without a try counted.
           streak = 0;
+          queue.push(artist);
           if (Date.now() >= pausedUntil) { flush(); pausedUntil = Date.now() + backoff; backoff = Math.min(backoff * 2, 600000); }
-        } else await wait(3000);
+        } else {
+          const tries = (failures.get(artist.id) || 0) + 1;
+          failures.set(artist.id, tries);
+          if (tries < PHOTO_TRIES) queue.push(artist);
+          else { artist.photo_checked = Date.now(); changed++; }
+          await wait(3000);
+        }
       }
     }
   };
@@ -588,6 +656,7 @@ async function importFile(file) {
 // On a wall, the owner's corner button starts a new import. A visitor's goes to the landing page.
 makeButton?.addEventListener('click', () => { if (ownWall) openMake(); else location.href = 'index.html'; });
 document.querySelector('#close-make').addEventListener('click', () => makeDialog.close());
+for (const dialog of [albumDialog, makeDialog]) dialog.addEventListener('close', wake);
 makeDialog.addEventListener('click', event => { if (event.target === makeDialog) makeDialog.close(); });
 fileInput.addEventListener('change', () => { importFile(fileInput.files[0]); fileInput.value = ''; });
 sampleButton.addEventListener('click', () => {
@@ -676,13 +745,16 @@ let cycleTimer = 0, pinned = false;
 function cycleTheme(name) {
   // Swap in place; the wall keeps panning underneath.
   window.setWallTheme(name);
-  markTheme(document.querySelector('#theme-dots'));
+  const dots = document.querySelector('#theme-dots');
+  markTheme(dots);
+  // On a phone the row scrolls sideways; keep the current theme's name in view.
+  dots.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest', behavior:reducedMotion.matches ? 'auto' : 'smooth'});
 }
 function scheduleCycle() {
   clearTimeout(cycleTimer);
   if (reducedMotion.matches || pinned) return;   // the still version keeps one theme
   cycleTimer = setTimeout(() => {
-    if (!document.hidden && !albumDialog.open && !makeDialog.open) {
+    if (!document.hidden && !albumDialog.open && !makeDialog.open && !reducedMotion.matches) {
       const order = window.THEME_ORDER;
       cycleTheme(order[(order.indexOf(window.wallThemeName) + 1) % order.length]);
     }
@@ -691,12 +763,15 @@ function scheduleCycle() {
 }
 if (landing) {
   const dots = document.querySelector('#theme-dots');
-  // Picking a theme stops the cycle so the visitor can look at it.
-  themeButtons(dots, name => { cycleTheme(name); pinned = true; clearTimeout(cycleTimer); });
+  // Picking a theme stops the cycle so the visitor can look at it. It is saved,
+  // so a wall built from here opens in it.
+  themeButtons(dots, name => {
+    cycleTheme(name); pinned = true; clearTimeout(cycleTimer);
+    try { localStorage.setItem(THEME_KEY, name); } catch {}
+  });
   document.querySelector('#hero-cta').addEventListener('click', openMake);
   const ownLink = document.querySelector('#hero-own');
   if (ownLink) ownLink.hidden = !readSaved();
-  albumDialog.addEventListener('close', wake);
   // After a window closes, the next theme waits a full interval.
   for (const dialog of [albumDialog, makeDialog]) dialog.addEventListener('close', scheduleCycle);
   reducedMotion.addEventListener('change', scheduleCycle);

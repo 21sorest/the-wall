@@ -229,8 +229,9 @@
   // The atlas holds CAPACITY covers. A bigger collection shares the slots: each
   // cover on screen gets one, taking the slot that has been off screen longest.
   // levels: 0 not loaded, 1 thumbnail, 2 sharp. shown: the slot holds this
-  // item's picture. seen: the pumpLoads() round that last saw a slot on screen.
-  let atlasItems = null, gen = 0, levels = new Uint8Array(0), loading = new Uint8Array(0), shown = new Uint8Array(0);
+  // item's picture at every mip level. seen: the pumpLoads() round that last saw
+  // a slot on screen. unmipped: items uploaded since the last mip rebuild.
+  let atlasItems = null, gen = 0, levels = new Uint8Array(0), loading = new Uint8Array(0), shown = new Uint8Array(0), unmipped = [];
   let slotOf = new Int32Array(0), owner = new Int32Array(CAPACITY), seen = new Uint32Array(CAPACITY), nextFree = 0, round = 0;
   let inflight = 0, mipDirty = false, lastMip = 0, loadsStarted = 0, lookupDirty = false;
   const LIMIT = 12;
@@ -242,7 +243,7 @@
     loading = new Uint8Array(items.length);
     shown = new Uint8Array(items.length);
     slotOf = new Int32Array(items.length).fill(-1);
-    owner.fill(-1); seen.fill(0); nextFree = 0;
+    owner.fill(-1); seen.fill(0); nextFree = 0; unmipped = [];
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -307,7 +308,8 @@
     }
     if (myGen !== gen || slotOf[index] < 0) return;
     upload(slotOf[index]);
-    if (!shown[index]) { shown[index] = 1; lookupDirty = true; }
+    // Until the mips are rebuilt, the smaller levels still hold the slot's last cover.
+    if (!shown[index]) unmipped.push(index);
     // The picture changed while this one loaded (an artist photo arrived): load it again.
     levels[index] = item.cover_url === url ? Math.max(levels[index], level) : 0;
     wake();
@@ -335,7 +337,10 @@
   function pumpLoads(visible) {
     if (!atlasItems) return;
     round++;
+    // Mark every on-screen slot first, so a claim below never takes one of them.
+    for (const index of visible) if (slotOf[index] >= 0) seen[slotOf[index]] = round;
     for (const index of visible) {
+      if (slotOf[index] >= 0) continue;
       const slot = claimSlot(index);
       if (slot >= 0) seen[slot] = round;
     }
@@ -364,7 +369,7 @@
     const order = [];
     for (let r = 0; r <= rn; r++) for (let c = 0; c <= cn; c++) order.push([c, r, Math.hypot(c - cn / 2, r - rn / 2)]);
     order.sort((a, b) => a[2] - b[2]);
-    for (const [c, r] of order) set.add((wrap(r0 + r, rows) * columns + wrap(c0 + c, columns)) % items.length);
+    for (const [c, r] of order) set.add(cellItems[wrap(r0 + r, rows) * columns + wrap(c0 + c, columns)]);
     return set;
   }
 
@@ -374,7 +379,7 @@
     lookupDirty = false;
     const data = new Uint8Array(columns * rows * 4);
     for (let i = 0; i < columns * rows; i++) {
-      const index = i % items.length, slot = slotOf[index];
+      const index = cellItems[i], slot = slotOf[index];
       if (slot < 0) continue;
       data[i * 4] = slot & 255; data[i * 4 + 1] = slot >> 8; data[i * 4 + 2] = shown[index] ? 255 : 0;
     }
@@ -600,9 +605,11 @@
 
   function frame(now) {
     raf = 0;
-    const active = on();
+    const active = on(), wasOn = document.body.classList.contains('sheet-on');
     document.body.classList.toggle('sheet-on', active);
     if (!active) { last = 0; return; }
+    // Behind an open window the canvas keeps its last frame (once it has one); closing the window wakes the loop.
+    if (wasOn && document.querySelector('dialog[open]')) { last = 0; return; }
     syncLayout();
     const raw = last ? (now - last) / 1000 : 1 / 60;
     const dt = Math.max(.001, Math.min(.05, raw));
@@ -678,10 +685,14 @@
   }
 
   function draw(now) {
-    if (lookupDirty) buildLookup();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-    if (mipDirty && (inflight === 0 || now - lastMip > 300)) { gl.generateMipmap(gl.TEXTURE_2D); mipDirty = false; lastMip = now; }
+    if (mipDirty && (inflight === 0 || now - lastMip > 300)) {
+      gl.generateMipmap(gl.TEXTURE_2D); mipDirty = false; lastMip = now;
+      for (const index of unmipped) if (slotOf[index] >= 0 && levels[index]) { shown[index] = 1; lookupDirty = true; }
+      unmipped = [];
+    }
+    if (lookupDirty) buildLookup();
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, lookupTex);
     gl.activeTexture(gl.TEXTURE0);
@@ -717,7 +728,7 @@
   const leave = () => { ptr.inside = false; ptr.seen = false; wake(); };
   viewport.addEventListener('pointerleave', leave);
   window.addEventListener('blur', leave);
-  albumDialog.addEventListener('close', wake);
+  document.addEventListener('close', wake, true);   // a window closed ('close' does not bubble)
   // Mouse: resolve the cover on pointerdown, from the frame the user saw.
   canvas.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.button !== 0) { down = null; return; }

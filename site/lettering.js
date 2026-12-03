@@ -35,7 +35,7 @@
 
   // ---------- Comic doodles ----------
   // Small ink drawings for the horizontal gutters, on three sheets that repeat
-  // every 2, 3 and 5 pitches, so the pattern as a whole repeats only every 30.
+  // every 3, 5 and 7 pitches, so the pattern as a whole repeats only every 105.
   // A sheet n pitches square has a viewBox n * 100 wide and tall, and the
   // gutters run along y = 50, 150 and so on. Each sheet keeps its doodles at
   // its own x within a pitch, so two sheets never draw over each other. Every
@@ -59,7 +59,8 @@
     // swirl star
     (x, y) => `<path d="M${x - 8} ${y}h16M${x} ${y - 8}v16M${x - 6} ${y - 6}l12 12M${x + 6} ${y - 6}l-12 12" fill="none"/>`,
   ];
-  const SHEETS = [{n: 2, x: 18, share: .5}, {n: 3, x: 52, share: .6}, {n: 5, x: 85, share: .5}];
+  // share: the part of a sheet's spots that get a doodle; the rest stay empty.
+  const SHEETS = [{n: 3, x: 18, share: .45}, {n: 5, x: 52, share: .45}, {n: 7, x: 85, share: .4}];
   // Move only the shapes' coordinates; colours stay as they are.
   const wobble = (shape, amount) => shape.replace(/\b(d|cx|cy)="([^"]*)"/g, (_, name, value) =>
     `${name}="${value.replace(/-?\d+(\.\d+)?/g, n => (parseFloat(n) + (Math.random() - .5) * amount).toFixed(1))}"`);
@@ -70,12 +71,12 @@
     const spots = [];
     for (let row = 0; row < n; row++) for (let col = 0; col < n; col++) {
       if (random() > share) continue;
-      // Each doodle sits a little off its spot and turned a little, as if drawn by hand.
-      const sx = x + col * 100 + Math.round((random() - .5) * 6), sy = 50 + row * 100;
-      spots.push([sx, sy, Math.floor(random() * DOODLES.length), Math.round((random() - .5) * 50)]);
+      // Each doodle sits a little off its spot, turned and sized by hand.
+      const sx = x + col * 100 + Math.round((random() - .5) * 8), sy = 50 + row * 100;
+      spots.push([sx, sy, Math.floor(random() * DOODLES.length), Math.round((random() - .5) * 80), (.75 + random() * .5).toFixed(2)]);
     }
     for (const copy of ['a', 'b']) {
-      const body = spots.map(([sx, sy, kind, turn]) => `<g transform="rotate(${turn} ${sx} ${sy})">${wobble(DOODLES[kind](sx, sy), 1.4)}</g>`).join('');
+      const body = spots.map(([sx, sy, kind, turn, size]) => `<g transform="translate(${sx} ${sy}) rotate(${turn}) scale(${size}) translate(${-sx} ${-sy})">${wobble(DOODLES[kind](sx, sy), 1.4)}</g>`).join('');
       const svg = `<svg xmlns="${svgNS}" viewBox="0 0 ${n * 100} ${n * 100}"><g stroke="#1c1a17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
       document.body.style.setProperty(`--doodle-${n}${copy}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
     }
@@ -147,7 +148,7 @@
       <div class="glass-fill"></div>
       <svg class="glass-rim" width="${m.box.width}" height="${m.box.height}">
         <defs><linearGradient id="glass-rim-light" x1="0" y1="0" x2=".3" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".15"/>
+          <stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fff" stop-opacity=".2"/>
           <stop offset=".8" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs>
         <g ${fontAttrs}>${texts}</g></svg>`;
   }
@@ -197,19 +198,14 @@
       float grow = smoothstep(0., .45, u), shrink = smoothstep(.45, .85, u);
       float Ln = Lmax * grow * (1. - shrink);
       float bend = (hash(id + 4.4) - .5) * .7 + .15 * sin(t * 1.3 + fi);
-      float r0 = uFont * (.024 + .014 * hash(id + 5.1));
+      float r0 = max(uFont * (.024 + .014 * hash(id + 5.1)), 2.5);   // never thinner than a hairline crack
       vec2 a = vec2(0., -uFont * .04), m2 = vec2(bend * Ln * .3, Ln * .55), b = vec2(bend * Ln, Ln);
-      float T = smin(seg(q, a, m2, r0, r0 * .6), seg(q, m2, b, r0 * .6, r0 * .38), 2.);
-      // A fork off the middle, and sometimes a twig off the fork.
-      float bl = smoothstep(.12, .5, u) * (1. - shrink);
-      if (hash(id + 6.2) > .35) {
+      float T = smin(seg(q, a, m2, r0, r0 * .7), seg(q, m2, b, r0 * .7, r0 * .5), 2.);
+      // Sometimes a short fork off the middle, as thick as the drip's tip, so it reads as metal, not a crack.
+      if (hash(id + 6.2) > .4) {
         float side = hash(id + 7.6) > .5 ? 1. : -1.;
-        vec2 e = m2 + vec2(side * Lmax * (.25 + .25 * hash(id + 8.8)), Lmax * (.2 + .2 * hash(id + 9.4))) * bl;
-        T = smin(T, seg(q, m2, e, r0 * .45, r0 * .18), 1.6);
-        if (hash(id + 10.3) > .5) {
-          vec2 f = e + vec2(side * Lmax * .15, Lmax * .18) * smoothstep(.25, .55, u) * (1. - shrink);
-          T = smin(T, seg(q, e, f, r0 * .2, r0 * .09), 1.);
-        }
+        vec2 e = m2 + vec2(side * Lmax * (.14 + .1 * hash(id + 8.8)), Lmax * (.12 + .1 * hash(id + 9.4))) * smoothstep(.12, .5, u) * (1. - shrink);
+        T = smin(T, seg(q, m2, e, r0 * .65, r0 * .5), uFont * .02);
       }
       if (Ln > .5) F = smin(F, T, uFont * .03);
       // The drop at the tip pinches off and falls, shrinking.
@@ -295,9 +291,11 @@
     const ink = (x, y) => data[(Math.round(y * dpr) * sharp.width + Math.round(x * dpr)) * 4 + 3] > 128;
     const anchors = [];
     // A drip under a round-bottomed letter reads as a cedilla, so drips hang
-    // only from stems and tails. A narrow headline (a phone) gets fewer.
+    // only from stems and tails. A narrow or small headline gets fewer drips,
+    // and small letters get no tendrils, or the metal blobs together.
     const roundBottom = /[aceogsCGOQS]/;
-    const dripEvery = m.box.width < 600 ? 3 : 2;
+    const small = size < 60;
+    const dripEvery = small ? 4 : m.box.width < 600 ? 3 : 2;
     let dripSpots = 0;
     m.spots.forEach((s, i) => {
       if (!/[a-z]/i.test(s.ch) || anchors.length >= 32) return;
@@ -308,7 +306,7 @@
         for (let y = s.top + margin; y < s.top + s.h + margin; y += 1) if (ink(x, y)) { if (!high || y < high[1]) high = [x, y]; break; }
       }
       if (low && !roundBottom.test(s.ch) && dripSpots++ % dripEvery === 0) anchors.push([low[0], low[1] - 1, 1]);
-      if (high && i % 5 === 2 && anchors.length < 32) anchors.push([high[0], high[1] + 1, -1]);
+      if (high && !small && i % 5 === 2 && anchors.length < 32) anchors.push([high[0], high[1] + 1, -1]);
     });
     const blur = Math.max(2, size * .022);
     const s2 = soft.getContext('2d');

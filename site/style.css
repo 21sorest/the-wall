@@ -16,6 +16,8 @@
   --button:#eef0f6;      /* main call-to-action */
   --button-ink:#08090c;
   --backdrop:#06070de3;
+  --focus:#e8eeff;--focus-width:2px;   /* keyboard focus ring */
+  --error:#ff9a8a;       /* import errors */
   --panel-radius:24px;--pill:30px;
   --panel-shadow:0 22px 90px #000d;
   --display:'Instrument Serif',Didot,'Bodoni 72',Georgia,serif;   /* titles and lists */
@@ -26,7 +28,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 body{background:var(--ground);color:var(--ink)}
-:focus-visible{outline:2px solid #e8eeff;outline-offset:2px}
+:focus-visible{outline:var(--focus-width) solid var(--focus);outline-offset:2px}
 
 /* Wall. The DOM covers stay for focus, screen readers and clicks; the sheet hides them. */
 #viewport{position:fixed;inset:0;overflow:hidden;touch-action:none}
@@ -77,7 +79,7 @@ body.sheet-on #wall{opacity:0}
 
 /* Dock: Albums, Artists, search and themes */
 #wall-switch{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;isolation:isolate;display:flex;align-items:center;gap:2px;padding:5px;border-radius:40px;backdrop-filter:blur(20px);box-shadow:0 10px 34px #000c}
-#wall-switch button{position:relative;white-space:nowrap;cursor:pointer;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--hover-line);padding:10px 15px;border-radius:var(--pill);border:1px solid transparent;background:none}
+#wall-switch button{position:relative;white-space:nowrap;cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--hover-line);padding:10px 15px;border-radius:var(--pill);border:1px solid transparent;background:none}
 #wall-switch button:hover{color:var(--ink)}
 #wall-switch button[aria-pressed=true]{color:var(--ink);background:var(--raised);border-color:var(--line);box-shadow:inset 0 1px #ffffff12}
 #wall-switch :is(#find,#theme-button){display:grid;place-items:center;width:40px;padding:0;border-left:0;border-radius:3px}
@@ -87,9 +89,9 @@ body.sheet-on #wall{opacity:0}
 #theme-button circle{fill:currentColor;stroke:none}
 
 /* Search and theme panels */
-:is(#finder,#theme-panel){position:fixed;z-index:301;bottom:78px;left:50%;transform:translateX(-50%);width:min(365px,92vw);padding:14px 12px 8px;border-radius:20px;color:var(--ink);box-shadow:0 18px 60px #000d;font:15px var(--body)}
+:is(#finder,#theme-panel){position:fixed;z-index:301;bottom:78px;left:50%;transform:translateX(-50%);width:min(365px,92vw);padding:14px 12px 8px;border-radius:min(20px,var(--panel-radius));color:var(--ink);box-shadow:0 18px 60px #000d;font:15px var(--body)}
 #theme-panel{width:min(300px,92vw);padding:10px}
-#theme-panel button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 8px;border:0;border-radius:12px;background:none;color:inherit;cursor:pointer;font:400 20px/1.1 var(--display);text-align:left}
+#theme-panel button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 8px;border:0;border-radius:min(12px,var(--panel-radius));background:none;color:inherit;cursor:pointer;font:400 20px/1.1 var(--display);text-align:left}
 #theme-panel button:hover,#theme-panel button[aria-pressed=true]{background:var(--raised)}
 #theme-panel button[aria-pressed=true]:after{content:"✓";margin-left:auto;font:500 12px var(--label);color:var(--muted)}
 [data-theme-pick] i{flex:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--swatch-a) 50%,var(--swatch-b) 50%);box-shadow:0 0 0 1px #ffffff40}
@@ -97,9 +99,9 @@ body.sheet-on #wall{opacity:0}
 #query::placeholder{color:var(--muted)}
 #query:focus{outline:none;border-bottom-color:var(--hover-line)}
 #matches{max-height:min(43svh,340px);overflow:auto;padding:6px 0}
-#matches button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:8px 6px;background:none;border:0;border-radius:10px;color:inherit;cursor:pointer;font:400 18px/1.15 var(--display)}
+#matches button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:8px 6px;background:none;border:0;border-radius:min(10px,var(--panel-radius));color:inherit;cursor:pointer;font:400 18px/1.15 var(--display)}
 #matches button:is(:hover,:focus-visible){background:var(--raised);outline:1px solid var(--ink)}
-#matches img{width:36px;height:36px;object-fit:contain;border-radius:2px}
+#matches img{flex:none;width:36px;height:36px;object-fit:contain;border-radius:2px;background:var(--raised)}
 #matches small{display:block;margin-top:4px;font:400 12px/1.3 var(--label);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 
 /* Album window. The chrome ring must not be clipped, so the window stays unclipped and its content scrolls. */
@@ -111,7 +113,7 @@ body.sheet-on #wall{opacity:0}
 .album-info{padding-top:15px;min-width:0}
 #album-cover{position:relative;z-index:1;display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:3px;box-shadow:0 18px 50px #000d}
 #album-cover[hidden]{display:none}
-#album-link{position:relative;z-index:1;display:block;width:max-content;max-width:100%;margin:22px auto 0;padding:10px 16px;border:1px solid var(--raised-line);border-radius:var(--pill);background:var(--raised);color:var(--ink);text-align:center;text-decoration:none;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase}
+#album-link{position:relative;z-index:1;display:block;width:max-content;max-width:100%;margin:22px auto 0;padding:10px 16px;border:1px solid var(--raised-line);border-radius:var(--pill);background:var(--raised);color:var(--ink);text-align:center;text-decoration:none;white-space:nowrap;font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase}
 :is(#album-link,#close-album,#close-make):hover{border-color:var(--hover-line)}
 /* app.js sets --longest (letters in the longest word) and --length. --fit is the
    display font's average letter width in em, so a long word or a long title gets
@@ -131,27 +133,27 @@ body.sheet-on #wall{opacity:0}
 .track-icon{font-size:10px;color:var(--muted);opacity:.5}
 
 /* Make your own: the corner button on a wall and the import screen */
-#make-own{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:302;padding:10px 16px;border-radius:var(--pill);color:var(--ink);cursor:pointer;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 34px #000c}
+#make-own{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:302;padding:10px 16px;border-radius:var(--pill);color:var(--ink);cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 34px #000c}
 #home{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:302;padding:8px 16px 9px;border-radius:var(--pill);color:var(--ink);text-decoration:none;font:400 20px/1 var(--display);box-shadow:0 10px 34px #000c}
 #make-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(560px,92vw);max-height:none;padding:42px 40px 34px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body)}
 #make-title{margin:0 0 14px;padding-bottom:.06em;font:400 clamp(40px,7vw,64px)/.92 var(--display);letter-spacing:-.025em;text-wrap:balance}
 .make-lede{margin:0 0 22px;color:var(--soft);font:italic 400 20px/1.3 var(--display)}
 .make-steps{margin:0 0 24px;padding:0;list-style:none;counter-reset:step}
 .make-steps li{counter-increment:step;display:flex;gap:16px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--line-faint);font:400 19px/1.3 var(--display);color:var(--ink)}
-.make-steps li:before{content:"0" counter(step);font:500 11px/1.2 var(--label);letter-spacing:.18em;color:var(--muted)}
-#get-csv,#hero-cta{display:block;width:max-content;max-width:100%;padding:12px 18px;border:1px solid var(--hover-line);border-radius:var(--pill);background:var(--button);color:var(--button-ink);text-decoration:none;cursor:pointer;font:500 11px/1 var(--label);letter-spacing:.16em;text-transform:uppercase}
+.make-steps li:before{content:"0" counter(step);font:500 12px/1.2 var(--label);letter-spacing:.18em;color:var(--muted)}
+#get-csv,#hero-cta{display:block;width:max-content;max-width:100%;padding:12px 18px;border:1px solid var(--hover-line);border-radius:var(--pill);background:var(--button);color:var(--button-ink);text-decoration:none;cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.16em;text-transform:uppercase}
 #get-csv{margin:0 0 18px}
 :is(#get-csv,#hero-cta):hover{filter:brightness(1.08)}
-#drop-zone{display:grid;place-items:center;gap:6px;padding:28px 16px;border:1px dashed var(--raised-line);border-radius:16px;background:var(--raised);text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+#drop-zone{display:grid;place-items:center;gap:6px;padding:28px 16px;border:1px dashed var(--raised-line);border-radius:min(16px,var(--panel-radius));background:var(--raised);text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
 #drop-zone:hover,#drop-zone.over,#drop-zone:focus-within{border-color:var(--ink)}
 #drop-zone strong{font:400 24px/1.1 var(--display);color:var(--ink)}
 #drop-zone span{font:500 12px/1.3 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 #csv-file{position:absolute;width:1px;height:1px;opacity:0}
-#make-status{min-height:1.5em;margin:12px 0 0;font:500 11px/1.5 var(--label);letter-spacing:.06em;color:var(--soft)}
-#make-status.error{color:#ff9a8a}
-#show-sample{margin-top:8px;padding:0;border:0;background:none;color:var(--hover-line);cursor:pointer;font:500 11px/1.5 var(--label);letter-spacing:.06em;text-decoration:underline;text-underline-offset:3px}
+#make-status{min-height:1.5em;margin:12px 0 0;font:500 13px/1.5 var(--label);letter-spacing:.04em;color:var(--soft)}
+#make-status.error{padding:10px 14px;border-radius:min(12px,var(--panel-radius));background:color-mix(in srgb,var(--error) 16%,transparent);color:var(--error);font:400 14px/1.45 var(--body);letter-spacing:0}
+#show-sample{margin-top:8px;padding:0;border:0;background:none;color:var(--hover-line);cursor:pointer;font:500 13px/1.5 var(--label);letter-spacing:.06em;text-decoration:underline;text-underline-offset:3px}
 #show-sample:hover{color:var(--ink)}
-#toast{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);transform:translateX(-50%);z-index:303;max-width:min(520px,92vw);margin:0;padding:10px 16px;border:1px solid var(--raised-line);border-radius:var(--pill);background:var(--raised);color:var(--ink);font:500 11px/1.4 var(--label);letter-spacing:.06em;text-align:center;box-shadow:0 10px 34px #000c}
+#toast{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);transform:translateX(-50%);z-index:303;max-width:min(520px,92vw);margin:0;padding:10px 16px;border:1px solid var(--raised-line);border-radius:var(--pill);background:var(--raised);color:var(--ink);font:500 13px/1.4 var(--label);letter-spacing:.04em;text-align:center;box-shadow:0 10px 34px #000c}
 #toast[hidden]{display:none}
 
 /* Landing page. The headline grows upward from a fixed line 40px below the
@@ -163,11 +165,12 @@ body.sheet-on #wall{opacity:0}
 #hero-title .w{white-space:nowrap}
 #hero-actions{position:fixed;left:50%;top:calc(50% + 64px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
 #hero-cta{padding:16px 26px;font-size:12px;box-shadow:0 12px 40px #0008}
-#hero-own{color:var(--soft);font:500 11px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-underline-offset:4px}
+#hero-own{color:var(--soft);font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-underline-offset:4px}
 #hero-own:hover{color:var(--ink)}
 #hero-own[hidden]{display:none}
 #theme-dots{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:302;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100vw - 32px)}
-#theme-dots button{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border:1px solid transparent;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 70%,transparent);color:var(--soft);cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px)}
+#theme-dots button{flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border:1px solid transparent;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 70%,transparent);color:var(--soft);cursor:pointer;letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px);
+  font:500 12px/1 'Geist Mono',ui-monospace,monospace}   /* one font in every theme, so the row keeps its width */
 #theme-dots button[aria-pressed=true]{color:var(--ink);border-color:var(--hover-line)}
 #theme-dots [data-theme-pick] i{width:16px;height:16px}
 
@@ -175,10 +178,15 @@ body.sheet-on #wall{opacity:0}
   #make-dialog{padding:34px 22px 26px}
   #album-dialog{padding:28px 18px 22px 20px;max-height:90svh}
   .album-layout{grid-template-columns:1fr;gap:18px}
-  .album-art{position:relative;width:180px;margin:auto;padding-top:20px}
+  /* The cover is small; the Spotify link gets the full width so it stays on one line. */
+  .album-art{position:relative;padding-top:20px}
+  #album-cover{width:180px;margin:auto}
   .album-info{padding-top:0}
   #album-title{padding-right:12px}
   /* The theme names stay; the row scrolls sideways and fades at the edge. */
+  /* A phone's Chrome headline is bigger, three or four lines over a darker scrim, so the liquid letters stay apart. */
+  [data-theme=chrome] #hero-title{font-size:clamp(48px,17vw,76px)}
+  [data-theme=chrome] #hero:before{background:radial-gradient(closest-side,#08090cfa 60%,#08090c00)}
   #theme-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 85%,#0000);mask:linear-gradient(90deg,#000 85%,#0000)}
 }
 @media(prefers-reduced-motion:reduce){
