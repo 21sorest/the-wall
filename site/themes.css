@@ -205,8 +205,10 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
 [data-theme=glass] .cover.active{box-shadow:0 22px 50px #000b,0 0 0 1px #ffffff55}
 /* Panels: dark tinted glass that blurs and bends what is behind it, with light on the rims. */
 [data-theme=glass] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#toast,#hero-cta){
-  border:0;background:var(--panel);box-shadow:var(--panel-shadow);
-  -webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:var(--glass)}
+  border:0;box-shadow:var(--panel-shadow);
+  -webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:var(--glass);
+  /* The wallpaper's colours tint every panel, over the dark glass. */
+  background:conic-gradient(from 200deg at 30% 120%,#ff5f8f38,#ffb3472e,#4fe3c12e,#3d8bff38,#9b5cff38,#ff5f8f38),var(--panel)}
 [data-theme=glass] :is(#album-dialog,#make-dialog){--panel:#161924d1}
 [data-theme=glass] :is(#album-dialog,#make-dialog)::backdrop{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 [data-theme=glass] #hero-cta{--panel:#ffffff30}
@@ -244,6 +246,11 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
   --display:'Roboto Flex',Roboto,system-ui,sans-serif;--label:'Roboto Flex',Roboto,system-ui,sans-serif;--body:'Roboto Flex',Roboto,system-ui,sans-serif;
   --primary:#0b57d0;--primary-container:#d3e3fd;--on-primary-container:#041e49;--on-secondary-container:#001d35;
 }
+/* Behind the grid, a few large Material 3 shapes (cookie, clover, pill, soft
+   triangle) in tonal colours, so the gaps are not a flat colour. They stay put. */
+body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' viewBox='0 0 1200 900'%3E%3Cpath transform='translate(170 170) scale(2.6)' fill='%23d3e3fd' d='M0-60C10-60 14-50 22-47S40-52 46-44 44-25 50-18 63-9 60 0 50 14 50 18 52 38 46 44 30 44 22 47 10 60 0 60-14 50-22 47-40 52-46 44-44 25-50 18-63 9-60 0-50-14-50-18-52-38-46-44-30-44-22-47-10-60 0-60z'/%3E%3Cg transform='translate(1030 300) rotate(20)' fill='%23c2e7ff'%3E%3Ccircle cx='-70' cy='0' r='95'/%3E%3Ccircle cx='70' cy='0' r='95'/%3E%3Ccircle cx='0' cy='-70' r='95'/%3E%3Ccircle cx='0' cy='70' r='95'/%3E%3C/g%3E%3Crect x='80' y='640' width='520' height='190' rx='95' transform='rotate(-14 340 735)' fill='%23e8def8'/%3E%3Cpath d='M900 600Q960 500 1020 600L1110 760Q1150 840 1060 840H880Q790 840 830 760Z' fill='%23d3e3fd'/%3E%3C/svg%3E") center/cover no-repeat}
+[data-theme=material] #viewport{z-index:1}
 /* Covers are cards on a tonal surface, the art in a thin inset with its own
    corners. On hover the card's corners open up and the art morphs into a
    scalloped cookie, one of the Material 3 Expressive shapes. The two clip-path

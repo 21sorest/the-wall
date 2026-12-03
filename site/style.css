@@ -170,7 +170,11 @@ body.sheet-on #wall{opacity:0}
    Liquid glass are left out: lettering.js redraws their letters on a canvas or in
    SVG from the plain font size, which would not follow this. */
 body:not([data-theme=chrome],[data-theme=glass]) #hero-title{font-size-adjust:cap-height .7}
+/* All-capitals headlines look bigger at the same cap height, so they get a smaller one. */
+body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{font-size-adjust:cap-height .52}
 #hero-title .w{white-space:nowrap}
+/* Two phrases, two lines: break after "Your music," in every theme. */
+#hero-title .w:nth-of-type(2):after{content:"\A";white-space:pre}
 #hero-actions{position:fixed;left:50%;top:calc(50% + 64px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
 #hero-cta{padding:16px 26px;font-size:12px;box-shadow:0 12px 40px #0008}
 /* A pill of the theme's panel colour keeps the link readable over the covers. */
