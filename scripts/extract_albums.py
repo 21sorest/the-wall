@@ -1,6 +1,5 @@
 import csv
 import json
-from collections import Counter, defaultdict
 from pathlib import Path
 
 
@@ -14,7 +13,8 @@ def extract(source, destination):
         if not uri:
             missing.append({'position': position, 'name': row['Track Name'], 'uri': row['Track URI']})
             continue
-        album = albums.setdefault(uri, {
+        # One album listed under several URIs (same name and artist) is merged under the first URI, as site/import.js does.
+        album = albums.setdefault((row['Album Name'].lower(), row['Album Artist Name(s)'].lower()), {
             'id': uri.rsplit(':', 1)[-1],
             'name': row['Album Name'],
             'artist': row['Album Artist Name(s)'],
@@ -31,21 +31,18 @@ def extract(source, destination):
             'artists': row['Artist Name(s)'], 'added_at': row['Added At'],
         })
     ordered = sorted(albums.values(), key=lambda album: (album['artist'].casefold(), album['name'].casefold()))
-    same_names = defaultdict(list)
     for album in ordered:
         album['playlist_entries'] = len(album['tracks'])
         album['unique_liked_tracks'] = len({track['uri'] for track in album['tracks']})
-        same_names[(album['artist'].casefold(), album['name'].casefold())].append(album['id'])
     result = {
         'playlist': 'everything.',
         'playlist_url': 'https://open.spotify.com/playlist/6GTmr3fR7hCumSDXAPsG1J',
         'source_file': str(source),
         'source_tracks': len(rows),
         'release_count': len(ordered),
-        'notes': 'Distinct Spotify releases, including singles, EPs and different editions. Release types are not supplied by the CSV. No editions have been merged.',
+        'notes': 'Distinct releases, including singles, EPs and differently named editions. Release types are not supplied by the CSV. Releases with the same name and artist are merged under the first album URI.',
         'tracks_without_album': missing,
         'releases_without_cover': [album['id'] for album in ordered if not album['cover_url']],
-        'same_artist_and_title_different_ids': [ids for ids in same_names.values() if len(ids) > 1],
         'albums': ordered,
     }
     assert sum(album['playlist_entries'] for album in ordered) + len(missing) == len(rows)
@@ -54,7 +51,7 @@ def extract(source, destination):
     target = destination / 'albums.json'
     target.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
     lines = [f"everything. | {len(ordered)} distinct Spotify releases from {len(rows)} playlist entries",
-             'Includes singles, EPs and different editions; these have not been merged.', '']
+             'Includes singles, EPs and differently named editions. Releases with the same name and artist are merged.', '']
     lines.extend(f"{album['artist']} - {album['name']} ({album['release_date']}) | {album['unique_liked_tracks']} unique liked tracks | {album['spotify_url']}" for album in ordered)
     (destination / 'album-list.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     saved = json.loads(target.read_text(encoding='utf-8'))

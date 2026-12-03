@@ -13,7 +13,7 @@
 
   // ---------- SVG filters ----------
   // feTurbulence with a seed that steps a few times a second makes lines "boil",
-  // like a cartoon redrawn every frame. glass-bend warps what is behind glass.
+  // like a cartoon redrawn every frame. glass-bend warps what is behind glass; glass-bend-soft warps less, for the headline.
   // With reduced motion the seed stops stepping.
   const defs = document.createElementNS(svgNS, 'svg');
   defs.setAttribute('aria-hidden', 'true');
@@ -27,7 +27,10 @@
   defs.innerHTML = boil('boil', 3, .03) + boil('boil-line', 4.5, .022) + `
     <filter id="glass-bend" x="0" y="0" width="100%" height="100%">
       <feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="1" seed="5" result="n"/>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="glass-bend-soft" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="1" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="10" xChannelSelector="R" yChannelSelector="G"/></filter>`;
   document.body.prepend(defs);
   const syncBoil = () => reduced.matches ? defs.pauseAnimations() : defs.unpauseAnimations();
   syncBoil();

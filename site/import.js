@@ -45,12 +45,16 @@
     }
     const get = (row, name) => (name in column ? row[column[name]] ?? '' : '').trim();
 
+    // Spotify sometimes lists one album under several URIs (a reissue, a single
+    // released early). Albums with the same name and artist are one album here,
+    // under the first URI; differently named editions stay apart.
     const albums = new Map();
     let skipped = 0;
     for (const row of rows) {
       const uri = get(row, 'Album URI');
       if (!uri) { skipped++; continue; }   // local files and podcast episodes have no album
-      let album = albums.get(uri);
+      const key = get(row, 'Album Name').toLowerCase() + '|' + get(row, 'Album Artist Name(s)').toLowerCase();
+      let album = albums.get(key);
       if (!album) {
         const id = lastPart(uri);
         album = {
@@ -58,7 +62,7 @@
           artist_uris: get(row, 'Album Artist URI(s)'), release_date: get(row, 'Album Release Date'),
           cover_url: get(row, 'Album Image URL'), spotify_url: 'https://open.spotify.com/album/' + id, tracks: [],
         };
-        albums.set(uri, album);
+        albums.set(key, album);
       }
       if (!album.cover_url) album.cover_url = get(row, 'Album Image URL');
       album.tracks.push({name: get(row, 'Track Name'), uri: get(row, 'Track URI'), artists: get(row, 'Artist Name(s)')});

@@ -89,7 +89,7 @@
   // brightness of the cover under the cell's centre.
   const vec2 CH = vec2(7., 12.);
   const vec3 PHOSPHOR = vec3(.25, 1., .45);
-  vec3 terminal(vec3 art, float inside, float hov, vec2 fExact){
+  vec3 terminal(vec3 art, float inside, float hov, vec2 fExact, float artReady){
     vec2 cs = (floor(vRest / CH) + .5) * CH;
     vec2 inCell = fract(vRest / CH);
     vec2 c = cs + uCam, f, g;
@@ -102,7 +102,7 @@
       float lum = pow(dot(a, vec3(.299, .587, .114)), .85);
       float idx = floor(clamp(lum, 0., .999) * 10.);
       float glyph = texture(uGlyph, vec2((idx + inCell.x) / 10., inCell.y)).r;
-      col += PHOSPHOR * glyph * (.25 + .9 * lum);
+      col += PHOSPHOR * glyph * (.25 + .9 * lum) * ready;   // blank until the picture arrives
     } else {
       // Faint dots mark the gutters.
       col += PHOSPHOR * .05 * step(length(inCell - .5), .12);
@@ -113,7 +113,7 @@
       float shown = step(y, uDecode);
       float scanline = .88 + .12 * sin(gl_FragCoord.y * 3.14159);
       vec3 real = art * vec3(.8, 1., .85) * scanline;
-      col = mix(col, real, shown * inside);
+      col = mix(col, real, shown * inside * artReady);
       col += PHOSPHOR * inside * .8 * exp(-abs(y - uDecode) * uTile / 2.) * step(uDecode, .999);
     }
     return col;
@@ -133,7 +133,7 @@
     float inside = inX * inY;
 
     float hov = uHoverOn * float(all(equal(g, uHover)));
-    if (uMode > .5) { outColor = vec4(terminal(art, inside, hov, f), 1.); return; }
+    if (uMode > .5) { outColor = vec4(terminal(art, inside, hov, f, ready), 1.); return; }
     vec3 n = normalize(vec3(-vGrad * uNormal, 1.));
     float slope = length(vGrad * uNormal);
     float spec = max(0., studio(n) - studio(vec3(0., 0., 1.)));
@@ -234,20 +234,44 @@
   let atlasItems = null, gen = 0, levels = new Uint8Array(0), loading = new Uint8Array(0), shown = new Uint8Array(0), unmipped = [];
   let slotOf = new Int32Array(0), owner = new Int32Array(CAPACITY), seen = new Uint32Array(CAPACITY), nextFree = 0, round = 0;
   let inflight = 0, mipDirty = false, lastMip = 0, loadsStarted = 0, lookupDirty = false;
-  const LIMIT = 12;
+  const LIMIT = 24;
 
+  // Pictures stay in the atlas when the items change, so switching between
+  // Albums and Artists, or to a new collection, only loads the ones not there
+  // yet. stash maps a slot to the picture it holds: {key, level, shown}. A
+  // picture's key is its URL, or the cover URLs of an artist collage.
+  const stash = new Map();
+  const pictureKey = item => item.kind === 'artist' && !item.image_url && item.covers.length > 1 ? item.covers.join() : item.cover_url || '';
   function resetAtlas() {
+    if (atlasItems) for (let s = 0; s < nextFree; s++) {
+      const old = owner[s];
+      if (old >= 0 && levels[old]) stash.set(s, {key: pictureKey(atlasItems[old]), level: levels[old], shown: shown[old]});
+      else if (old >= 0) stash.delete(s);
+    } else {
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
     gen++;
     atlasItems = items;
     levels = new Uint8Array(items.length);
     loading = new Uint8Array(items.length);
     shown = new Uint8Array(items.length);
     slotOf = new Int32Array(items.length).fill(-1);
-    owner.fill(-1); seen.fill(0); nextFree = 0; unmipped = [];
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, atlasTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ATLAS, ATLAS, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    // seen stays: when the atlas is full, slots the last view showed are the last to go.
+    owner.fill(-1); unmipped = [];
+    const slotByKey = new Map([...stash].map(([slot, picture]) => [picture.key, slot]));
+    items.forEach((item, index) => {
+      const key = pictureKey(item), slot = slotByKey.get(key);
+      if (slot === undefined) return;
+      slotByKey.delete(key);   // one item per slot
+      const picture = stash.get(slot);
+      stash.delete(slot);
+      slotOf[index] = slot; owner[slot] = index; levels[index] = picture.level; shown[index] = picture.shown;
+      if (!picture.shown) { unmipped.push(index); mipDirty = true; }
+    });
+    lookupDirty = true;
   }
   function upload(s) {
     gl.activeTexture(gl.TEXTURE0);
@@ -327,7 +351,7 @@
       const old = owner[slot];
       slotOf[old] = -1; levels[old] = 0; shown[old] = 0;
     }
-    owner[slot] = index; slotOf[index] = slot; seen[slot] = 0;
+    owner[slot] = index; slotOf[index] = slot; seen[slot] = 0; stash.delete(slot);
     lookupDirty = true;
     return slot;
   }

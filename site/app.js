@@ -30,6 +30,12 @@ function prepareCollection(data) {
 }
 function showCollection(data) {
   collections = prepareCollection(data);
+  // A wall with no artists (a CSV without artist URIs) has no Artists view.
+  if (!collections.artists.length) mode = 'albums';
+  document.querySelectorAll('#wall-switch [data-mode]').forEach(tab => {
+    tab.setAttribute('aria-pressed',String(tab.dataset.mode === mode));
+    if (tab.dataset.mode === 'artists') tab.hidden = !collections.artists.length;
+  });
   items = collections[mode];
   if (!wall.childElementCount) return;   // first load: the call to layout() at the end builds the wall
   cancelAnimationFrame(frame); frame = 0; previousTime = 0;
@@ -59,16 +65,23 @@ function assignItems(count) {
     }
     return false;
   };
-  for (let start = n; start < count; start += n) {
+  for (let start = n; n && start < count; start += n) {
     const block = shuffle(Array.from({length: n}, (_,i) => i), random);
     for (let k = 0; k < n && start + k < count; k++) {
-      const swap = block.findIndex((item,j) => j >= k && !besideItself(start + k,item));
+      const fits = item => !besideItself(start + k,item);
+      const swap = block.findIndex((item,j) => j >= k && fits(item));
       if (swap > k) [block[k], block[swap]] = [block[swap], block[k]];
-      map[start + k] = block[k];
+      // Near a block's end few items are left. Reuse one placed earlier rather than put a cover beside itself.
+      map[start + k] = swap >= 0 ? block[k] : block.find(fits) ?? block[k];
     }
   }
   return map;
 }
+// Spotify serves each picture in several sizes; the id says which. Albums: 64 or
+// 300px instead of 640. Artists: 160 or 320px instead of 640.
+const picture = (url, sharp) => url.replace('ab67616d0000b273',sharp ? 'ab67616d00001e02' : 'ab67616d00004851').replace('ab6761610000e5eb',sharp ? 'ab67616100005174' : 'ab6761610000f178');
+// Bigger covers (a small wall, or a sharp screen) need the sharper picture from the start.
+const needSharp = () => tile * devicePixelRatio > 124;
 // Only one cover is in the tab order; arrow keys move between covers.
 let rover = 0;
 function createCell(index) {
@@ -92,20 +105,24 @@ function createCell(index) {
     const art = document.createElement('span'); art.className = 'artist-collage'; art.setAttribute('aria-hidden','true');
     for (let i=0;i<4;i++) {
       const image = document.createElement('img');
-      image.src = album.covers[i % album.covers.length].replace('ab67616d0000b273','ab67616d00004851');
+      image.src = picture(album.covers[i % album.covers.length],false);
       image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
       art.append(image);
     }
     cell.append(art);
   } else if (album.cover_url) {
     const image = document.createElement('img');
-    // A small wall's bigger covers need the sharper picture from the start.
-    image.src = album.cover_url.replace('ab67616d0000b273',tile > 124 ? 'ab67616d00001e02' : 'ab67616d00004851');
-    image.dataset.full = album.cover_url.replace('ab67616d0000b273','ab67616d00001e02');
+    cell.sharp = needSharp();
+    image.src = picture(album.cover_url,cell.sharp);
+    if (!cell.sharp) image.dataset.full = picture(album.cover_url,true);
     image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
+    // A picture that arrives after the cover is drawn fades in over the empty tile.
+    image.addEventListener('load', () => {
+      if (!reducedMotion.matches) image.animate({opacity: [0, getComputedStyle(image).opacity]}, {duration: 260, easing: 'ease-out'});
+    }, {once:true});
     image.addEventListener('error', () => {
       if (album.kind === 'artist' && album.image_url && album.covers[0]) {
-        image.src = album.covers[0].replace('ab67616d0000b273','ab67616d00004851');
+        image.src = picture(album.covers[0],false);
         delete image.dataset.full;
         image.addEventListener('error',() => {image.remove(); cell.classList.add('missing');},{once:true});
       } else {image.remove(); cell.classList.add('missing');}
@@ -125,6 +142,15 @@ function createCell(index) {
     wake();
   });
   return cell;
+}
+// Swap in a fresh cell for grid cell index, keeping its place and keyboard focus.
+function renewCell(index) {
+  const old = cells[index], fresh = createCell(index), focused = document.activeElement === old;
+  fresh.style.translate = old.style.translate;
+  fresh.inView = old.inView;
+  old.replaceWith(fresh);
+  cells[index] = fresh;
+  if (focused) fresh.focus({preventScroll: true});
 }
 let hoverIndex = -1, hoverShift = {x: 0, y: 0};
 function clearHover() {
@@ -166,9 +192,11 @@ function layout() {
   const count = columns * rows;
   if (rover >= items.length) rover = 0;
   cellItems = assignItems(count);
-  // The repeats depend on the grid's shape, so a reused cell may need another cover.
+  // The repeats depend on the grid's shape, so a reused cell may need another
+  // cover. A bigger tile may need the sharper picture.
+  const sharp = needSharp();
   for (let i = 0; i < Math.min(cells.length,count); i++) {
-    if (cells[i].item !== cellItems[i]) { const fresh = createCell(i); cells[i].replaceWith(fresh); cells[i] = fresh; }
+    if (cells[i].item !== cellItems[i] || (cells[i].sharp !== undefined && cells[i].sharp !== sharp)) renewCell(i);
   }
   while (cells.length < count) {const cell = createCell(cells.length); cells.push(cell); wall.append(cell);}
   while (cells.length > count) cells.pop().remove();
@@ -282,11 +310,12 @@ function paint() {
 }
 function tick(time) {
   frame = 0;
-  if (albumDialog.open || makeDialog.open) return;   // closing either one wakes the loop again
+  if (albumDialog.open || makeDialog.open) { previousTime = 0; return; }   // closing either one wakes the loop again
   const elapsed = previousTime ? Math.min(120,time - previousTime) : 16.67;
   previousTime = time;
   let moving = false;
-  if (landing && !drag && !reducedMotion.matches) {
+  // A cover focused from the keyboard holds the landing wall still, so it stays on screen.
+  if (landing && !drag && !reducedMotion.matches && !document.activeElement?.matches('.cover:focus-visible')) {
     // The landing page's sample wall pans slowly on its own, turning gently.
     const t = time / 1000;
     const heading = .5 + .9 * Math.sin(t * .045) + .35 * Math.sin(t * .017 + 1);
@@ -373,11 +402,14 @@ wall.addEventListener('keydown', event => {
   const step = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-columns, ArrowDown:columns}[event.key];
   if (!cell || !step || event.altKey || event.ctrlKey || event.metaKey) return;
   event.preventDefault();
-  const n = items.length, k = cell.item, col = k % columns;
+  const n = items.length, k = cells.indexOf(cell), col = k % columns;
   let next = k + step;
-  if (next < 0 || next >= n) next = Math.abs(step) === 1 ? wrap(next,n) : step > 0 ? col : col + Math.floor((n - 1 - col) / columns) * columns;
+  // A repeat (focused by a click) moves to the cover beside it on screen.
+  if (k >= n) next = Math.abs(step) === 1 ? k - col + wrap(col + step,columns) : wrap(Math.floor(k / columns) + Math.sign(step),rows) * columns + col;
+  else if (next < 0 || next >= n) next = Math.abs(step) === 1 ? wrap(next,n) : step > 0 ? col : col + Math.floor((n - 1 - col) / columns) * columns;
   cells[next].focus();
 });
+if (landing) wall.addEventListener('focusout', wake);   // the landing wall pans again
 viewport.addEventListener('pointerleave', () => {pointer = null; clearHover();});
 document.addEventListener('mouseleave', () => {pointer = null; clearHover();});
 window.addEventListener('blur', () => {pointer = null; clearHover();});
@@ -461,7 +493,7 @@ function showMatches() {
   for (const item of results) {
     const row = document.createElement('button');
     const img = document.createElement('img');
-    if (item.cover_url) img.src = item.cover_url;
+    if (item.cover_url) img.src = picture(item.cover_url,false);
     img.alt = ''; img.loading = 'lazy';
     const label = document.createElement('span');
     label.textContent = item.name;
@@ -504,6 +536,13 @@ const sampleButton = document.querySelector('#show-sample');
 const toast = document.querySelector('#toast');
 const STORAGE_KEY = 'thewall:collection';
 let ownWall = null;
+// A phone has nothing to drag a file from, so the import screen talks about tapping.
+if (matchMedia('(pointer: coarse)').matches) {
+  makeDialog.querySelector('.make-lede').textContent = 'Turn a Spotify playlist into a wall of album covers. Export the playlist as a CSV with Exportify, then choose the file here.';
+  makeDialog.querySelector('.make-steps li:last-child').textContent = 'Come back to this tab and choose the file below.';
+  dropZone.querySelector('strong').textContent = 'Choose your CSV';
+  dropZone.querySelector('span').textContent = 'Tap to pick it from Downloads';
+}
 
 function readSaved() {
   try { const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); return saved?.albums?.length ? saved : null; }
@@ -555,15 +594,14 @@ function showArtistPhoto(id, url) {
   item.image_url = item.cover_url = url;
   window.wallSheet?.refresh(item);
   if (mode !== 'artists') return;
-  // DOM wall (no WebGL2): rebuild the covers that show this artist.
-  cells.forEach((cell, index) => {
-    if (cell.dataset.album !== id) return;
-    const fresh = createCell(index);
-    fresh.style.translate = cell.style.translate;
-    fresh.inView = cell.inView;
-    cell.replaceWith(fresh);
-    cells[index] = fresh;
-  });
+  // DOM wall: rebuild the covers that show this artist once the photo has
+  // loaded, so they never stand empty while it downloads.
+  const photo = new Image();
+  photo.onload = () => {
+    if (mode !== 'artists') return;
+    cells.forEach((cell, index) => { if (cell.dataset.album === id) renewCell(index); });
+  };
+  photo.src = picture(url,needSharp());
 }
 async function lookUpArtistPhotos(saved) {
   const run = ++photoRun;

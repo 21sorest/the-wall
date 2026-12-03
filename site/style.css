@@ -18,6 +18,7 @@
   --backdrop:#06070de3;
   --focus:#e8eeff;--focus-width:2px;   /* keyboard focus ring */
   --error:#ff9a8a;       /* import errors */
+  --empty:#342d30;       /* a cover whose picture has not loaded yet */
   --panel-radius:24px;--pill:30px;
   --panel-shadow:0 22px 90px #000d;
   --display:'Instrument Serif',Didot,'Bodoni 72',Georgia,serif;   /* titles and lists */
@@ -35,7 +36,7 @@ body{background:var(--ground);color:var(--ink)}
 #wall{position:absolute;inset:0;isolation:isolate}
 .cover{position:absolute;left:0;top:0;display:block;border:0;padding:0;cursor:pointer;width:var(--tile);height:var(--tile);background:#08090b;text-decoration:none;transform:translate3d(var(--dx,0px),var(--dy,0px),0) scale(var(--scale,1));z-index:var(--z,0);transition:transform 140ms cubic-bezier(.2,.7,.2,1);-webkit-tap-highlight-color:transparent}
 .cover:focus-visible{z-index:200}
-.cover>img,.artist-collage{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#342d30;user-select:none;-webkit-user-drag:none}
+.cover>img,.artist-collage{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:var(--empty);user-select:none;-webkit-user-drag:none}
 .artist-collage{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:1px}
 .artist-collage img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;user-select:none;-webkit-user-drag:none}
 .cover.missing{background:radial-gradient(circle,#dad1bc 0 9%,#4d375b 10% 19%,#121017 20% 42%,#3c3047 43% 44%,#16111c 45% 60%,#63516e 61% 62%,#282030 63%);box-shadow:inset 0 0 0 1px #ffffff19}
@@ -82,7 +83,7 @@ body.sheet-on #wall{opacity:0}
 #wall-switch button{position:relative;white-space:nowrap;cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;color:var(--hover-line);padding:10px 15px;border-radius:var(--pill);border:1px solid transparent;background:none}
 #wall-switch button:hover{color:var(--ink)}
 #wall-switch button[aria-pressed=true]{color:var(--ink);background:var(--raised);border-color:var(--line);box-shadow:inset 0 1px #ffffff12}
-#wall-switch :is(#find,#theme-button){display:grid;place-items:center;width:40px;padding:0;border-left:0;border-radius:3px}
+#wall-switch :is(#find,#theme-button){display:grid;place-items:center;width:40px;padding:0;border-left:0;border-radius:var(--pill)}
 #find i{position:relative;width:14px;height:14px;border:1.6px solid currentColor;border-radius:50%}
 #find i:after{content:"";position:absolute;width:7px;height:2px;background:currentColor;transform:rotate(45deg);left:9px;top:11px}
 #theme-button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
@@ -165,7 +166,8 @@ body.sheet-on #wall{opacity:0}
 #hero-title .w{white-space:nowrap}
 #hero-actions{position:fixed;left:50%;top:calc(50% + 64px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
 #hero-cta{padding:16px 26px;font-size:12px;box-shadow:0 12px 40px #0008}
-#hero-own{color:var(--soft);font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-underline-offset:4px}
+/* A pill of the theme's panel colour keeps the link readable over the covers. */
+#hero-own{padding:10px 16px;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--soft);font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
 #hero-own:hover{color:var(--ink)}
 #hero-own[hidden]{display:none}
 #theme-dots{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:302;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100vw - 32px)}
@@ -187,7 +189,8 @@ body.sheet-on #wall{opacity:0}
   /* A phone's Chrome headline is bigger, three or four lines over a darker scrim, so the liquid letters stay apart. */
   [data-theme=chrome] #hero-title{font-size:clamp(48px,17vw,76px)}
   [data-theme=chrome] #hero:before{background:radial-gradient(closest-side,#08090cfa 60%,#08090c00)}
-  #theme-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 85%,#0000);mask:linear-gradient(90deg,#000 85%,#0000)}
+  /* The end padding and scroll padding match the fade, so the current theme always scrolls clear of it. */
+  #theme-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:15%;scroll-padding-right:15%;-webkit-mask:linear-gradient(90deg,#000 85%,#0000);mask:linear-gradient(90deg,#000 85%,#0000)}
 }
 @media(prefers-reduced-motion:reduce){
   .cover,.cover:after,#liked-tracks a,body{transition:none}
