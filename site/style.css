@@ -1,6 +1,9 @@
 /* Layout shared by every theme, written in tokens. The defaults below are the
    Chrome theme; themes.css sets other values per [data-theme] and adds each
    theme's own effects. Rules marked [data-theme=chrome] are chrome-only. */
+/* No scrollbars anywhere: lists and windows still scroll with the wheel, touch and keys. */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
 :root{
   color-scheme:dark;background:#08090c;
   --ground:#08090c;      /* page behind the wall */
@@ -109,7 +112,7 @@ body.sheet-on #wall{opacity:0}
 #album-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(900px,94vw);max-height:86svh;padding:38px 30px 30px 38px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body);overscroll-behavior:contain}
 :is(#album-dialog,#make-dialog)::backdrop{background:var(--backdrop)}
 :is(#close-album,#close-make){position:absolute;top:16px;right:16px;width:34px;height:34px;border:1px solid var(--raised-line);border-radius:50%;background:var(--raised);color:var(--ink);font:300 22px/1 system-ui;cursor:pointer;z-index:3}
-.album-layout{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:34px;align-items:start;max-height:calc(86svh - 80px);overflow:auto;padding-right:8px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--raised-line) transparent}
+.album-layout{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:34px;align-items:start;max-height:calc(86svh - 80px);overflow:auto;padding-right:8px;overscroll-behavior:contain}
 .album-art{position:sticky;top:0;isolation:isolate}
 .album-info{padding-top:15px;min-width:0}
 #album-cover{position:relative;z-index:1;display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:3px;box-shadow:0 18px 50px #000d}
@@ -190,7 +193,7 @@ body.sheet-on #wall{opacity:0}
   [data-theme=chrome] #hero-title{font-size:clamp(48px,17vw,76px)}
   [data-theme=chrome] #hero:before{background:radial-gradient(closest-side,#08090cfa 60%,#08090c00)}
   /* The end padding and scroll padding match the fade, so the current theme always scrolls clear of it. */
-  #theme-dots{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-right:15%;scroll-padding-right:15%;-webkit-mask:linear-gradient(90deg,#000 85%,#0000);mask:linear-gradient(90deg,#000 85%,#0000)}
+  #theme-dots{flex-wrap:nowrap;overflow-x:auto;padding-right:15%;scroll-padding-right:15%;-webkit-mask:linear-gradient(90deg,#000 85%,#0000);mask:linear-gradient(90deg,#000 85%,#0000)}
 }
 @media(prefers-reduced-motion:reduce){
   .cover,.cover:after,#liked-tracks a,body{transition:none}

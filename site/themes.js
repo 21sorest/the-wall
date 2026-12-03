@@ -3,7 +3,7 @@
 // themes.css holds the colours and type. Load this before app.js.
 //
 // renderer 'sheet': sheet.js draws the wall in WebGL. Chrome bends it like
-//   liquid metal; Terminal draws it flat as ASCII. Without WebGL2 these fall back
+//   liquid metal; Terminal draws it flat as VHS tape. Without WebGL2 these fall back
 //   to the DOM wall.
 // renderer 'dom': every cover is its own element, styled by CSS.
 // rings: the liquid-metal panel borders from rings.js (Chrome only).
@@ -23,7 +23,7 @@ window.THEMES = {
   glass: {label: 'Liquid glass', renderer: 'dom', gap: 20, stagger: 0, density: 160,
     hover: {radius: 0, scale: 1.2}, swatch: ['#1a1d29', '#dfe8ff']},
   material: {label: 'Material', renderer: 'dom', gap: 14, stagger: 0, density: 155,
-    hover: {radius: 0, scale: 1.1}, swatch: ['#fef7ff', '#6750a4']},
+    hover: {radius: 0, scale: 1.04}, swatch: ['#f8fafd', '#0b57d0']},
   terminal: {label: 'Terminal', renderer: 'sheet', sheet: 'terminal', gap: 14, stagger: 0, density: 150,
     hover: {radius: 0, scale: 1}, swatch: ['#020a04', '#3dff6e']},
 };

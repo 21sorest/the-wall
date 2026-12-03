@@ -11,9 +11,9 @@
 // chrome: spring-damper sim on a node grid (in-plane offset + height)
 //         + hover lens that follows the cursor on a spring
 //         + edge bunching driven by camera velocity, lit like polished metal.
-// terminal: flat. Every cover is drawn as green ASCII characters picked by
-//         brightness; the hovered cover decodes into its real pixels, top
-//         to bottom.
+// terminal: flat. Every cover plays like a worn VHS tape on a green CRT:
+//         tinted, scan lines, colour bleed and grain. The hovered cover
+//         brightens and a scan line sweeps down it once.
 // Other themes, no WebGL2, or a lost context: the DOM wall runs instead.
 (() => {
   const canvas = document.createElement('canvas');
@@ -57,7 +57,7 @@
   const fs = `#version 300 es
   precision highp float;
   in vec2 vRest; in vec2 vGrad; in float vLens;
-  uniform sampler2D uAtlas, uLookup, uGlyph;
+  uniform sampler2D uAtlas, uLookup;
   uniform vec2 uCam, uGrid, uHover;
   uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uStagger, uDecode;
   out vec4 outColor;
@@ -85,37 +85,26 @@
   vec3 placeholder(vec2 g){
     return vec3(.13, .14, .16) * (.7 + .6 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453));
   }
-  // Terminal: each 7x12 px character cell shows one glyph, chosen by the
-  // brightness of the cover under the cell's centre.
-  const vec2 CH = vec2(7., 12.);
+  // Terminal: the cover as a worn VHS tape on a green CRT. The red channel
+  // bleeds a little to the right, rows are scan lines, and grain sits on top.
   const vec3 PHOSPHOR = vec3(.25, 1., .45);
-  vec3 terminal(vec3 art, float inside, float hov, vec2 fExact, float artReady){
-    vec2 cs = (floor(vRest / CH) + .5) * CH;
-    vec2 inCell = fract(vRest / CH);
-    vec2 c = cs + uCam, f, g;
-    float ready;
-    vec2 uv = atlasUv(c, f, g, ready);
-    bool onCover = f.x >= 0. && f.y >= 0. && f.x < uTile && f.y < uTile;
-    vec3 col = vec3(.004, .02, .008);
-    if (onCover) {
-      vec3 a = mix(placeholder(g), textureLod(uAtlas, uv, log2(CH.y * INNER / uTile)).rgb, ready);
-      float lum = pow(dot(a, vec3(.299, .587, .114)), .85);
-      float idx = floor(clamp(lum, 0., .999) * 10.);
-      float glyph = texture(uGlyph, vec2((idx + inCell.x) / 10., inCell.y)).r;
-      col += PHOSPHOR * glyph * (.25 + .9 * lum) * ready;   // blank until the picture arrives
-    } else {
-      // Faint dots mark the gutters.
-      col += PHOSPHOR * .05 * step(length(inCell - .5), .12);
-    }
-    if (hov > 0.) {
-      // The hovered cover decodes row by row with a bright scan line at the front.
-      float y = fExact.y / uTile;
-      float shown = step(y, uDecode);
-      float scanline = .88 + .12 * sin(gl_FragCoord.y * 3.14159);
-      vec3 real = art * vec3(.8, 1., .85) * scanline;
-      col = mix(col, real, shown * inside * artReady);
-      col += PHOSPHOR * inside * .8 * exp(-abs(y - uDecode) * uTile / 2.) * step(uDecode, .999);
-    }
+  vec3 terminal(vec3 art, vec2 c, vec2 grad, float inside, float hov, vec2 f, float ready){
+    vec2 f2, g2;
+    float r2;
+    float bleed = textureGrad(uAtlas, atlasUv(c - vec2(2.5, 0.), f2, g2, r2), grad.xy, grad.xy).r;
+    vec3 tape = vec3(mix(art.r, bleed, .7), art.g, art.b);
+    float lum = dot(tape, vec3(.299, .587, .114));
+    vec3 green = mix(tape, PHOSPHOR * lum * 1.4, .55 - .4 * hov);
+    float scan = .78 + .22 * sin(gl_FragCoord.y * 3.14159);
+    float grain = fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.9898, 78.233))) * 43758.5453) - .5;
+    vec3 col = (green * (.72 + .33 * hov) + grain * .06) * scan;
+    vec3 empty = vec3(.02, .07, .03);
+    col = mix(empty, col, ready);
+    vec2 dots = fract(vRest / 12.) - .5;   // faint dots mark the gutters
+    vec3 gutter = vec3(.004, .02, .008) + PHOSPHOR * .05 * step(length(dots), .12);
+    col = mix(gutter, col, inside);
+    // The hovered cover gets one bright scan line sweeping down it.
+    col += PHOSPHOR * inside * hov * .8 * exp(-abs(f.y / uTile - uDecode) * uTile / 2.) * step(uDecode, .999);
     return col;
   }
   void main(){
@@ -133,7 +122,7 @@
     float inside = inX * inY;
 
     float hov = uHoverOn * float(all(equal(g, uHover)));
-    if (uMode > .5) { outColor = vec4(terminal(art, inside, hov, f, ready), 1.); return; }
+    if (uMode > .5) { outColor = vec4(terminal(art, c, dFdx(c) * s, inside, hov, f, ready), 1.); return; }
     vec3 n = normalize(vec3(-vGrad * uNormal, 1.));
     float slope = length(vGrad * uNormal);
     float spec = max(0., studio(n) - studio(vec3(0., 0., 1.)));
@@ -159,7 +148,7 @@
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); console.warn(gl.getProgramInfoLog(prog)); return; }
   gl.useProgram(prog);
   const U = {};
-  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uStagger', 'uGlyph', 'uDecode']) U[name] = gl.getUniformLocation(prog, name);
+  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uStagger', 'uDecode']) U[name] = gl.getUniformLocation(prog, name);
   const A = {};
   for (const name of ['aRest', 'aPos', 'aGrad', 'aLens']) A[name] = gl.getAttribLocation(prog, name);
   const vao = gl.createVertexArray();
@@ -174,28 +163,6 @@
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
   gl.uniform1i(U.uAtlas, 0);
   gl.uniform1i(U.uLookup, 1);
-  gl.uniform1i(U.uGlyph, 2);
-
-  // ---------- terminal glyphs: ten characters from dark to bright ----------
-  const glyphTex = gl.createTexture();
-  {
-    const RAMP = ' .:-=+*#%@', gw = 14, gh = 24;
-    const gc = document.createElement('canvas');
-    gc.width = gw * RAMP.length; gc.height = gh;
-    const g2 = gc.getContext('2d');
-    g2.fillStyle = '#000'; g2.fillRect(0, 0, gc.width, gc.height);
-    g2.fillStyle = '#fff'; g2.font = 'bold 21px ui-monospace, Consolas, monospace';
-    g2.textAlign = 'center'; g2.textBaseline = 'middle';
-    [...RAMP].forEach((ch, i) => g2.fillText(ch, i * gw + gw / 2, gh / 2 + 1));
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, glyphTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gc);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.activeTexture(gl.TEXTURE0);
-  }
 
   // ---------- atlas ----------
   const atlasTex = gl.createTexture();
@@ -623,7 +590,7 @@
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
   const stagger = () => window.wallTheme?.stagger || 0;
 
-  // Terminal: when the hovered cover changes, it decodes again from the top.
+  // Terminal: when the hovered cover changes, its scan line sweeps again from the top.
   let decodeKey = '', decodeStart = 0;
   const DECODE_MS = 380;
 
@@ -736,9 +703,6 @@
     gl.uniform1f(U.uMode, window.wallTheme?.sheet === 'terminal' ? 1 : 0);
     gl.uniform1f(U.uStagger, stagger());
     gl.uniform1f(U.uDecode, Math.min(1, (now - decodeStart) / DECODE_MS));
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, glyphTex);
-    gl.activeTexture(gl.TEXTURE0);
     gl.drawElements(gl.TRIANGLES, (gcols - 1) * (grows - 1) * 6, gl.UNSIGNED_INT, 0);
   }
 

@@ -228,7 +228,8 @@
     float F = field(p);
     float aa = max(fwidth(F), .3);
     float alpha = clamp(.5 - F / aa, 0., 1.);
-    float shadow = .45 * exp(-max(F, 0.) / (uFont * .05)) * (1. - alpha);
+    // F levels off at about .94 * uBlur far from the letters; fade the shadow out before that, or it tints the whole canvas into a visible box.
+    float shadow = .45 * exp(-max(F, 0.) / (uFont * .05)) * (1. - alpha) * (1. - smoothstep(0., uBlur * .85, F));
     if (alpha <= 0. && shadow < .01) discard;
     vec3 col = vec3(0.);
     if (alpha > 0.) {
