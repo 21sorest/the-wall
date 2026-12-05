@@ -241,7 +241,7 @@ function layout(resize) {
   viewWidth = width; viewHeight = height; rowShift = look.rowShift; columnShift = look.columnShift;
   // A small collection gets bigger covers, so each one repeats less on screen.
   // The size limits follow the density setting, so fewer or more covers still works on any screen.
-  const perScreen = Math.min(look.density, Math.max(30, items.length)), size = Math.sqrt(theme.density / look.density);
+  const perScreen = Math.min(look.density, Math.max(30 * look.density / theme.density, items.length)), size = Math.sqrt(theme.density / look.density);
   tile = Math.round(clamp(Math.sqrt(width * height / perScreen),64 * size,(perScreen < look.density ? 200 : 124) * size));
   pitch = tile + theme.gap;
   columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
@@ -343,7 +343,7 @@ function paint() {
   const radius = still ? 0 : hover.radius;
   for (let r = row - radius; r <= row + radius; r++) {
     for (let c = col - radius; c <= col + radius; c++) {
-      const dx = (c - col) * pitch, dy = (r - row) * pitch;
+      const dx = (c - col + (wrap(r,2) - wrap(row,2)) * rowShift) * pitch, dy = (r - row + (wrap(c,2) - wrap(col,2)) * columnShift) * pitch;
       const strength = Math.max(0,1 - Math.hypot(dx,dy) / (pitch * (radius + .5)));
       const selected = r === row && c === col;
       if (!strength || (!changed && !selected)) continue;
@@ -928,6 +928,7 @@ function themeButtons(container, onPick) {
   markTheme(container);
 }
 // The theme picker. The choice is saved with the wall.
+let themeTransition = null;
 if (themePanel) {
   themeButtons(themePanel, name => {
     const pick = () => { window.setWallTheme(name); markTheme(themePanel); };
@@ -936,7 +937,8 @@ if (themePanel) {
       const row = themePanel.querySelector('[data-theme-pick=' + name + ']').getBoundingClientRect();
       document.documentElement.style.setProperty('--vt-x', row.x + row.width / 2 + 'px');
       document.documentElement.style.setProperty('--vt-y', row.y + row.height / 2 + 'px');
-      document.startViewTransition(pick);
+      themeTransition = document.startViewTransition(pick);
+      themeTransition.finished.finally(() => { themeTransition = null; });
     } else pick();
     if (ownWall) { ownWall.theme = name; saveWall(ownWall); }
     try { localStorage.setItem(THEME_KEY, name); } catch {}
@@ -949,7 +951,16 @@ for (const panel of dockPanels) panel.opener.addEventListener('click', () => {
   panel.opener.setAttribute('aria-expanded', String(opening));
   if (opening) panel.querySelector('[aria-pressed=true],input:not(:disabled)')?.focus();
 });
-document.addEventListener('pointerdown', event => closePanels(dockPanels.find(panel => panel.contains(event.target) || panel.opener.contains(event.target))));
+// During the theme reveal every press lands on <html>, so it would close the
+// picker. Finish the reveal instead, and pass a press on a theme row through.
+document.addEventListener('pointerdown', ({clientX: x, clientY: y, target}) => {
+  if (themeTransition) {
+    themeTransition.skipTransition();
+    themeTransition.finished.finally(() => document.elementFromPoint(x, y)?.closest('#theme-panel button')?.click());
+    return;
+  }
+  closePanels(dockPanels.find(panel => panel.contains(target) || panel.opener.contains(target)));
+});
 document.addEventListener('keydown', event => {
   if (albumDialog.open || makeDialog.open) return;
   const open = dockPanels.find(panel => !panel.hidden);
@@ -980,13 +991,13 @@ function readLook() {
     slider.value = raw;
     return slider.valueAsNumber;
   };
-  // A grid offsets rows or columns, not both. Columns win.
-  const columns = value('columnShift');
-  if (columns) settings.rowShift = -settingBase('rowShift');
+  // A grid offsets rows or columns, not both. Columns win, and the rows slider shows straight.
+  const columns = value('columnShift'), rows = columns ? 0 : value('rowShift');
+  if (columns && settingsPanel) settingsPanel.querySelector('[name=rowShift]').value = 0;
   const grow = (theme.hover.scale - 1) * value('magnify'), ripple = value('ripple');
   look = {
     density: theme.density * 2 ** value('density'),
-    rowShift: value('rowShift'), columnShift: columns,
+    rowShift: rows, columnShift: columns,
     // Time constants in ms (see tick).
     build: 115 / 2 ** value('accel'), settle: 115 * 2 ** value('glide'), fling: 325 * 2 ** value('glide'),
     magnify: value('magnify'), ripple,
@@ -1080,7 +1091,9 @@ settingsPanel?.addEventListener('pointercancel', ({target}) => {
   target.value = target.held;
   target.dispatchEvent(new Event('input', {bubbles: true}));
 });
-document.querySelector('#reset-settings')?.addEventListener('click', () => {
+document.querySelector('#reset-settings')?.addEventListener('click', ({currentTarget: reset}) => {
+  // Reset turns itself off, so keyboard focus moves to the first control.
+  if (reset.matches(':focus-visible')) settingsPanel.querySelector('input:not(:disabled)').focus();
   settings = {};
   showViews();
   applySettings();
