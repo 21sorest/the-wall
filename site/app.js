@@ -25,7 +25,7 @@ function prepareCollection(data) {
   const artists = shuffle(data.artists.map(artist => {
     const releases = artist.album_ids.map(id => albumsById.get(id)).filter(Boolean);
     const covers = [...new Set(releases.map(release => release.cover_url).filter(Boolean))].slice(0,4);
-    return {id:artist.id,name:artist.name,releases:releases.length,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' in this collection',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
+    return {id:artist.id,name:artist.name,releases:releases.length,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' on this wall',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
   }).filter(artist => artist.tracks.length));
   return {albums,artists};
 }
@@ -354,9 +354,9 @@ function paint() {
       const strength = Math.max(0,1 - Math.hypot(dx,dy) / (pitch * (radius + .5)));
       const selected = r === row && c === col;
       if (!strength || (!changed && !selected)) continue;
-      const scale = still ? 1 : selected ? hover.scale : 1 + strength * (hover.spread || 0);
+      const scale = still ? 1 : selected ? hover.scale : 1 + strength * hover.spread;
       const cell = cells[wrap(r,rows) * columns + wrap(c,columns)];
-      let shiftX = dx * strength * (hover.push || 0), shiftY = dy * strength * (hover.push || 0);
+      let shiftX = dx * strength * hover.push, shiftY = dy * strength * hover.push;
       if (selected && !still) {
         // Magnify around the tile's center, but keep the entire cover on screen.
         shiftX = clamp(centerX,tile * scale / 2 + 2,innerWidth - tile * scale / 2 - 2) - centerX;
@@ -640,7 +640,7 @@ function showMatches() {
     img.alt = ''; img.loading = 'lazy';
     const label = document.createElement('span');
     label.append(...marked(item.name,needle));
-    // "1 release in this collection" says nothing, so an artist shows a count only above one.
+    // "1 release on this wall" says nothing, so an artist shows a count only above one.
     if (item.kind !== 'artist' || item.releases > 1) {
       const subtitle = document.createElement('small');
       subtitle.append(...marked(item.artist,needle));
@@ -677,7 +677,8 @@ query.oninput = showMatches;
 // Up and down arrows move through the search results and the theme picker.
 for (const list of [finder, document.querySelector('#theme-panel')]) list?.addEventListener('keydown', event => {
   const step = {ArrowDown: 1, ArrowUp: -1}[event.key];
-  const stops = [...list.querySelectorAll('input,button')].filter(stop => stop.checkVisibility()), at = stops.indexOf(document.activeElement);
+  if (event.target.tagName === 'SELECT') return;   // a font list moves through its own options
+  const stops = [...list.querySelectorAll('input,select,button')].filter(stop => !stop.disabled && stop.checkVisibility()), at = stops.indexOf(document.activeElement);
   if (!step || at < 0 || !stops[at + step]) return;
   event.preventDefault();
   stops[at + step].focus();
@@ -935,15 +936,18 @@ function themeButtons(container, onPick) {
 // The theme picker. The choice is saved with the wall.
 let themeTransition = null;
 if (themePanel) {
-  themeButtons(themePanel, name => {
+  themeButtons(themePanel.querySelector('.rows'), name => {
     const pick = () => { window.setWallTheme(name); markTheme(themePanel); };
     // The new theme spreads out in a circle from the row that was clicked.
+    // A theme file imported in the editor spreads it from the Import button.
     if (document.startViewTransition && !reducedMotion.matches) {
-      const row = themePanel.querySelector('[data-theme-pick=' + name + ']').getBoundingClientRect();
+      const row = themePanel.querySelector(themePanel.classList.contains('editing') ? '#import-edit' : '[data-theme-pick=' + name + ']').getBoundingClientRect();
       document.documentElement.style.setProperty('--vt-x', row.x + row.width / 2 + 'px');
       document.documentElement.style.setProperty('--vt-y', row.y + row.height / 2 + 'px');
-      themeTransition = document.startViewTransition(pick);
-      themeTransition.finished.finally(() => { themeTransition = null; });
+      // A pick during a reveal skips that one, so only the newest reveal resets themeTransition.
+      const reveal = themeTransition = document.startViewTransition(pick);
+      reveal.ready.catch(() => {});
+      reveal.finished.finally(() => { if (themeTransition === reveal) themeTransition = null; });
     } else pick();
     if (ownWall) { ownWall.theme = name; saveWall(ownWall); }
     try { localStorage.setItem(THEME_KEY, name); } catch {}
@@ -970,11 +974,14 @@ document.addEventListener('pointerdown', ({clientX: x, clientY: y, target}) => {
 document.addEventListener('keydown', event => {
   if (albumDialog.open || makeDialog.open) return;
   const open = dockPanels.find(panel => !panel.hidden);
-  if (event.key === 'Escape' && open) { closePanels(); open.opener.focus(); }
+  if (event.key !== 'Escape' || !open) return;
+  // In the theme editor, Escape goes back to the theme list first.
+  if (open.classList.contains('editing')) document.querySelector('#editor-back').click();
+  else { closePanels(); open.opener.focus(); }
 });
 
 // ---------- Theme editor (wall page) ----------
-// "Customise this theme", the theme picker's last row, changes the current
+// "Edit colours and fonts", the theme picker's last row, changes the current
 // theme's background, panel, text and accent colours and its title and label
 // fonts. Each theme keeps its own edits, in this browser and with the visitor's
 // wall; the script at the top of wall.html applies them before the first paint
@@ -999,7 +1006,7 @@ function saveEdits() {
 function showEdit() {
   window.applyEdit(edits[window.wallThemeName]);
   window.wallSheet?.wake();
-  document.querySelector('#reset-edit').disabled = !edits[window.wallThemeName];
+  document.querySelector('#reset-edit').disabled = document.querySelector('#export-edit').disabled = !edits[window.wallThemeName];
   // Text below 4.5:1 on the panels (a see-through panel counted over the background) gets a warning.
   const css = getComputedStyle(editor.probe), rgba = value => value.match(/[\d.]+/g).map(Number);
   const [r, g, b, alpha = 1] = rgba(css.backgroundColor), ground = rgba(css.borderTopColor);
@@ -1015,21 +1022,20 @@ function showEditor() {
   themeOwn = {ground: css.getPropertyValue('--ground').trim(), panel: css.getPropertyValue('--panel').trim(), ink: css.getPropertyValue('--ink').trim(), accent: window.wallTheme.swatch[1]};
   for (const input of editor.querySelectorAll('[type=color]')) input.value = (edit[input.name] || themeOwn[input.name]).slice(0, 7);
   for (const select of editor.querySelectorAll('select')) select.value = edit[select.name] || '';
-  document.querySelector('#editor-title').textContent = window.wallTheme.label;
-  document.querySelector('#import-note').hidden = true;
+  document.querySelector('#editor-title').textContent = 'Customise ' + window.wallTheme.label;
   showEdit();
 }
 if (editor) {
   try {
     const stored = readSaved()?.edits || JSON.parse(localStorage.getItem(EDITS_KEY));
-    for (const name of window.THEME_ORDER) if (cleanEdit(stored?.[name])) edits[name] = cleanEdit(stored[name]);
+    for (const name of window.THEME_ORDER) { edits[name] = cleanEdit(stored?.[name]); if (!edits[name]) delete edits[name]; }
   } catch {}
   for (const select of editor.querySelectorAll('select')) select.append(new Option("Theme's own", ''), ...FONTS.map(font => {
     const option = new Option(font);
     option.style.fontFamily = '"' + font + '"';
     return option;
   }));
-  themePanel.append(document.querySelector('#customise'), editor);   // after the theme rows
+  themePanel.querySelector('.rows').append(document.querySelector('#customise'), editor);   // after the theme rows
   editor.probe = Object.assign(document.createElement('i'), {hidden: true});   // for the contrast check
   editor.probe.style.cssText = 'color:var(--ink);background:var(--panel);border-color:var(--ground)';
   editor.append(editor.probe);
@@ -1039,6 +1045,7 @@ if (editor) {
   });
   document.querySelector('#customise').addEventListener('click', () => {
     themePanel.classList.add('editing');
+    document.querySelector('#import-note').hidden = true;
     showEditor();
     document.querySelector('#editor-back').focus();
   });
@@ -1079,9 +1086,12 @@ if (editor) {
     editFile.value = '';
     let data = null;
     try { if (file.size < 10000) data = JSON.parse(await file.text()); } catch {}
-    const name = data?.theme;
-    if (!window.THEME_ORDER.includes(name)) { document.querySelector('#import-note').hidden = false; return; }
-    if (cleanEdit(data)) edits[name] = cleanEdit(data); else delete edits[name];
+    const name = data?.theme, note = document.querySelector('#import-note');
+    note.hidden = false;
+    if (!window.THEME_ORDER.includes(name)) { note.textContent = "This file isn't a theme file from TheWall."; return; }
+    note.textContent = 'Loaded the theme file for ' + window.THEMES[name].label + '.';
+    edits[name] = cleanEdit(data);
+    if (!edits[name]) delete edits[name];
     saveEdits();
     if (name === window.wallThemeName) showEditor();
     else themePanel.querySelector('[data-theme-pick=' + name + ']').click();
@@ -1101,7 +1111,7 @@ const settingsPanel = document.querySelector('#settings-panel');
 let settings = {};
 if (settingsPanel) try { const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (stored?.constructor === Object) settings = stored; } catch {}
 const settingBase = name => ({rowShift: window.wallTheme.stagger || 0, magnify: 1, ripple: window.wallTheme.hover.ripple || 0})[name] || 0;
-// The theme with the settings applied. app.js and sheet.js read this, not the theme.
+// The theme with the settings applied. app.js and sheet.js read this, not the theme, for the values the settings change.
 let look;
 function readLook() {
   const theme = window.wallTheme;
@@ -1143,11 +1153,12 @@ function showSettings() {
     slider.setAttribute('aria-valuetext', slider.valueAsNumber === base ? 'Theme default' : (share < .5 ? low : high).textContent + ', ' + Math.round(share * 100) + '%');
   }
   // A theme whose covers do not grow on hover has nothing to zoom or ripple. Without
-  // a mouse, the DOM wall has no hover at all; the sheet still bends under a dragging finger.
+  // a mouse, the DOM wall has no hover at all; the sheet still bends under a dragging finger,
+  // unless its covers do not grow either.
   const hover = finePointer.matches || window.wallTheme.renderer === 'sheet', grows = window.wallTheme.hover.scale > 1;
-  settingsPanel.querySelector('.hover-group').hidden = !hover;
+  settingsPanel.querySelector('.hover-group').hidden = !hover || !grows && !finePointer.matches;
   settingsPanel.querySelectorAll('.hover-setting').forEach(row => { row.hidden = !hover || !grows; });
-  settingsPanel.querySelector('#zoom-note').hidden = !hover || grows;
+  settingsPanel.querySelector('#zoom-note').hidden = !finePointer.matches || grows;
   // With reduced motion the camera jumps and covers never grow (see tick and paint).
   const still = reducedMotion.matches;
   settingsPanel.querySelector('#motion-note').hidden = !still;
@@ -1203,6 +1214,7 @@ settingsPanel?.addEventListener('input', ({target: control}) => {
   } else {
     keep(control.checked, true);
     showViews();
+    showSettings();   // the view that is left locks now, not a frame later
   }
   applySettings();
 });

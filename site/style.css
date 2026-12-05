@@ -27,7 +27,6 @@
   --display:'Instrument Serif',Didot,'Bodoni 72',Georgia,serif;   /* titles and lists */
   --label:'Geist Mono',ui-monospace,'SF Mono',Menlo,monospace;     /* small caps labels */
   --body:system-ui,sans-serif;
-  --serif:var(--display);--mono:var(--label);
 }
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
@@ -126,7 +125,9 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 :is(#finder,#theme-panel,#settings-panel,#toast){transform-origin:50% 100%;transition:opacity .16s,translate var(--pop-time,.2s) var(--pop-ease,ease-out),scale var(--pop-time,.2s) var(--pop-ease,ease-out),clip-path var(--pop-time,.2s) var(--pop-ease,ease-out),display var(--pop-time,.2s) allow-discrete}
 :is(#finder,#theme-panel,#settings-panel,#toast)[hidden]{opacity:0;translate:var(--pop-y,0 8px);scale:var(--pop-scale,.97);clip-path:var(--pop-clip,none);pointer-events:none}
 @starting-style{:is(#finder,#theme-panel,#settings-panel,#toast):not([hidden]){opacity:0;translate:var(--pop-y,0 8px);scale:var(--pop-scale,.97);clip-path:var(--pop-clip,none)}}
-#theme-panel{width:min(300px,92vw);padding:10px}
+#theme-panel{width:min(300px,92vw);padding:0}
+/* The rows scroll on a short screen; the panel itself stays unclipped for Chrome's ring. */
+#theme-panel .rows{max-height:calc(100svh - 104px);overflow:auto;padding:10px;overscroll-behavior:contain}
 #theme-panel button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;border:0;border-radius:min(12px,var(--panel-radius));background:none;color:inherit;cursor:pointer;font:400 20px/1.1 var(--display);text-align:left}
 #theme-panel button:hover,#theme-panel button[aria-pressed=true]{background:var(--raised)}
 /* A dot marks the current theme; every row keeps its space so nothing shifts. */
@@ -156,7 +157,9 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 /* The theme editor (app.js) opens in the picker in place of the list. Its buttons
    are picker rows, and each colour or font sits at the end of a row whose name
    lines up with the theme names. Swatches and font lists take the small buttons' colours. */
-#theme-panel:not(.editing) #theme-editor,#theme-panel.editing>button{display:none}
+#theme-panel:not(.editing) #theme-editor,#theme-panel.editing .rows>button{display:none}
+#editor-back i{font-size:1.5em;line-height:.6}
+#editor-title{margin:6px 8px 8px 24px}
 #customise{position:relative;margin-top:9px}
 #customise:after{content:"";position:absolute;left:8px;right:8px;top:-5px;border-top:1px solid var(--line-faint)}
 #theme-panel button:disabled{opacity:.45;cursor:default;background:none}
@@ -168,8 +171,10 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #theme-editor [type=color]::-webkit-color-swatch{border:0;border-radius:max(0px,min(10px,var(--pill)) - 4px)}
 #theme-editor [type=color]::-moz-color-swatch{border:0;border-radius:max(0px,min(10px,var(--pill)) - 4px)}
 #theme-editor select{width:150px;padding:0 8px;font:400 15px var(--body);text-overflow:ellipsis}
-/* The editor's warnings keep their own colours, so they stay readable whatever was picked. */
-#theme-editor :is(#contrast-note,#import-note){margin:4px 8px 6px 24px;padding:6px 10px;border-radius:min(8px,var(--pill));background:#fff3c4;color:#3a2a00;text-shadow:none}
+/* The editor's notes take the main button's colours, which the panel and text colours never change,
+   so they stay readable whatever was picked. While the text is hard to read, so does Reset. */
+#theme-editor :is(#contrast-note,#import-note){margin:4px 8px 6px 24px;padding:6px 10px;border-radius:min(8px,var(--pill))}
+#theme-editor :is(#contrast-note,#import-note),#contrast-note:not([hidden])~#reset-edit:enabled{background:var(--button);color:var(--button-ink);text-shadow:none}
 /* Wall settings. Rows share three columns (label, then two halves), in groups
    under small headings. The view rows are a small table under the names Albums
    and Artists; a slider spans both halves with its two ends named under it, and
@@ -186,10 +191,10 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #settings-panel :is(.slider,.choice){display:grid;grid-template-columns:subgrid;align-items:center;row-gap:1px}
 :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:400 19px/1 var(--display);color:var(--ink)}
 #settings-panel .slider input{grid-column:2/-1}
-#settings-panel small{font:500 10px/1 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+:is(#settings-panel small,#editor-title){font:500 10px/1 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 #settings-panel .slider small{grid-row:2;grid-column:2;white-space:nowrap}
 #settings-panel .slider small:last-child{grid-column:3;justify-self:end}
-#settings-panel .group{color:var(--ink)}
+:is(#settings-panel .group,#editor-title){color:var(--ink)}
 #settings-panel .settings>.group:not(:first-child){margin-top:10px;padding-top:10px;border-top:1px solid var(--line-faint)}
 #settings-panel .views{margin-bottom:-4px}
 #settings-panel .views label{cursor:pointer}
@@ -245,7 +250,7 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 @property --fade-top{syntax:'<length>';inherits:false;initial-value:0px}
 @property --fade-bottom{syntax:'<length>';inherits:false;initial-value:0px}
 @keyframes scroll-edges{0%{--fade-top:0px;--fade-bottom:28px}10%{--fade-top:28px}90%{--fade-bottom:28px}100%{--fade-top:28px;--fade-bottom:0px}}
-:is(.album-layout,#matches,#settings-panel .settings){-webkit-mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);animation:scroll-edges linear both;animation-timeline:scroll(self)}
+:is(.album-layout,#matches,#settings-panel .settings,#theme-panel .rows){-webkit-mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);animation:scroll-edges linear both;animation-timeline:scroll(self)}
 
 /* Album window. The chrome ring must not be clipped, so the window stays unclipped and its content scrolls. */
 #album-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(900px,94vw);max-height:86svh;padding:38px 30px 30px 38px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body);overscroll-behavior:contain}
@@ -385,7 +390,7 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
   :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button){transition:none!important;animation:none!important}
   :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel,#hero-cta,#toast,#album-title,#make-title,#hero-title){animation:none!important}
   .cover:focus-visible{--scale:1!important}
-  .cover.loading,#wall:empty:before{animation:none!important}
+  #wall:empty:before{animation:none!important}
   #settings-panel input,#settings-panel input:before{transition:none!important}
   #drop-zone{transition:none}
 }

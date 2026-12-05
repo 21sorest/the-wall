@@ -79,7 +79,7 @@ body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
 [data-theme=comic] #theme-panel button[aria-pressed=true],[data-theme=comic] #theme-panel button:hover{background:var(--raised)}
 /* Settings: labels in Bangers, sliders are yellow-filled inked bars with a panel handle, switches are inked boxes. */
 [data-theme=comic] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:400 21px/1 var(--comic);letter-spacing:.04em}
-[data-theme=comic] #settings-panel small{font:400 15px/1 var(--label);letter-spacing:.02em;text-transform:none}
+[data-theme=comic] :is(#settings-panel small,#editor-title){font:400 15px/1 var(--label);letter-spacing:.02em;text-transform:none}
 [data-theme=comic] #settings-panel input{--track:linear-gradient(90deg,var(--button) var(--pct,50%),var(--panel) 0);--track-h:12px;--track-r:3px;--track-fx:inset 0 0 0 2.5px var(--ink),3px 3px 0 var(--ink);
   --thumb:var(--panel);--thumb-w:16px;--thumb-h:26px;--thumb-r:3px;--thumb-line:2.5px solid var(--ink);--thumb-fx:2px 3px 0 var(--ink);
   --sw-off:var(--panel);--sw-on:var(--button);--sw-w:40px;--sw-h:22px;--sw-r:4px;--sw-fx:inset 0 0 0 2.5px var(--ink),2px 3px 0 var(--ink);
@@ -343,7 +343,7 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 
 /* Settings: an ink bar printed orange up to a blue handle with an offset print; square switches. */
 [data-theme=riso] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:400 14px/1.05 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--blue)}
-[data-theme=riso] #settings-panel small{font:700 11px/1 var(--label);letter-spacing:.06em}
+[data-theme=riso] :is(#settings-panel small,#editor-title){font:700 11px/1 var(--label);letter-spacing:.06em}
 [data-theme=riso] #settings-panel input{--track:linear-gradient(90deg,var(--orange) var(--pct,50%),var(--raised) 0);--track-h:10px;--track-r:0;--track-fx:inset 0 0 0 2px var(--ink);
   --thumb:var(--blue);--thumb-w:14px;--thumb-h:24px;--thumb-r:0;--thumb-line:2px solid var(--ink);--thumb-fx:3px 3px 0 var(--orange);
   --sw-off:var(--panel);--sw-on:var(--blue);--sw-w:38px;--sw-h:20px;--sw-r:0;--sw-fx:inset 0 0 0 2px var(--ink),3px 3px 0 var(--orange);
@@ -448,7 +448,7 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
 
 /* Settings: Apple-style sliders with a white knob, and switches tinted with the wallpaper's colours. */
 [data-theme=glass] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:600 15px/1.1 var(--label);letter-spacing:-.01em}
-[data-theme=glass] #settings-panel small{font:500 12px/1 var(--label);letter-spacing:0;text-transform:none}
+[data-theme=glass] :is(#settings-panel small,#editor-title){font:500 12px/1 var(--label);letter-spacing:0;text-transform:none}
 [data-theme=glass] #settings-panel input{--track:linear-gradient(90deg,#fff var(--pct,50%),#ffffff2e 0);--track-h:4px;--track-r:2px;
   --thumb:#fff;--thumb-w:22px;--thumb-h:22px;--thumb-fx:0 0 0 .5px #0000001f,0 3px 8px #0000004d,0 1px 1px #00000029;
   --sw-off:#ffffff29;--sw-on:conic-gradient(from 200deg at 30% 120%,#ff5f8f,#ffb347,#4fe3c1,#3d8bff,#9b5cff,#ff5f8f);--sw-w:40px;--sw-h:24px;--sw-fx:inset 0 0 0 1px #ffffff26,inset 0 1px 0 #ffffff40;
@@ -559,7 +559,7 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 
 /* Settings: M3 sliders (a thick track, a gap either side of a tall bar handle), switches and radio buttons. */
 [data-theme=material] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:500 16px/1.2 var(--label)}
-[data-theme=material] #settings-panel small{font:500 12px/1.33 var(--label);letter-spacing:.03em;text-transform:none;color:var(--soft)}
+[data-theme=material] :is(#settings-panel small,#editor-title){font:500 12px/1.33 var(--label);letter-spacing:.03em;text-transform:none;color:var(--soft)}
 [data-theme=material] #settings-panel [type=range]{height:28px}
 [data-theme=material] #settings-panel input{--track:linear-gradient(90deg,var(--primary) calc(var(--pct,50%) - 6px),#0000 0 calc(var(--pct,50%) + 6px),var(--primary-container) 0);--track-h:12px;--track-r:6px;
   --thumb:var(--primary);--thumb-w:4px;--thumb-h:28px;--thumb-r:2px;--thumb-fx:none;
@@ -633,6 +633,9 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #theme-panel [data-theme-pick] i{display:none}
 [data-theme=terminal] #theme-panel button:before{content:"[ ]" / "";width:auto;height:auto;border-radius:0;background:none;font:500 15px var(--label);color:var(--muted)}
 [data-theme=terminal] #theme-panel button[aria-pressed=true]:before{content:"[*]" / "";color:var(--ink);background:none}
+/* Only theme rows are checkboxes; the editor's actions are prompts and its back row has neither. */
+[data-theme=terminal] #theme-panel button:not([data-theme-pick]):before{content:">" / ""}
+[data-theme=terminal] #theme-panel #editor-back:before{content:none}
 [data-theme=terminal] #theme-dots [data-theme-pick] i{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(4) brightness(1.1);box-shadow:none;border-radius:0}
 [data-theme=terminal] #theme-dots button[aria-pressed=true]{background:var(--ink);color:var(--ground);text-shadow:none}
 /* Search is a prompt. */
@@ -656,7 +659,7 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 
 /* Settings: dashed green bars with a block handle; switches and choices are typed as [x] and (*). */
 [data-theme=terminal] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:400 21px/1 var(--display);text-transform:uppercase}
-[data-theme=terminal] #settings-panel small{font:500 11px/1 var(--label);letter-spacing:.08em}
+[data-theme=terminal] :is(#settings-panel small,#editor-title){font:500 11px/1 var(--label);letter-spacing:.08em}
 [data-theme=terminal] #settings-panel input{--track:linear-gradient(90deg,#0000 var(--pct,50%),#020a04b8 0),repeating-linear-gradient(90deg,var(--ink) 0 6px,#0000 6px 9px);--track-h:8px;--track-r:0;
   --thumb:var(--ink);--thumb-w:10px;--thumb-h:18px;--thumb-r:0;--thumb-fx:var(--glow)}
 [data-theme=terminal] #settings-panel :is([type=checkbox],[type=radio]){justify-self:start;width:auto;height:auto;border-radius:0;background:none;box-shadow:none}
@@ -786,7 +789,7 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 
 /* Settings: a gilt rule with a brass stud for a handle; switches turn museum red, choices take a red dot. */
 [data-theme=gallery] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:500 19px/1 var(--label);font-variant-caps:all-small-caps;letter-spacing:.1em}
-[data-theme=gallery] #settings-panel small{font:italic 400 14px/1 var(--body);letter-spacing:0;text-transform:none}
+[data-theme=gallery] :is(#settings-panel small,#editor-title){font:italic 400 14px/1 var(--body);letter-spacing:0;text-transform:none}
 [data-theme=gallery] #settings-panel small:not(.group){color:var(--soft)}
 [data-theme=gallery] #settings-panel input{--track:linear-gradient(90deg,#b48a3e var(--pct,50%),#2a1c1426 0);--track-h:3px;--track-r:0;--track-fx:0 1px 0 #fffaf0;
   --thumb:radial-gradient(circle,#5a3d12 0 1.2px,#0000 1.8px),radial-gradient(circle at 35% 30%,#fbeec2,#d9b45f 45%,#a97e2f 75%,#e5c87e);--thumb-w:18px;--thumb-h:18px;--thumb-fx:0 0 0 1px #5a3d12,0 2px 4px #12040580;
@@ -923,7 +926,7 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] .no-match{font:400 18px/1.3 var(--display);color:var(--muted)}
 [data-theme=pixel] .no-match i{font-style:normal;color:var(--gold)}
 /* The theme picker: the gold pointer marks the current theme. */
-[data-theme=pixel] #theme-panel{padding:12px}
+[data-theme=pixel] #theme-panel .rows{padding:12px}
 [data-theme=pixel] #theme-panel button{border-radius:0}
 [data-theme=pixel] #theme-panel button:before{width:14px;height:18px;border-radius:0}
 [data-theme=pixel] #theme-panel button[aria-pressed=true]:before{background:var(--pointer) center/contain no-repeat}
@@ -935,7 +938,7 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 /* Settings: a gold bar in a night outline with a gold block handle; switch knobs are raised buttons
    that turn gold when on, and the gold pointer marks the picked choice. */
 [data-theme=pixel] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:500 19px/1 var(--display)}
-[data-theme=pixel] #settings-panel small{font:400 10px/1 var(--label);letter-spacing:.04em}
+[data-theme=pixel] :is(#settings-panel small,#editor-title){font:400 10px/1 var(--label);letter-spacing:.04em}
 [data-theme=pixel] #settings-panel input{--track:linear-gradient(90deg,var(--gold) var(--pct,50%),#1b1947 0);--track-h:8px;--track-r:0;--track-fx:0 0 0 2px var(--night);
   --thumb:var(--btn-gold) center/100% 100%;--thumb-w:14px;--thumb-h:22px;--thumb-r:0;--thumb-fx:0 3px 0 #0e0c20aa;
   --sw-off:#1b1947;--sw-on:#1b1947;--sw-w:40px;--sw-h:20px;--sw-r:0;--sw-fx:0 0 0 2px var(--night),inset 0 2px 0 var(--night);
@@ -1184,7 +1187,7 @@ body[data-theme=vinyl]{background:var(--ground)}
 
 /* Settings: a strip of record fills mustard up to a little LP handle; switches carry a record that turns as it slides. */
 [data-theme=vinyl] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:800 17px/1 var(--display);text-transform:uppercase;letter-spacing:.1em}
-[data-theme=vinyl] #settings-panel small{font:700 12px/1 var(--label);letter-spacing:.14em}
+[data-theme=vinyl] :is(#settings-panel small,#editor-title){font:700 12px/1 var(--label);letter-spacing:.14em}
 [data-theme=vinyl] #settings-panel input{--track:linear-gradient(90deg,var(--mustard) var(--pct,50%),#0000 0),var(--groove-strip),var(--vinyl);--track-h:6px;--track-r:3px;
   --thumb:radial-gradient(circle,var(--panel) 0 7%,var(--mustard) 10% 34%,#0000 37%),var(--sheen),var(--grooves),var(--vinyl);--thumb-w:22px;--thumb-h:22px;--thumb-fx:0 2px 4px #24160c80;
   --sw-off:var(--raised);--sw-on:var(--mustard);--sw-w:40px;--sw-h:22px;--sw-fx:inset 0 0 0 1.5px var(--ink);
@@ -1229,10 +1232,12 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=terminal] #theme-editor :is(input,select){border-color:var(--ink);background-color:var(--ground);text-shadow:none}
 [data-theme=pixel] #theme-editor [type=color]{border:1px solid transparent;border-image:var(--plate) 2 fill/4px;background-color:transparent}
 [data-theme=pixel] #theme-editor select{border:2px solid var(--night);box-shadow:inset 0 0 0 1px var(--line)}
+/* Liquid glass's main button is see-through, so its notes take a fixed light glass. */
+[data-theme=glass] #theme-editor :is(#contrast-note,#import-note),[data-theme=glass] #contrast-note:not([hidden])~#reset-edit:enabled{background:#ffffffd9;color:#1d1d1f}
 
 /* ---------- Theme editor (app.js). wall.html puts the visitor's colours and fonts on body
-   as --ground, --panel, --ink, --accent, --display and --label and names the ones set
-   in data-edit. These rules pass each one on to what the theme draws with, so a
+   as --ground, --panel, --ink, --accent, --title and --label and names the ones set
+   in data-edit (the title font as display). These rules pass each one on to what the theme draws with, so a
    theme with nothing set looks exactly as above. ---------- */
 /* Background: the page, and the wall textures over it take its colour. Chrome and
    Terminal draw their gutters in sheet.js. */
@@ -1240,12 +1245,22 @@ body[data-edit~=ground]{background:var(--ground)}
 body[data-edit~=ground][data-theme=comic]:before{background-color:var(--ground);background-blend-mode:multiply}
 body[data-edit~=ground][data-theme=gallery]:before{background-color:var(--ground)}
 /* Pixel's dusk sky keeps its bands, in the picked colour. */
-body[data-edit~=ground][data-theme=pixel]:before{background-color:var(--ground);background-blend-mode:normal,luminosity}
+body[data-edit~=ground][data-theme=pixel]:before{background-color:var(--ground);background-blend-mode:normal,overlay}
+/* Material's tonal shapes and Liquid glass's wallpaper fade so the picked colour shows; Material's covers wait on a mix of it and the panel. */
+body[data-edit~=ground][data-theme=material]:before{opacity:.3}
+body[data-edit~=ground][data-theme=material] .cover{background:color-mix(in oklab,var(--ground),var(--panel))}
+body[data-edit~=ground][data-theme=glass]:before{opacity:.35}
+body[data-edit~=ground][data-theme=glass]:after{opacity:.25}
+body[data-edit~=ground][data-theme=vinyl] #wall:before{background-blend-mode:normal,normal,soft-light,soft-light}
 /* Panels: the dock and windows that set a shade of their own take the visitor's. */
 body[data-edit~=panel] :is(#wall-switch,#make-own,#home,#album-dialog,#make-dialog){--panel:inherit}
 body[data-edit~=panel]:is([data-theme=material],[data-theme=gallery]) :is(#album-dialog,#make-dialog){background:var(--panel)}
 /* Gallery's and Vinyl's dock letter the picked view in the panel colour on a dark plate; it stays light. */
 body[data-edit~=panel]:is([data-theme=gallery],[data-theme=vinyl]) #wall-switch button[aria-pressed=true]{color:#f3ebd9}
+/* Gallery's drop zone is a shade of the panel, so its letters keep reading. */
+body[data-edit~=panel][data-theme=gallery] #drop-zone{background:var(--raised)}
+/* Neon's font lists sit on the panel colour. */
+body[data-edit~=panel][data-theme=neon] #theme-editor :is(input,select){background-color:var(--panel)}
 /* Small buttons and the picked row are a shade of the panel towards the text. */
 body:is([data-edit~=panel],[data-edit~=ink]){--raised:color-mix(in srgb,var(--ink) 12%,var(--panel))}
 /* Pixel's windows are pictures: the frame stays and the picked colour fills it. */
@@ -1255,6 +1270,17 @@ body[data-edit~=panel][data-theme=pixel] :is(#wall-switch,#finder,#album-dialog,
 body[data-edit~=ink]{--soft:color-mix(in srgb,var(--ink) 80%,#0000);--muted:color-mix(in srgb,var(--ink) 60%,#0000)}
 /* Riso poster's blue second ink prints the labels, so it follows too. */
 body[data-edit~=ink][data-theme=riso]{--blue:var(--soft)}
+/* Window titles that keep a colour of their own take the text colour once the panel or text changes. */
+body[data-edit~=ink][data-theme=chrome] :is(#album-title,#make-title){background:none;color:var(--ink)}
+body:is([data-edit~=panel],[data-edit~=ink])[data-theme=gallery] :is(#album-title,#make-title){color:var(--ink)}
+body:is([data-edit~=panel],[data-edit~=ink])[data-theme=riso] :is(#album-title,#make-title){mix-blend-mode:normal}
+/* Neon's labels glow in the text colour; Material's chips and Liquid glass's dock letter in it too. */
+body[data-edit~=ink][data-theme=neon] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{color:var(--ink);text-shadow:0 0 8px color-mix(in srgb,var(--pink) 60%,#0000)}
+body[data-edit~=ink][data-theme=material]{--on-primary-container:var(--ink);--on-secondary-container:var(--ink)}
+body[data-edit~=ink][data-theme=glass] #wall-switch button{color:var(--soft)}
+body[data-edit~=ink][data-theme=glass] #wall-switch button[aria-pressed=true]{color:var(--ink)}
+/* Pixel's buttons and drop zone are dark plates, so their letters stay light. */
+body[data-edit~=ink][data-theme=pixel] :is(#make-own,#album-link,#reset-settings,#close-album,#close-make,#home,#wall-switch button[aria-pressed=true],#drop-zone :is(strong,span)){color:#f6f1e3}
 body[data-edit~=ink][data-theme=terminal]{--line:color-mix(in srgb,var(--ink) 35%,#0000);--line-faint:color-mix(in srgb,var(--ink) 15%,#0000);--raised-line:var(--ink);--hover-line:var(--ink);
   --glow:0 0 6px color-mix(in srgb,var(--ink) 60%,#0000),0 0 18px color-mix(in srgb,var(--ink) 25%,#0000)}
 /* Accent: each theme's own highlight colour, and the main button, whose text turns black or white to read on it. */
@@ -1278,9 +1304,8 @@ body[data-edit~=accent][data-theme=terminal] #wall-switch:before{background:var(
 body[data-edit~=accent][data-theme=gallery] #settings-panel input{--track:linear-gradient(90deg,var(--accent) var(--pct,50%),#2a1c1426 0)}
 body[data-edit~=accent][data-theme=pixel]{--gold:var(--accent);--hover-line:var(--accent)}
 body[data-edit~=accent][data-theme=vinyl]{--mustard:var(--accent)}
-/* Fonts: the title font also takes Comic's and Gallery's lettering, and the label font the reading text. */
-body[data-edit~=display][data-theme=comic]{--comic:var(--display)}
-body[data-edit~=display][data-theme=gallery]{--caps:var(--display)}
+/* Fonts: the title font sets the window titles and the TheWall link, and the label font the labels and reading text. */
+body[data-edit~=display] :is(#album-title,#make-title,#home){font-family:var(--title)}
 body[data-edit~=label]{--body:var(--label)}
 /* A wider label font may need two lines under a slider. */
 body[data-edit~=label] #settings-panel .slider small{white-space:normal;line-height:1.1}

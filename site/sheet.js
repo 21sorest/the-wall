@@ -752,13 +752,15 @@
     gl.bindTexture(gl.TEXTURE_2D, lookupTex);
     gl.activeTexture(gl.TEXTURE0);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    // A background colour from the theme editor, else the theme's own. Terminal's tapes take its accent, else its text colour.
+    // A background colour from the theme editor, else the theme's own. Terminal's tapes take its accent, else its
+    // text colour when that is light; a dark one would turn the tapes black.
     const edited = key => document.body.dataset.edit?.split(' ').includes(key) && [1, 3, 5].map(i => parseInt(document.body.style.getPropertyValue('--' + key).trim().slice(i, i + 2), 16) / 255);
+    const ink = edited('ink');
     const ground = edited('ground');
     if (ground) gl.clearColor(...ground, 1); else if (flatMode()) gl.clearColor(.004, .02, .008, 1); else gl.clearColor(.012, .014, .02, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform3fv(U.uGround, ground || (flatMode() ? [.004, .02, .008] : [.012, .014, .018]));
-    gl.uniform3fv(U.uPhosphor, edited('accent') || edited('ink') || [.25, 1, .45]);
+    gl.uniform3fv(U.uPhosphor, edited('accent') || ink && Math.max(...ink) > .5 && ink || [.25, 1, .45]);
     gl.uniform2f(U.uSize, W, H);
     gl.uniform2f(U.uCam, wrap(cameraX, columns * pitch), wrap(cameraY, rows * pitch));
     gl.uniform2f(U.uGrid, columns, rows);
