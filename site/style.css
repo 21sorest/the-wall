@@ -321,6 +321,7 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
 @media(pointer:coarse){
   #wall-switch button{min-height:44px}
   #wall-switch :is(#find,#theme-button,#settings-button){width:44px}
+  #theme-dots button{min-height:44px}
 }
 
 @media(max-width:600px){

@@ -3,6 +3,7 @@ const wall = document.querySelector('#wall');
 const albumDialog = document.querySelector('#album-dialog');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
+const coarsePointer = matchMedia('(pointer: coarse)');
 // index.html is the landing page (sample wall, cycling themes); wall.html shows a wall.
 const page = document.body.dataset.page || 'wall';
 const landing = page === 'landing';
@@ -662,6 +663,14 @@ function openFinder() {
 }
 findButton.onclick = () => finder.hidden ? openFinder() : closeFinder();
 query.oninput = showMatches;
+// Up and down arrows move through the search results and the theme picker.
+for (const list of [finder, document.querySelector('#theme-panel')]) list?.addEventListener('keydown', event => {
+  const step = {ArrowDown: 1, ArrowUp: -1}[event.key];
+  const stops = [...list.querySelectorAll('input,button')], at = stops.indexOf(document.activeElement);
+  if (!step || at < 0 || !stops[at + step]) return;
+  event.preventDefault();
+  stops[at + step].focus();
+});
 document.addEventListener('keydown',event=>{
   if (albumDialog.open || makeDialog.open) return;
   if (event.key === '/' && finder.hidden) {event.preventDefault();openFinder();}
@@ -683,7 +692,7 @@ const toast = document.querySelector('#toast');
 const STORAGE_KEY = 'thewall:collection';
 let ownWall = null;
 // A phone has nothing to drag a file from, so the import screen talks about tapping.
-if (matchMedia('(pointer: coarse)').matches) {
+if (coarsePointer.matches) {
   makeDialog.querySelector('.make-lede').textContent = 'Turn a Spotify playlist into a wall of album covers. Export the playlist as a CSV with Exportify, then choose the file here.';
   makeDialog.querySelector('.make-steps li:last-child').textContent = 'Come back to this tab and choose the file below.';
   dropZone.querySelector('strong').textContent = 'Choose your CSV';
@@ -1082,7 +1091,7 @@ function cycleTheme(name) {
   const dots = document.querySelector('#theme-dots');
   markTheme(dots);
   // On a phone the row scrolls sideways; keep the current theme's name in view.
-  dots.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest', behavior:reducedMotion.matches ? 'auto' : 'smooth'});
+  dots.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest', behavior:reducedMotion.matches || coarsePointer.matches ? 'auto' : 'smooth'});
 }
 // The current theme's name fills with a bar until the next theme comes round.
 function cycleBar(button, ms) {
