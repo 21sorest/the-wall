@@ -133,36 +133,49 @@ body.sheet-on #wall{opacity:0}
 [data-theme-pick=material] span{font-variation-settings:'wdth' 118}
 [data-theme-pick=terminal]{--face:400 23px/1 VT323,monospace}
 [data-theme-pick=terminal] span{text-transform:uppercase}
-/* Wall settings. Rows share three columns (label, then two halves). The view rows
-   are a small table under the names Albums and Artists; a slider spans both halves
-   with its two ends named under it. The controls are drawn from
+/* Wall settings. Rows share three columns (label, then two halves), in groups
+   under small headings. The view rows are a small table under the names Albums
+   and Artists; a slider spans both halves with its two ends named under it, and
+   a tick on its track marks the theme's default (app.js sets --default). The controls are drawn from
    variables set on each input, so a theme restyles them by setting those:
    track: --track (app.js sets --pct, the filled share), --track-h, --track-r, --track-fx (shadow).
    thumb: --thumb, --thumb-w, --thumb-h, --thumb-r, --thumb-line (border), --thumb-fx.
    switch: --sw-off, --sw-on, --sw-w, --sw-h, --sw-r, --sw-fx, --knob, --knob-on, --knob-size, --knob-on-size, --knob-r, --knob-fx.
    radio: --radio, --radio-on, --radio-size, --radio-r. */
 #settings-panel{width:min(380px,calc(100vw - 24px));padding:0;font:15px var(--body)}
-#settings-panel .settings{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:9px 12px;align-items:center;max-height:calc(100svh - 104px);overflow:auto;padding:14px 16px 16px;overscroll-behavior:contain}
+#settings-panel .settings{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 18px;align-items:center;max-height:calc(100svh - 104px);overflow:auto;padding:14px 16px 16px;overscroll-behavior:contain}
 #settings-panel .settings>*{grid-column:1/-1}
 #settings-panel .settings>[hidden]{display:none}
-#settings-panel :is(.slider,.choice){display:grid;grid-template-columns:subgrid;align-items:center;row-gap:3px}
-#settings-panel :is(.slider,.choice)>span{grid-row:span 2;font:400 19px/1 var(--display);color:var(--ink)}
-#settings-panel .choice>span{grid-row:auto}
+#settings-panel :is(.slider,.choice){display:grid;grid-template-columns:subgrid;align-items:center;row-gap:1px}
+#settings-panel :is(.slider,.choice)>span{font:400 19px/1 var(--display);color:var(--ink)}
 #settings-panel .slider input{grid-column:2/-1}
 #settings-panel small{font:500 10px/1 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-#settings-panel .slider small:last-child{text-align:right}
+#settings-panel .slider small{grid-row:2;grid-column:2;white-space:nowrap}
+#settings-panel .slider small:last-child{grid-column:3;justify-self:end}
+#settings-panel .group{color:var(--ink)}
+#settings-panel .settings>.group:not(:first-child){margin-top:6px}
 #settings-panel .views{margin-bottom:-4px}
+#settings-panel .views label{cursor:pointer}
 #settings-panel :is(.slider:has(:disabled),.choice :disabled){opacity:.45}
 #settings-panel :disabled{cursor:default}
+/* The view that is left can't be switched off. */
+#settings-panel .choice [type=checkbox]:checked:disabled{opacity:.75;cursor:not-allowed}
 .settings-note{margin:0;font:italic 400 16px/1.25 var(--display);color:var(--muted)}
-#settings-panel #reset-settings{margin:4px auto 0;cursor:pointer}
+#settings-panel #reset-settings{margin:12px auto 0;cursor:pointer}
+#settings-panel #reset-settings:disabled{opacity:.45;cursor:default}
 #settings-panel input{-webkit-appearance:none;appearance:none;flex:none;margin:0;cursor:pointer;
   --track:linear-gradient(90deg,#e7eaf5 var(--pct,50%),var(--line) 0);--track-h:2px;--track-r:2px;--track-fx:none;
   --thumb:conic-gradient(from 30deg,#16181d,#f6f8fe 12%,#7b7f8b 26%,#e0e4ef 44%,#5c606b 62%,#eff2f9 80%,#16181d);--thumb-w:16px;--thumb-h:16px;--thumb-r:50%;--thumb-line:0;--thumb-fx:0 0 0 1px #000,0 2px 6px #000b;
   --sw-off:var(--raised);--sw-on:linear-gradient(#f6f8fe,#9ea3b0);--sw-w:34px;--sw-h:20px;--sw-r:999px;--sw-fx:inset 0 0 0 1px var(--raised-line);
   --knob:var(--thumb);--knob-on:var(--thumb);--knob-size:14px;--knob-on-size:14px;--knob-r:50%;--knob-fx:0 0 0 1px #000,0 1px 3px #000b;
   --radio:radial-gradient(circle,#0000 0 6px,var(--hover-line) 6.5px 7.5px,#0000 8px);--radio-on:radial-gradient(circle,#f6f8fe 0 3px,#0000 3.5px 6px,#e7eaf5 6.5px 7.5px,#0000 8px);--radio-size:16px;--radio-r:50%}
-#settings-panel [type=range]{width:100%;height:24px;background:none}
+#settings-panel [type=range]{width:100%;height:24px;--at:calc(var(--thumb-w) / 2 + (100% - var(--thumb-w)) * var(--default));
+  background:linear-gradient(90deg,#0000 calc(var(--at) - 1px),var(--muted) 0 calc(var(--at) + 1px),#0000 0) center/100% calc(var(--track-h) + 10px) no-repeat}
+/* Keyboard focus rings the handle, not the whole row. */
+#settings-panel [type=range]:focus-visible{outline:0}
+#settings-panel [type=range]:focus-visible::-webkit-slider-thumb{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset,2px)}
+#settings-panel [type=range]:focus-visible::-moz-range-thumb{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset,2px)}
+[data-theme=chrome] #settings-panel [type=range]:is(:hover,:active){--thumb-fx:0 0 0 1px #000,0 2px 6px #000b,0 0 0 5px #ffffff1f}
 #settings-panel [type=range]::-webkit-slider-runnable-track{height:var(--track-h);border-radius:var(--track-r);background:var(--track);box-shadow:var(--track-fx)}
 #settings-panel [type=range]::-moz-range-track{height:var(--track-h);border-radius:var(--track-r);background:var(--track);box-shadow:var(--track-fx)}
 #settings-panel [type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:var(--thumb-w);height:var(--thumb-h);margin-top:calc(var(--track-h) / 2 - var(--thumb-h) / 2);border:var(--thumb-line);border-radius:var(--thumb-r);background:var(--thumb);box-shadow:var(--thumb-fx)}
@@ -172,7 +185,9 @@ body.sheet-on #wall{opacity:0}
 /* The knob sits by its centre, so a theme can give it another size when on. */
 #settings-panel [type=checkbox]:before{content:"";position:absolute;top:50%;left:calc(var(--sw-h) / 2);width:var(--knob-size);height:var(--knob-size);translate:-50% -50%;border-radius:var(--knob-r);background:var(--knob);box-shadow:var(--knob-fx);transition:left .2s cubic-bezier(.2,0,0,1),width .2s,height .2s}
 #settings-panel [type=checkbox]:checked:before{left:calc(var(--sw-w) - var(--sw-h) / 2);width:var(--knob-on-size);height:var(--knob-on-size);background:var(--knob-on)}
-#settings-panel [type=radio]{width:var(--radio-size);height:var(--radio-size);border-radius:var(--radio-r);background:var(--radio)}
+/* Switches and choices take a press a finger's width around them. */
+#settings-panel :is([type=checkbox],[type=radio]):after{content:"";position:absolute;inset:-12px}
+#settings-panel [type=radio]{position:relative;width:var(--radio-size);height:var(--radio-size);border-radius:var(--radio-r);background:var(--radio)}
 #settings-panel [type=radio]:checked{background:var(--radio-on)}
 #query{width:100%;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:4px 4px 10px;font:400 24px/1.1 var(--display);color:var(--ink)}
 [data-theme=chrome] #query{font-style:italic}
@@ -193,7 +208,7 @@ body.sheet-on #wall{opacity:0}
 @property --fade-top{syntax:'<length>';inherits:false;initial-value:0px}
 @property --fade-bottom{syntax:'<length>';inherits:false;initial-value:0px}
 @keyframes scroll-edges{0%{--fade-top:0px;--fade-bottom:28px}10%{--fade-top:28px}90%{--fade-bottom:28px}100%{--fade-top:28px;--fade-bottom:0px}}
-:is(.album-layout,#matches){-webkit-mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);animation:scroll-edges linear both;animation-timeline:scroll(self)}
+:is(.album-layout,#matches,#settings-panel .settings){-webkit-mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);animation:scroll-edges linear both;animation-timeline:scroll(self)}
 
 /* Album window. The chrome ring must not be clipped, so the window stays unclipped and its content scrolls. */
 #album-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(900px,94vw);max-height:86svh;padding:38px 30px 30px 38px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body);overscroll-behavior:contain}

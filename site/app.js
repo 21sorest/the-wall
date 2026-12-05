@@ -514,7 +514,7 @@ viewport.addEventListener('pointerleave', () => {pointer = null; clearHover();})
 document.addEventListener('mouseleave', () => {pointer = null; clearHover();});
 window.addEventListener('blur', () => {pointer = null; clearHover();});
 window.addEventListener('resize',layout);
-reducedMotion.addEventListener('change',() => {pointer = null; clearHover(); wake();});
+reducedMotion.addEventListener('change',() => {pointer = null; clearHover(); wake(); if (settingsPanel) showSettings();});
 
 // origin: the cover (or a rect) the window grows out of.
 function openAlbum(album,origin) {
@@ -945,7 +945,8 @@ document.addEventListener('keydown', event => {
 
 // ---------- Wall settings (wall page) ----------
 // Each setting is kept as a change from the theme's default, so it carries over
-// to other themes and "Reset to theme defaults" only has to clear them.
+// to other themes and "Reset all settings" only has to clear them. A setting
+// back at its default is removed.
 // density, accel and glide are powers of two. magnify multiplies how much the
 // theme's covers grow on hover. rowShift, columnShift and ripple add to the
 // theme's own. albums and artists (false hides that view) and first (the view
@@ -988,22 +989,35 @@ function viewOn(name) {
   return name === 'artists' ? artists : settings.albums !== false || !artists;
 }
 function showSettings() {
+  const box = name => settingsPanel.querySelector('[name=' + name + ']');
   for (const slider of settingsPanel.querySelectorAll('[type=range]')) {
-    const share = (slider.valueAsNumber - slider.min) / (slider.max - slider.min);
+    const range = slider.max - slider.min, share = (slider.valueAsNumber - slider.min) / range, base = settingBase(slider.name);
     slider.style.setProperty('--pct', share * 100 + '%');
-    slider.setAttribute('aria-valuetext', Math.round(share * 100) + '%');
+    slider.style.setProperty('--default', (base - slider.min) / range);   // style.css marks the theme's default on the track
+    const [low, high] = slider.parentElement.querySelectorAll('small');
+    slider.setAttribute('aria-valuetext', slider.valueAsNumber === base ? 'Theme default' : (share < .5 ? low : high).textContent + ', ' + Math.round(share * 100) + '%');
   }
-  // A theme whose covers do not grow on hover has nothing to magnify or ripple.
+  // A theme whose covers do not grow on hover has nothing to zoom or ripple.
   const grows = window.wallTheme.hover.scale > 1;
   settingsPanel.querySelectorAll('.hover-setting').forEach(row => { row.hidden = !grows; });
-  settingsPanel.querySelector('.settings-note').hidden = grows;
-  settingsPanel.querySelector('[name=ripple]').disabled = !look.magnify;
+  settingsPanel.querySelector('#zoom-note').hidden = grows;
+  // With reduced motion the camera jumps and covers never grow (see tick and paint).
+  const still = reducedMotion.matches;
+  settingsPanel.querySelector('#motion-note').hidden = !still;
+  for (const name of ['accel','glide','magnify']) box(name).disabled = still;
+  // Ripple works through Zoom, except on the WebGL sheet, where it also bends the wall.
+  const ripple = box('ripple');
+  ripple.disabled = still || !look.magnify && window.wallTheme.renderer !== 'sheet';
+  ripple.parentElement.title = ripple.disabled && !still ? 'Turn up Zoom to use Ripple' : '';
+  document.querySelector('#reset-settings').disabled = !Object.keys(settings).length;
   if (!collections) return;
-  const box = name => settingsPanel.querySelector('[name=' + name + ']');
+  // A wall without artists has only one view, so there is nothing to choose.
+  settingsPanel.querySelectorAll('.choice').forEach(row => { row.hidden = !collections.artists.length; });
   box('albums').checked = viewOn('albums');
   box('artists').checked = viewOn('artists');
   box('artists').disabled = !collections.artists.length || !viewOn('albums');
   box('albums').disabled = !viewOn('artists');
+  for (const name of ['albums','artists']) box(name).title = box(name).disabled ? 'One view always stays on' : '';
   const first = settings.first === 'artists' && viewOn('artists') || !viewOn('albums') ? 'artists' : 'albums';
   for (const radio of settingsPanel.querySelectorAll('[name=first]')) {
     radio.checked = radio.value === first;
@@ -1032,17 +1046,26 @@ function showViews(view) {
   else moveIndicator();
 }
 settingsPanel?.addEventListener('input', ({target: control}) => {
+  const keep = (value, plain) => { if (value === plain) delete settings[control.name]; else settings[control.name] = value; };
   if (control.type === 'range') {
-    settings[control.name] = control.valueAsNumber - settingBase(control.name);
+    keep(control.valueAsNumber - settingBase(control.name), 0);
     if (control.name === 'rowShift' && control.valueAsNumber) delete settings.columnShift;
   } else if (control.type === 'radio') {
-    settings.first = control.value;
+    keep(control.value, 'albums');
     showViews(control.value);
   } else {
-    settings[control.name] = control.checked;
+    keep(control.checked, true);
     showViews();
   }
   applySettings();
+});
+// A finger that scrolls the panel can start on a slider. The browser then
+// cancels the press, and the slider goes back to where it was.
+settingsPanel?.addEventListener('pointerdown', ({target}) => { if (target.type === 'range') target.held = target.value; });
+settingsPanel?.addEventListener('pointercancel', ({target}) => {
+  if (target.type !== 'range' || target.held === undefined || target.value === target.held) return;
+  target.value = target.held;
+  target.dispatchEvent(new Event('input', {bubbles: true}));
 });
 document.querySelector('#reset-settings')?.addEventListener('click', () => {
   settings = {};
