@@ -138,6 +138,7 @@ function createCell(index) {
     // Until the picture arrives the cover shows the theme's placeholder (themes.css).
     cell.classList.add('loading');
     cell.since = performance.now();
+    cell.style.setProperty('--lag', (Math.random() * .9).toFixed(2) + 's');   // keeps neighbouring placeholders out of step
     image.addEventListener('load', () => arrive(cell,image), {once:true});
     image.addEventListener('error', () => {
       if (album.kind === 'artist' && album.image_url && album.covers[0]) {
@@ -164,7 +165,7 @@ function renewCell(index) {
   const old = cells[index], fresh = createCell(index), focused = document.activeElement === old;
   fresh.style.translate = old.style.translate;
   fresh.inView = old.inView;
-  fresh.classList.toggle('off', old.inView === false);
+  fresh.classList.toggle('off', old.classList.contains('off'));
   old.replaceWith(fresh);
   cells[index] = fresh;
   if (focused) fresh.focus({preventScroll: true});
@@ -302,7 +303,9 @@ function paint() {
       const visible = x < innerWidth + 2 * pitch && y < innerHeight + 2 * pitch;
       if (visible || cell.inView !== false) cell.style.translate = visible ? x + 'px ' + y + 'px' : '-10000px -10000px';
       // A cover off screen (.off) holds its placeholder still; one coming on screen starts its wait again.
-      if (visible !== cell.inView) { cell.classList.toggle('off',!visible); if (visible) cell.since = performance.now(); }
+      // The wall layer moves up to a pitch left and up of these places, so this band holds every cover on screen.
+      const near = x > -tile && y > -tile && x < innerWidth + pitch && y < innerHeight + pitch;
+      if (near === cell.classList.contains('off')) { cell.classList.toggle('off',!near); if (near) cell.since = performance.now(); }
       cell.inView = visible;
     }
     positions.length = cells.length;
@@ -1168,6 +1171,7 @@ function scribble(s) {
   });
   return 'polygon(-10% -10%,' + points + ')';
 }
+let smallCookie = '';   // Material's turning shape at the size of the placeholder (themes.css)
 function arrivalMotion(cell) {
   switch (window.wallThemeName) {
     case 'comic': {
@@ -1176,9 +1180,9 @@ function arrivalMotion(cell) {
       return {keyframes:[...[45,105,165,260].map(s => ({clipPath:scribble(s),filter:pencil,easing:'steps(1)'})),{clipPath:scribble(260),filter:'none'}],duration:680};
     }
     case 'neon': {
-      // The picture flickers on like a tube catching.
+      // The picture flickers on like a tube catching: one soft dip, never a full flash.
       const flick = (b, offset) => ({filter:'saturate(1.15) brightness(' + b + ')',offset,easing:'steps(1)'});
-      return {keyframes:[flick(0,0),flick(1.5,.12),flick(.2,.2),flick(1.3,.38),flick(.55,.46),flick(1,.6)],duration:560};
+      return {keyframes:[flick(.15,0),flick(.85,.2),flick(.45,.32),flick(1,.55)],duration:700};
     }
     case 'riso':
       // Printed: the ink takes, its orange and blue plates sliding into register.
@@ -1188,7 +1192,8 @@ function arrivalMotion(cell) {
       return {keyframes:[{filter:'blur(10px) saturate(1.6)',opacity:0,transform:'scale(1.1)',offset:0},{opacity:1,offset:.35}],duration:680,easing:'cubic-bezier(.3,.7,.3,1)'};
     case 'material':
       // The picture grows out of the turning shape (themes.css) and morphs into its card.
-      return {keyframes:[{clipPath:getComputedStyle(cell).getPropertyValue('--cookie').replace(/[\d.]+%/g, v => 50 + (parseFloat(v) - 50) * .4 + '%'),offset:0}],duration:560,easing:'cubic-bezier(.05,.7,.1,1)'};
+      smallCookie ||= getComputedStyle(cell).getPropertyValue('--cookie').replace(/[\d.]+%/g, v => 50 + (parseFloat(v) - 50) * .4 + '%');
+      return {keyframes:[{clipPath:smallCookie,offset:0}],duration:560,easing:'cubic-bezier(.05,.7,.1,1)'};
     case 'gallery':
       // The dust sheet lifts: the picture shows from the bottom of its mat up.
       return {keyframes:[{clipPath:'inset(100% -4px -4px)'},{clipPath:'inset(-4px)'}],duration:900,easing:'cubic-bezier(.45,0,.2,1)'};
@@ -1300,7 +1305,7 @@ if (landing) {
   useWall(null);
   layout();
   scheduleCycle();
-  // A visitor's "Make your own" button on a wall page comes here.
+  // "Make your own wall" pressed before this script loaded (index.html) comes here.
   if (location.hash === '#make') {
     history.replaceState(null, '', location.pathname);
     openMake(document.querySelector('#hero-cta'));

@@ -87,13 +87,14 @@
   }
   float cellHash(vec2 g){ return fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453); }
   // uLoad: seconds the wall has waited for pictures on screen (0 when none). The
-  // motion fades in after .3s, so a cached picture never shows it.
-  float waiting(){ return smoothstep(.3, .8, uLoad); }
+  // motion fades in after .3s, so a cached picture never shows it, and fades out
+  // before the loop stops at LOAD_MS, so it never freezes halfway.
+  float waiting(){ return smoothstep(.3, .8, uLoad) * (1. - smoothstep(28., 30., uLoad)); }
   // A flat grey per cell stands in for a cover until its picture arrives. While
-  // the wall waits, light runs across each one at its own time, like liquid metal.
+  // the wall waits, a soft band of light runs diagonally across it, like liquid metal.
   vec3 placeholder(vec2 g, vec2 f){
-    float h = cellHash(g), d = (f.x + f.y) / (2. * uTile) + .4 - fract(uLoad * .45 + h) * 1.8;
-    return vec3(.13, .14, .16) * (.7 + .6 * h) + vec3(.91, .95, 1.) * .2 * exp(-d * d * 40.) * waiting();
+    float h = cellHash(g), d = (f.x + f.y) / (2. * uTile) + .4 - fract(uLoad * .25 - (g.x + g.y) * .05) * 2.4;
+    return vec3(.13, .14, .16) * (.7 + .6 * h) + vec3(.91, .95, 1.) * .12 * exp(-d * d * 14.) * waiting();
   }
   // Terminal: the cover as a worn VHS tape on a green CRT: a light green tint,
   // the red channel bleeding a little to the right, faint scan lines every
@@ -154,8 +155,8 @@
       return;
     }
     // An arriving picture pools out from the middle of its tile, a bright rim on its edge.
-    float pool = 1.15 * (1. - pow(1. - ready, 3.)), r = length(f / uTile - .5) / .7072;
-    vec3 art = mix(placeholder(g, f), tex, 1. - smoothstep(pool - .08, pool, r)) + vec3(.91, .95, 1.) * 2.4 * ready * (1. - ready) * exp(-pow((r - pool) / .05, 2.));
+    float pool = 1.3 * (1. - pow(1. - ready, 3.)), r = length(f / uTile - .5) / .7072;
+    vec3 art = mix(placeholder(g, f), tex, 1. - smoothstep(pool - .25, pool, r)) + vec3(.91, .95, 1.) * 1.2 * ready * (1. - ready) * exp(-pow((r - pool) / .1, 2.));
     vec3 n = normalize(vec3(-vGrad * uNormal, 1.));
     float slope = length(vGrad * uNormal);
     float spec = max(0., studio(n) - studio(vec3(0., 0., 1.)));
@@ -636,9 +637,9 @@
 
   // ---------- loop ----------
   let composedFlat = false, mipTimer = 0, raf = 0, last = 0, acc = 0, slowTime = 0, frameMs = 16.7;
-  // When covers on screen started waiting for pictures (0: none are). Their motion stops after LOAD_MS.
+  // When covers on screen started waiting for pictures (0: none are). Their motion fades out by LOAD_MS.
   let waitStart = 0;
-  const LOAD_MS = 15000;
+  const LOAD_MS = 30000;
   let hover = null, down = null;
   const startedAt = performance.now();
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }

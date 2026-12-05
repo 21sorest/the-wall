@@ -21,7 +21,7 @@
   --backdrop:#06070de3;
   --focus:#e8eeff;--focus-width:2px;   /* keyboard focus ring */
   --error:#ff9a8a;       /* import errors */
-  --empty:#342d30;       /* a cover whose picture has not loaded yet */
+  --empty:#21242a;       /* a cover whose picture has not loaded yet */
   --panel-radius:24px;--pill:30px;
   --panel-shadow:0 22px 90px #000d;
   --display:'Instrument Serif',Didot,'Bodoni 72',Georgia,serif;   /* titles and lists */
@@ -52,11 +52,16 @@ body{background:var(--ground);color:var(--ink)}
    picture stays hidden until it arrives (.arriving plays the theme's arrival). */
 .cover.loading{background-color:var(--empty)}
 .cover.loading:not(.arriving)>img{visibility:hidden}
-/* Before app.js has built the wall (albums.js is large), a ring of liquid metal
-   turns where it will be. Chrome is the only theme that early. */
-[data-page=wall] #wall:empty:before{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;
-  background:conic-gradient(#e7eaf5,#4a4e5a 30%,#c9cdd8 55%,#25272e 80%,#e7eaf5);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%);mask:radial-gradient(closest-side,#0000 70%,#000 74%);
+/* Before app.js has built the wall (albums.js is large), a ring turns where it will
+   be, in the theme the page will open in (the script at the top of wall.html). body
+   outranks the themes that hang their wall texture on #wall:before. */
+body #wall:empty:before{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;
+  background:conic-gradient(var(--ink),#0000 75%);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%);mask:radial-gradient(closest-side,#0000 70%,#000 74%);
   animation:mark-in .6s .5s backwards,mark-turn 1.4s linear infinite}
+[data-theme=chrome] #wall:empty:before{background:conic-gradient(#e7eaf5,#4a4e5a 30%,#c9cdd8 55%,#25272e 80%,#e7eaf5)}
+[data-page=landing] #wall:empty:before{top:calc(50% + 150px)}
+/* The dock does nothing until the wall is built. */
+#viewport:has(#wall:empty) ~ #wall-switch{pointer-events:none;opacity:.5}
 @keyframes mark-in{from{opacity:0}}
 @keyframes mark-turn{to{rotate:1turn}}
 /* .lit is a cover under a finger or found by search; keyboard focus looks the same. */

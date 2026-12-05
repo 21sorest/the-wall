@@ -100,11 +100,14 @@ body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
 [data-theme=comic] .cover.missing{background:var(--panel);outline:3px solid var(--ink);box-shadow:5px 6px 0 var(--ink)}
 [data-theme=comic] .sleeve{font-family:var(--comic);letter-spacing:.03em;color:var(--ink)}
 /* A cover still loading is an empty inked panel. After a moment a pencil shades it in
-   hatching, corner first, and the strokes boil; app.js then scribbles the picture in. */
-[data-theme=comic] .cover.loading{background:repeating-linear-gradient(-50deg,#1c1a1752 0 1.2px,#0000 1.2px 5px) 0 0/0 0 no-repeat var(--panel);outline:3px solid var(--ink);box-shadow:inset 0 0 0 4px #fff,5px 6px 0 var(--ink)}
-[data-theme=comic] .cover.loading:not(.off){animation:comic-shade 1.6s .3s steps(4) forwards,comic-jitter .4s .3s steps(1) 15}
-@keyframes comic-shade{to{background-size:100% 100%}}
-@keyframes comic-jitter{50%{background-position:2px -1px}}
+   hatching, in three passes, and the strokes boil; app.js then scribbles the picture in.
+   --lag (app.js) keeps neighbours out of step. */
+[data-theme=comic] .cover.loading{background:var(--panel);outline:3px solid var(--ink);box-shadow:inset 0 0 0 4px #fff,5px 6px 0 var(--ink)}
+[data-theme=comic] .cover.loading:not(.arriving,.active,.lit,:focus-visible):after{inset:4px;z-index:0;opacity:1;transform:none;transition:none;background:repeating-linear-gradient(-50deg,#1c1a1738 0 1.2px,#0000 1.2px 5px)}
+[data-theme=comic] .cover.loading:not(.off,.arriving,.active,.lit,:focus-visible):after{animation:comic-shade .9s calc(.3s + var(--lag)) steps(3) backwards,comic-boil 1.2s calc(1.2s + var(--lag)) steps(1) infinite}
+@keyframes comic-shade{from{opacity:0}}
+@keyframes comic-boil{50%{translate:1px -1px}}
+[data-theme=comic] #wall:empty:before{animation-timing-function:ease,steps(6)}
 /* Small labels are lettered in Bangers; the year and the track heading sit in yellow caption boxes. */
 [data-theme=comic] :is(#album-year,.track-heading h2){display:inline-block;padding:5px 10px 3px;background:var(--button);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font:400 18px/1 var(--comic);letter-spacing:.06em;color:var(--ink);rotate:-2deg}
 [data-theme=comic] .track-heading h2{rotate:-1.5deg}
@@ -215,13 +218,14 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=neon] .cover.missing{background:#0a0612}
 [data-theme=neon] .cover.missing:not(.active,.lit,:focus-visible):before{opacity:.22}
 [data-theme=neon] .sleeve{font-family:var(--display);color:var(--muted)}
-/* A cover still loading is dark glass in a tube that stutters, as if warming up;
-   neighbours stutter out of step. app.js then flickers the picture on. */
+/* A cover still loading is dark glass in a tube that stutters once, as if warming up,
+   then hums softly; --lag (app.js) keeps neighbours out of step. app.js then
+   flickers the picture on. */
 [data-theme=neon] .cover.loading{background:#0a0612}
-[data-theme=neon] .cover.loading:not(.off,.active,.lit,:focus-visible):before{animation:tube-warm 2.2s .3s steps(1) 4}
-[data-theme=neon] .cover.loading:nth-child(3n+1):before{animation-delay:.9s}
-[data-theme=neon] .cover.loading:nth-child(3n+2):before{animation-delay:.55s}
-@keyframes tube-warm{0%,26%,100%{opacity:.5}4%{opacity:.12}7%{opacity:.4}10%{opacity:.06}17%{opacity:.32}}
+[data-theme=neon] .cover.loading:not(.off,.active,.lit,:focus-visible):before{animation:tube-warm .6s calc(.3s + var(--lag)) steps(1),tube-hum 2.4s calc(.9s + var(--lag)) ease-in-out infinite alternate}
+@keyframes tube-warm{0%,100%{opacity:.5}15%{opacity:.15}30%{opacity:.4}45%{opacity:.12}70%{opacity:.35}}
+@keyframes tube-hum{to{opacity:.25}}
+[data-theme=neon] #wall:empty:before{--ink:var(--button)}
 /* Reading text in the import window glows only faintly. */
 [data-theme=neon] #make-dialog .make-lede{color:var(--soft);text-shadow:0 0 8px #29e7ff40}
 [data-theme=neon] #toast{background:#0a0612e8;border:1.5px solid color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;font:400 16px/1.3 var(--display);letter-spacing:.02em;text-shadow:0 0 2px #fff,0 0 8px var(--cyan);box-shadow:0 0 6px var(--cyan),0 0 22px #29e7ff77,inset 0 0 10px #29e7ff33}
@@ -304,15 +308,14 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 /* A cover with no picture is a pale orange print with its name in blue. */
 [data-theme=riso] .cover.missing{background:color-mix(in srgb,var(--orange) 35%,transparent)}
 [data-theme=riso] .sleeve{font:400 clamp(9px,calc(var(--tile) * .1),15px)/1 var(--display);text-transform:uppercase;color:var(--blue)}
-/* A cover still loading is a blank sheet whose orange and blue plates slide into
-   register and out again; app.js then prints the picture. */
-[data-theme=riso] .cover.loading{background:var(--empty);background-blend-mode:multiply}
-[data-theme=riso] .cover.loading:not(.off,.arriving){animation:riso-plates 1.3s .3s ease-in-out 8 alternate}
-[data-theme=riso] .cover.loading:nth-child(3n+1){animation-delay:.75s}
-[data-theme=riso] .cover.loading:nth-child(3n+2){animation-delay:.5s}
-@keyframes riso-plates{
-  from{background-image:linear-gradient(#ff5e3a4d,#ff5e3a4d),linear-gradient(#2b4bff3d,#2b4bff3d);background-repeat:no-repeat;background-position:9px 8px,-8px -7px}
-  to{background-image:linear-gradient(#ff5e3a4d,#ff5e3a4d),linear-gradient(#2b4bff3d,#2b4bff3d);background-repeat:no-repeat;background-position:1px 1px,0 0}}
+/* A cover still loading is a sheet with its blue plate printed and its orange plate
+   sliding into register and out again; app.js then prints the picture. */
+[data-theme=riso] .cover.loading{background:linear-gradient(#2b4bff29,#2b4bff29) var(--empty)}
+/* The tape prints over the plates without multiply, which would cost a layer per cover. */
+[data-theme=riso] .cover.loading:before{mix-blend-mode:normal}
+[data-theme=riso] .cover.loading:not(.arriving):after{opacity:1;transform:none;transition:none;background:#ff5e3a38;translate:8px 7px}
+[data-theme=riso] .cover.loading:not(.off,.arriving):after{animation:riso-plates 1.4s calc(.3s + var(--lag)) ease-in-out infinite alternate}
+@keyframes riso-plates{to{translate:1px 1px}}
 /* Panels slide up without growing; the dock's highlight jumps. */
 [data-theme=riso]{--pop-scale:1;--pop-y:0 10px}
 [data-theme=riso] #wall-switch.sliding:before{transition:none}
@@ -420,9 +423,10 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
 [data-theme=glass] .cover.missing{background:#ffffff14}
 /* A cover still loading is frosted glass with a soft light sliding across it; app.js
    then brings the picture into focus. */
-[data-theme=glass] .cover.loading{background:linear-gradient(115deg,#fff0 30%,#ffffff2e 50%,#fff0 70%) 130% 0/250% 100% no-repeat #ffffff14}
-[data-theme=glass] .cover.loading:not(.off){animation:glass-frost 1.8s .3s cubic-bezier(.4,0,.2,1) 5}
-@keyframes glass-frost{to{background-position:-30% 0}}
+[data-theme=glass] .cover.loading{background:#ffffff14}
+[data-theme=glass] .cover.loading:not(.arriving):after{opacity:1;transform:none;transition:none;translate:-100% 0;background:linear-gradient(115deg,#fff0 30%,#ffffff2e 50%,#fff0 70%)}
+[data-theme=glass] .cover.loading:not(.off,.arriving):after{animation:glass-frost 2.6s calc(.3s + var(--lag)) cubic-bezier(.4,0,.2,1) infinite}
+@keyframes glass-frost{70%,100%{translate:100% 0}}
 [data-theme=glass] .sleeve{font:600 clamp(10px,calc(var(--tile) * .11),15px)/1.15 var(--label);color:#ffffffb3}
 /* Controls inside panels: a filled search field with a magnifier, a frosted drop zone, picker rows with hairlines. */
 [data-theme=glass] #query{border:0;border-radius:12px;padding:11px 12px 11px 38px;font:500 17px/1.2 var(--label);background:#ffffff1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5' fill='none' stroke='%23fff9' stroke-width='2'/%3E%3Cpath d='M15.5 15.5L20 20' stroke='%23fff9' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") 12px 50%/17px no-repeat;box-shadow:inset 0 1px 0 #ffffff26}
@@ -458,7 +462,8 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
 /* ---------- Material: Material 3 Expressive, tonal surfaces and shape morphs. ---------- */
 [data-theme=material]{
   color-scheme:light;
-  /* The hovered cover's M3 cookie shape; the loading placeholder turns it too. */
+  /* The hovered cover's M3 cookie shape. The loading placeholder turns the same shape,
+     drawn as an SVG, since a turning clip-path costs a layer per cover. */
   --cookie:polygon(50% 3%,53.2% 1.4%,56.5% 0.7%,59.7% 1%,62.7% 2.6%,65.3% 4.9%,67.5% 7.6%,69.7% 10.1%,72% 11.9%,74.7% 13%,77.9% 13.6%,81.4% 14.2%,84.7% 15.3%,87.5% 17.1%,89.5% 19.7%,90.5% 23%,90.7% 26.5%,90.7% 29.9%,90.9% 33.1%,91.7% 35.8%,93.3% 38.4%,95.5% 40.9%,97.7% 43.7%,99.4% 46.8%,100% 50%,99.4% 53.2%,97.7% 56.3%,95.5% 59.1%,93.3% 61.6%,91.7% 64.2%,90.9% 66.9%,90.7% 70.1%,90.7% 73.5%,90.5% 77%,89.5% 80.3%,87.5% 82.9%,84.7% 84.7%,81.4% 85.8%,77.9% 86.4%,74.7% 87%,72% 88.1%,69.7% 89.9%,67.5% 92.4%,65.3% 95.1%,62.7% 97.4%,59.7% 99%,56.5% 99.3%,53.2% 98.6%,50% 97%,47% 95.2%,44.2% 93.8%,41.4% 93.2%,38.4% 93.3%,35.1% 94%,31.6% 94.5%,28.1% 94.4%,25% 93.3%,22.5% 91.2%,20.7% 88.2%,19.4% 84.9%,18.3% 81.7%,16.9% 79%,14.9% 76.9%,12.3% 75.2%,9.3% 73.5%,6.4% 71.5%,4% 69%,2.7% 66.1%,2.6% 62.7%,3.3% 59.3%,4.5% 56%,5.6% 52.9%,6% 50%,5.6% 47.1%,4.5% 44%,3.3% 40.7%,2.6% 37.3%,2.7% 33.9%,4% 31%,6.4% 28.5%,9.3% 26.5%,12.3% 24.8%,14.9% 23.1%,16.9% 21%,18.3% 18.3%,19.4% 15.1%,20.7% 11.8%,22.5% 8.8%,25% 6.7%,28.1% 5.6%,31.6% 5.5%,35.1% 6%,38.4% 6.7%,41.4% 6.8%,44.2% 6.2%,47% 4.8%);
   --ground:#f8fafd;--ink:#1f1f1f;--soft:#444746;--muted:#747775;
   --line:#c4c7c5;--line-faint:#e1e3e1;--panel:#f0f4f9;--raised:#c2e7ff;--raised-line:#c4c7c5;--hover-line:#0b57d0;
@@ -518,9 +523,10 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 [data-theme=material] .cover.missing{background:var(--empty)}
 /* A cover still loading is an empty card where a tonal shape grows in and turns, like
    M3's loading indicator; app.js then grows the picture out of it. */
-[data-theme=material] .cover.loading:after{inset:31%;z-index:-1;opacity:1;transform:none;scale:0;transition:none;background:#c2d7fa;clip-path:var(--cookie)}
-[data-theme=material] .cover.loading:not(.off):after{animation:m3-grow .5s .3s cubic-bezier(.2,0,0,1) forwards,m3-turn 4s .3s linear 3}
-@keyframes m3-grow{to{scale:1}}
+[data-theme=material] .cover.loading:after{inset:31%;z-index:-1;opacity:1;transform:none;scale:0;transition:none;will-change:transform;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon fill='%23c2d7fa' points='50,3 53.2,1.4 56.5,0.7 59.7,1 62.7,2.6 65.3,4.9 67.5,7.6 69.7,10.1 72,11.9 74.7,13 77.9,13.6 81.4,14.2 84.7,15.3 87.5,17.1 89.5,19.7 90.5,23 90.7,26.5 90.7,29.9 90.9,33.1 91.7,35.8 93.3,38.4 95.5,40.9 97.7,43.7 99.4,46.8 100,50 99.4,53.2 97.7,56.3 95.5,59.1 93.3,61.6 91.7,64.2 90.9,66.9 90.7,70.1 90.7,73.5 90.5,77 89.5,80.3 87.5,82.9 84.7,84.7 81.4,85.8 77.9,86.4 74.7,87 72,88.1 69.7,89.9 67.5,92.4 65.3,95.1 62.7,97.4 59.7,99 56.5,99.3 53.2,98.6 50,97 47,95.2 44.2,93.8 41.4,93.2 38.4,93.3 35.1,94 31.6,94.5 28.1,94.4 25,93.3 22.5,91.2 20.7,88.2 19.4,84.9 18.3,81.7 16.9,79 14.9,76.9 12.3,75.2 9.3,73.5 6.4,71.5 4,69 2.7,66.1 2.6,62.7 3.3,59.3 4.5,56 5.6,52.9 6,50 5.6,47.1 4.5,44 3.3,40.7 2.6,37.3 2.7,33.9 4,31 6.4,28.5 9.3,26.5 12.3,24.8 14.9,23.1 16.9,21 18.3,18.3 19.4,15.1 20.7,11.8 22.5,8.8 25,6.7 28.1,5.6 31.6,5.5 35.1,6 38.4,6.7 41.4,6.8 44.2,6.2 47,4.8'/%3E%3C/svg%3E") center/contain no-repeat}
+[data-theme=material] .cover.loading:not(.off):after{scale:1;animation:m3-grow .5s calc(.3s + var(--lag)) cubic-bezier(.2,0,0,1) backwards,m3-turn 6s calc(.3s + var(--lag)) linear infinite}
+@keyframes m3-grow{from{scale:0}}
 @keyframes m3-turn{to{rotate:1turn}}
 [data-theme=material] .sleeve{font:500 clamp(10px,calc(var(--tile) * .11),15px)/1.15 var(--label);color:var(--soft)}
 /* The search field is an M3 search bar. */
@@ -620,6 +626,7 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 @keyframes crt-roll{from{transform:translateY(-30vh)}to{transform:translateY(110vh)}}
 /* Without WebGL2, a cover with no picture shows NO SIGNAL. */
 [data-theme=terminal] .cover.missing{background:var(--raised)}
+[data-theme=terminal] #wall:empty:before{animation-timing-function:ease,steps(8)}
 [data-theme=terminal] .sleeve{font-size:0}
 [data-theme=terminal] .sleeve:after{content:"NO SIGNAL";font:400 clamp(12px,calc(var(--tile) * .16),20px)/1 var(--display);color:var(--ink);text-shadow:var(--glow)}
 /* The picker marks the current theme with [*] instead of colour swatches. */
@@ -701,14 +708,15 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 [data-theme=gallery] .cover:focus-visible{outline-offset:12px}
 /* A cover with no picture: an empty mat, its title written on the backing board. */
 [data-theme=gallery] .sleeve{inset:10%;padding:6%;background:var(--empty);box-shadow:inset 0 1px 4px #2a120840;font:italic 400 clamp(10px,calc(var(--tile) * .11),16px)/1.1 var(--display);color:#6a5644}
-/* A cover still loading has a dust sheet over its picture: it drapes down, then stirs a
-   little. app.js lifts it from the bottom as the picture arrives. */
-[data-theme=gallery] .cover.loading{background:
-  linear-gradient(100deg,#0000 12%,#3a24101f 26%,#0000 38%,#fffaf03d 54%,#0000 66%,#3a241024 80%,#0000) 50% -400%/80% 80% no-repeat,
-  linear-gradient(#0000 88%,#3a24102e) 50% -400%/80% 80% no-repeat,linear-gradient(#d6d0c4,#bdb5a5) 50% -400%/80% 80% no-repeat,linear-gradient(#f7f0df,#e9ddc3)}
-[data-theme=gallery] .cover.loading:not(.off){animation:gallery-drape .7s .3s cubic-bezier(.3,.6,.35,1) forwards,gallery-stir 2.6s 1s ease-in-out 3}
-@keyframes gallery-drape{to{background-position:50% 50%,50% 50%,50% 50%,0 0}}
-@keyframes gallery-stir{0%,100%{background-position:50% 50%,50% 50%,50% 50%,0 0}50%{background-position:40% 52%,50% 50%,50% 50%,0 0}}
+/* A cover still loading has a dust sheet over its picture: it drapes down, then sways a
+   little on its hook. It hangs under the picture, so app.js lifts it from the bottom as
+   the picture arrives. Hovered, the picture light takes the layer back. */
+[data-theme=gallery] .cover.loading:not(.active,.lit,:focus-visible):after{inset:10%;z-index:-1;opacity:1;transform:none;transition:none;transform-origin:50% 0;
+  background:linear-gradient(100deg,#0000 12%,#3a24101f 26%,#0000 38%,#fffaf03d 54%,#0000 66%,#3a241024 80%,#0000),linear-gradient(#0000 88%,#3a24102e),linear-gradient(#d6d0c4,#bdb5a5)}
+[data-theme=gallery] .cover.loading:not(.off,.arriving,.active,.lit,:focus-visible):after{animation:gallery-drape .7s calc(.3s + var(--lag)) cubic-bezier(.3,.6,.35,1) backwards,gallery-sway 3.2s calc(1s + var(--lag)) ease-in-out infinite alternate}
+@keyframes gallery-drape{from{opacity:0;scale:1 .3}}
+@keyframes gallery-sway{from{rotate:-.5deg}to{rotate:.5deg}}
+[data-theme=gallery] #wall:empty:before{--ink:var(--button)}
 
 /* Panels are cream wall labels with a thin gilt fillet. */
 [data-theme=gallery] :is(#wall-switch,#finder,#theme-panel,#settings-panel,#toast){border:0;border-radius:2px;background:var(--panel);backdrop-filter:none;
@@ -869,10 +877,13 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] .cover.missing{background:conic-gradient(#24225e 25%,#1b1947 0 50%,#24225e 0 75%,#1b1947 0) 0 0/4px 4px content-box}
 [data-theme=pixel] .sleeve{font:600 clamp(10px,calc(var(--tile) * .13),16px)/1.1 var(--display);color:var(--soft)}
 /* A cover still loading is a dithered slot with a lighter band stepping across it;
-   app.js then resolves the picture out of big pixels. */
-[data-theme=pixel] .cover.loading{background:linear-gradient(90deg,#0000 30%,#5a57c259 30% 50%,#0000 50%) 200% 0/200% 100% no-repeat content-box,conic-gradient(#24225e 25%,#1b1947 0 50%,#24225e 0 75%,#1b1947 0) 0 0/4px 4px content-box}
-[data-theme=pixel] .cover.loading:not(.off){animation:pixel-load 1.2s .3s steps(6) 6}
-@keyframes pixel-load{to{background-position:-100% 0,0 0}}
+   app.js then resolves the picture out of big pixels. Hovered, the cursor takes the
+   band's layer back. */
+[data-theme=pixel] .cover.loading{background:conic-gradient(#24225e 25%,#1b1947 0 50%,#24225e 0 75%,#1b1947 0) 0 0/4px 4px content-box}
+[data-theme=pixel] .cover.loading:not(.arriving,.active,.lit,:focus-visible):after{content:"";inset:2px auto 2px 2px;width:calc(20% - .8px);padding:0;border:0;border-image:none;z-index:0;opacity:0;background:#5a57c259}
+[data-theme=pixel] .cover.loading:not(.off,.arriving,.active,.lit,:focus-visible):after{animation:pixel-load 1.2s calc(.3s + var(--lag)) steps(5) infinite backwards}
+@keyframes pixel-load{from{translate:0;opacity:1}to{translate:500%;opacity:1}}
+[data-theme=pixel] #wall:empty:before{animation-timing-function:ease,steps(8)}
 /* Windows, the dock and small panels wear the window skin. The skin paints inside the
    existing border, so nothing moves when the theme changes. */
 [data-theme=pixel] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#theme-panel,#settings-panel,#toast,#cover-caption){border:2px solid transparent;border-image:var(--skin) 3 fill/9px;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1068,8 +1079,9 @@ body[data-theme=vinyl]{background:var(--ground)}
 /* A cover still loading is an empty bag swaying a little on its peg; app.js then slides
    the sleeve down into it. */
 [data-theme=vinyl] .cover.loading{background:none}
-[data-theme=vinyl] .cover.loading:not(.off,.arriving):before{transform-origin:50% 0;animation:vinyl-sway 2.4s .3s ease-in-out 4 forwards}
-@keyframes vinyl-sway{0%,100%{background-color:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff59,inset 0 1px 0 #ffffff73}25%{rotate:1.6deg}75%{rotate:-1.6deg}}
+[data-theme=vinyl] .cover.loading:not(.arriving):before{transform-origin:50% 0;background-color:#ffffff1f;box-shadow:inset 0 0 0 1px #ffffff59,inset 0 1px 0 #ffffff73}
+[data-theme=vinyl] .cover.loading:not(.off,.arriving):before{animation:vinyl-sway 2.4s calc(.3s + var(--lag)) ease-in-out infinite}
+@keyframes vinyl-sway{25%{rotate:1.6deg}75%{rotate:-1.6deg}}
 
 /* Panels are printed card stock. */
 [data-theme=vinyl] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
