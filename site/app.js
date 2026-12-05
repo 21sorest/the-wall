@@ -677,7 +677,7 @@ query.oninput = showMatches;
 // Up and down arrows move through the search results and the theme picker.
 for (const list of [finder, document.querySelector('#theme-panel')]) list?.addEventListener('keydown', event => {
   const step = {ArrowDown: 1, ArrowUp: -1}[event.key];
-  const stops = [...list.querySelectorAll('input,button')], at = stops.indexOf(document.activeElement);
+  const stops = [...list.querySelectorAll('input,button')].filter(stop => stop.checkVisibility()), at = stops.indexOf(document.activeElement);
   if (!step || at < 0 || !stops[at + step]) return;
   event.preventDefault();
   stops[at + step].focus();
@@ -954,6 +954,7 @@ for (const panel of dockPanels) panel.opener.addEventListener('click', () => {
   closeFinder(); closePanels();
   panel.hidden = !opening;
   panel.opener.setAttribute('aria-expanded', String(opening));
+  panel.classList.remove('editing');   // the theme picker opens on its list, not the editor
   if (opening) panel.querySelector('[aria-pressed=true],input:not(:disabled)')?.focus();
 });
 // During the theme reveal every press lands on <html>, so it would close the
@@ -971,6 +972,121 @@ document.addEventListener('keydown', event => {
   const open = dockPanels.find(panel => !panel.hidden);
   if (event.key === 'Escape' && open) { closePanels(); open.opener.focus(); }
 });
+
+// ---------- Theme editor (wall page) ----------
+// "Customise this theme", the theme picker's last row, changes the current
+// theme's background, panel, text and accent colours and its title and label
+// fonts. Each theme keeps its own edits, in this browser and with the visitor's
+// wall; the script at the top of wall.html applies them before the first paint
+// (applyEdit) and themes.css passes them on. A theme file is one theme's edits
+// as JSON, to keep or to give to someone else.
+const EDITS_KEY = 'thewall:edits';
+const FONTS = ['Archivo Black', 'Bangers', 'Cinzel', 'EB Garamond', 'Geist Mono', 'IBM Plex Mono', 'Instrument Serif', 'Inter', 'Libre Caslon Text', 'Monoton', 'Neonderthaw', 'Patrick Hand', 'Pixelify Sans', 'Roboto Flex', 'Silkscreen', 'Sofia Sans Extra Condensed', 'Space Grotesk', 'Space Mono', 'Tilt Neon', 'VT323'];   // the ones the pages load
+const COLOURS = ['ground', 'panel', 'ink', 'accent'];
+// Known keys with a #rrggbb (or #rrggbbaa) colour or a listed font; anything else is dropped.
+function cleanEdit(edit) {
+  const clean = {};
+  for (const key of COLOURS) if (typeof edit?.[key] === 'string' && /^#[\da-f]{6}([\da-f]{2})?$/i.test(edit[key])) clean[key] = edit[key].toLowerCase();
+  for (const key of ['display', 'label']) if (FONTS.includes(edit?.[key])) clean[key] = edit[key];
+  return Object.keys(clean).length ? clean : null;
+}
+const editor = document.querySelector('#theme-editor');
+let edits = {}, themeOwn = {};
+function saveEdits() {
+  try { localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); } catch {}
+  if (ownWall) { ownWall.edits = edits; saveWall(ownWall); }
+}
+function showEdit() {
+  window.applyEdit(edits[window.wallThemeName]);
+  window.wallSheet?.wake();
+  document.querySelector('#reset-edit').disabled = !edits[window.wallThemeName];
+  // Text below 4.5:1 on the panels (a see-through panel counted over the background) gets a warning.
+  const css = getComputedStyle(editor.probe), rgba = value => value.match(/[\d.]+/g).map(Number);
+  const [r, g, b, alpha = 1] = rgba(css.backgroundColor), ground = rgba(css.borderTopColor);
+  const light = rgb => rgb.reduce((sum, c, i) => sum + [.2126, .7152, .0722][i] * ((c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4), 0);
+  const [high, low] = [light(rgba(css.color).slice(0, 3)), light([r, g, b].map((c, i) => c * alpha + ground[i] * (1 - alpha)))].sort((x, y) => y - x);
+  document.querySelector('#contrast-note').hidden = (high + .05) / (low + .05) >= 4.5;
+}
+function showEditor() {
+  const name = window.wallThemeName, edit = edits[name] || {};
+  // The theme's own colours, read with the edits taken off for a moment.
+  window.applyEdit(null);
+  const css = getComputedStyle(document.body);
+  themeOwn = {ground: css.getPropertyValue('--ground').trim(), panel: css.getPropertyValue('--panel').trim(), ink: css.getPropertyValue('--ink').trim(), accent: window.wallTheme.swatch[1]};
+  for (const input of editor.querySelectorAll('[type=color]')) input.value = (edit[input.name] || themeOwn[input.name]).slice(0, 7);
+  for (const select of editor.querySelectorAll('select')) select.value = edit[select.name] || '';
+  document.querySelector('#editor-title').textContent = window.wallTheme.label;
+  document.querySelector('#import-note').hidden = true;
+  showEdit();
+}
+if (editor) {
+  try {
+    const stored = readSaved()?.edits || JSON.parse(localStorage.getItem(EDITS_KEY));
+    for (const name of window.THEME_ORDER) if (cleanEdit(stored?.[name])) edits[name] = cleanEdit(stored[name]);
+  } catch {}
+  for (const select of editor.querySelectorAll('select')) select.append(new Option("Theme's own", ''), ...FONTS.map(font => {
+    const option = new Option(font);
+    option.style.fontFamily = '"' + font + '"';
+    return option;
+  }));
+  themePanel.append(document.querySelector('#customise'), editor);   // after the theme rows
+  editor.probe = Object.assign(document.createElement('i'), {hidden: true});   // for the contrast check
+  editor.probe.style.cssText = 'color:var(--ink);background:var(--panel);border-color:var(--ground)';
+  editor.append(editor.probe);
+  document.addEventListener('themechange', () => {
+    window.applyEdit(edits[window.wallThemeName]);
+    if (themePanel.classList.contains('editing')) showEditor();
+  });
+  document.querySelector('#customise').addEventListener('click', () => {
+    themePanel.classList.add('editing');
+    showEditor();
+    document.querySelector('#editor-back').focus();
+  });
+  document.querySelector('#editor-back').addEventListener('click', () => {
+    themePanel.classList.remove('editing');
+    document.querySelector('#customise').focus();
+  });
+  // Changes show at once and are saved when the colour picker closes or a font is picked.
+  editor.addEventListener('input', ({target}) => {
+    if (!target.name) return;
+    const name = window.wallThemeName, edit = edits[name] || {}, own = themeOwn[target.name];
+    // A panel colour keeps the theme's see-through (Liquid glass), and the theme's own value is no edit.
+    const value = target.type !== 'color' ? target.value : target.value === own.slice(0, 7) ? '' : target.value + own.slice(7);
+    if (value) edit[target.name] = value; else delete edit[target.name];
+    edits[name] = cleanEdit(edit);
+    if (!edits[name]) delete edits[name];
+    showEdit();
+  });
+  editor.addEventListener('change', ({target}) => { if (target.name) saveEdits(); });
+  document.querySelector('#reset-edit').addEventListener('click', ({currentTarget: reset}) => {
+    if (reset.matches(':focus-visible')) editor.querySelector('input').focus();   // reset turns itself off
+    delete edits[window.wallThemeName];
+    saveEdits();
+    showEditor();
+  });
+  document.querySelector('#export-edit').addEventListener('click', () => {
+    const name = window.wallThemeName, link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify({theme: name, ...edits[name]}, null, 2)], {type: 'application/json'}));
+    link.download = 'thewall-' + name + '.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  // Importing a theme file switches to its theme with its edits.
+  const editFile = document.querySelector('#edit-file');
+  document.querySelector('#import-edit').addEventListener('click', () => editFile.click());
+  editFile.addEventListener('change', async () => {
+    const file = editFile.files[0];
+    editFile.value = '';
+    let data = null;
+    try { if (file.size < 10000) data = JSON.parse(await file.text()); } catch {}
+    const name = data?.theme;
+    if (!window.THEME_ORDER.includes(name)) { document.querySelector('#import-note').hidden = false; return; }
+    if (cleanEdit(data)) edits[name] = cleanEdit(data); else delete edits[name];
+    saveEdits();
+    if (name === window.wallThemeName) showEditor();
+    else themePanel.querySelector('[data-theme-pick=' + name + ']').click();
+  });
+}
 
 // ---------- Wall settings (wall page) ----------
 // Each setting is kept as a change from the theme's default, so it carries over

@@ -64,6 +64,7 @@
   uniform sampler2D uAtlas, uLookup;
   uniform vec2 uCam, uGrid, uHover;
   uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uRowShift, uColumnShift, uDecode, uLoad;
+  uniform vec3 uGround, uPhosphor;   // the gutters' colour and Terminal's green (the theme editor in app.js can change both)
   out vec4 outColor;
   const float SLOT = ${SLOT.toFixed(1)}, PAD = ${PAD.toFixed(1)}, INNER = ${INNER.toFixed(1)};
   const float PER_ROW = ${PER_ROW.toFixed(1)}, ATLAS = ${ATLAS.toFixed(1)};
@@ -99,7 +100,6 @@
   // Terminal: the cover as a worn VHS tape on a green CRT: a light green tint,
   // the red channel bleeding a little to the right, faint scan lines every
   // 4 px and grain. The hovered cover plays clean, in its own colours.
-  const vec3 PHOSPHOR = vec3(.25, 1., .45);
   vec3 terminal(vec3 art, vec2 c, vec2 grad, float inside, float hov, vec2 f, vec2 g, float ready){
     float worn = 1. - hov;
     vec2 f2, g2;
@@ -107,7 +107,7 @@
     float bleed = textureGrad(uAtlas, atlasUv(c - vec2(2.5, 0.), f2, g2, r2), grad.xy, grad.xy).r;
     vec3 tape = vec3(mix(art.r, bleed, .6 * worn), art.g, art.b);
     float lum = dot(tape, vec3(.299, .587, .114));
-    vec3 green = mix(tape, PHOSPHOR * lum * 1.3, .28 * worn);
+    vec3 green = mix(tape, uPhosphor * lum * 1.3, .28 * worn);
     float scan = 1. - .12 * worn * step(3., mod(gl_FragCoord.y, 4.));
     float grain = fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.9898, 78.233))) * 43758.5453) - .5;
     vec3 col = (green * (.88 + .12 * hov) + grain * .04 * worn) * scan;
@@ -115,10 +115,10 @@
     // tracking band rolling down; an arriving picture comes up through the noise.
     float snow = fract(sin(dot(floor(gl_FragCoord.xy / 2.) + floor(uLoad * 18.) * vec2(17., 31.), vec2(12.9898, 78.233))) * 43758.5453);
     float band = exp(-pow(fract(f.y / uTile * .7 - uLoad * .6 + cellHash(g)) - .5, 2.) * 60.);
-    vec3 empty = vec3(.02, .07, .03) + PHOSPHOR * waiting() * (.05 * snow + .12 * band * (.4 + snow));
+    vec3 empty = vec3(.02, .07, .03) + uPhosphor * waiting() * (.05 * snow + .12 * band * (.4 + snow));
     col = mix(empty, col, smoothstep(0., 1., ready));
     vec2 dots = fract(vRest / 12.) - .5;   // faint dots mark the gutters
-    vec3 gutter = vec3(.004, .02, .008) + PHOSPHOR * .05 * step(length(dots), .12);
+    vec3 gutter = uGround + uPhosphor * .05 * step(length(dots), .12);
     col = mix(gutter, col, inside);
     // The hovered cover gets one soft white scan line sweeping down it.
     col += vec3(.35) * inside * hov * exp(-abs(f.y / uTile - uDecode) * uTile / 2.) * step(uDecode, .999);
@@ -166,7 +166,7 @@
     vec3 cover = art * bright * (1. - .32 * min(slope * 1.4, 1.)) + silver * spec * .3;
     float edge = min(min(f.x, uTile - f.x), min(f.y, uTile - f.y));
     cover += silver * .55 * hov * (1. - smoothstep(1.1, 1.1 + aa, edge));
-    vec3 seam = vec3(.012, .014, .018) + silver * (spec * 1.15 + .08 * smoothstep(0., .5, slope));
+    vec3 seam = uGround + silver * (spec * 1.15 + .08 * smoothstep(0., .5, slope));
     outColor = vec4(mix(seam, cover, inside), 1.);
   }`;
   function compile(type, src) {
@@ -182,7 +182,7 @@
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); console.warn(gl.getProgramInfoLog(prog), ...shaders.map(sh => gl.getShaderInfoLog(sh))); return; }
   gl.useProgram(prog);
   const U = {};
-  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uRowShift', 'uColumnShift', 'uDecode', 'uLoad']) U[name] = gl.getUniformLocation(prog, name);
+  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uRowShift', 'uColumnShift', 'uDecode', 'uLoad', 'uGround', 'uPhosphor']) U[name] = gl.getUniformLocation(prog, name);
   const A = {};
   for (const name of ['aRest', 'aPos', 'aGrad', 'aLens']) A[name] = gl.getAttribLocation(prog, name);
   const vao = gl.createVertexArray();
@@ -752,8 +752,13 @@
     gl.bindTexture(gl.TEXTURE_2D, lookupTex);
     gl.activeTexture(gl.TEXTURE0);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    if (flatMode()) gl.clearColor(.004, .02, .008, 1); else gl.clearColor(.012, .014, .02, 1);
+    // A background colour from the theme editor, else the theme's own. Terminal's tapes take its accent, else its text colour.
+    const edited = key => document.body.dataset.edit?.split(' ').includes(key) && [1, 3, 5].map(i => parseInt(document.body.style.getPropertyValue('--' + key).trim().slice(i, i + 2), 16) / 255);
+    const ground = edited('ground');
+    if (ground) gl.clearColor(...ground, 1); else if (flatMode()) gl.clearColor(.004, .02, .008, 1); else gl.clearColor(.012, .014, .02, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform3fv(U.uGround, ground || (flatMode() ? [.004, .02, .008] : [.012, .014, .018]));
+    gl.uniform3fv(U.uPhosphor, edited('accent') || edited('ink') || [.25, 1, .45]);
     gl.uniform2f(U.uSize, W, H);
     gl.uniform2f(U.uCam, wrap(cameraX, columns * pitch), wrap(cameraY, rows * pitch));
     gl.uniform2f(U.uGrid, columns, rows);

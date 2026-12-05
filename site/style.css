@@ -153,6 +153,23 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 [data-theme-pick=material] span{font-variation-settings:'wdth' 118}
 [data-theme-pick=terminal]{--face:400 23px/1 VT323,monospace}
 [data-theme-pick=terminal] span{text-transform:uppercase}
+/* The theme editor (app.js) opens in the picker in place of the list. Its buttons
+   are picker rows, and each colour or font sits at the end of a row whose name
+   lines up with the theme names. Swatches and font lists take the small buttons' colours. */
+#theme-panel:not(.editing) #theme-editor,#theme-panel.editing>button{display:none}
+#customise{position:relative;margin-top:9px}
+#customise:after{content:"";position:absolute;left:8px;right:8px;top:-5px;border-top:1px solid var(--line-faint)}
+#theme-panel button:disabled{opacity:.45;cursor:default;background:none}
+#theme-panel.editing{width:min(340px,calc(100vw - 24px))}
+#theme-editor .knob{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 8px 4px 24px}
+#theme-editor :is(input,select){flex:none;height:32px;margin:0;border:1px solid var(--raised-line);border-radius:min(10px,var(--pill));background:var(--raised);color:var(--ink);cursor:pointer}
+#theme-editor [type=color]{width:56px;padding:3px}
+#theme-editor [type=color]::-webkit-color-swatch-wrapper{padding:0}
+#theme-editor [type=color]::-webkit-color-swatch{border:0;border-radius:max(0px,min(10px,var(--pill)) - 4px)}
+#theme-editor [type=color]::-moz-color-swatch{border:0;border-radius:max(0px,min(10px,var(--pill)) - 4px)}
+#theme-editor select{width:150px;padding:0 8px;font:400 15px var(--body);text-overflow:ellipsis}
+/* The editor's warnings keep their own colours, so they stay readable whatever was picked. */
+#theme-editor :is(#contrast-note,#import-note){margin:4px 8px 6px 24px;padding:6px 10px;border-radius:min(8px,var(--pill));background:#fff3c4;color:#3a2a00;text-shadow:none}
 /* Wall settings. Rows share three columns (label, then two halves), in groups
    under small headings. The view rows are a small table under the names Albums
    and Artists; a slider spans both halves with its two ends named under it, and
@@ -167,7 +184,7 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #settings-panel .settings>*{grid-column:1/-1}
 #settings-panel .settings>[hidden]{display:none}
 #settings-panel :is(.slider,.choice){display:grid;grid-template-columns:subgrid;align-items:center;row-gap:1px}
-#settings-panel :is(.slider,.choice)>span{font:400 19px/1 var(--display);color:var(--ink)}
+:is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:400 19px/1 var(--display);color:var(--ink)}
 #settings-panel .slider input{grid-column:2/-1}
 #settings-panel small{font:500 10px/1 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 #settings-panel .slider small{grid-row:2;grid-column:2;white-space:nowrap}
