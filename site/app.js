@@ -716,8 +716,6 @@ function readSaved() {
 }
 function useWall(saved) {
   ownWall = saved;
-  // A visitor's corner button goes to the landing page, so only the owner's opens a window.
-  if (makeButton) for (const [name, value] of [['aria-haspopup','dialog'],['aria-controls','make-dialog']]) saved ? makeButton.setAttribute(name,value) : makeButton.removeAttribute(name);
   if (!landing) document.title = saved ? saved.name + ' · TheWall' : 'TheWall';
   const label = document.querySelector('#make-own-label');
   if (label) label.textContent = saved ? 'New wall' : 'Make your own';
@@ -853,17 +851,17 @@ async function importFile(file) {
   try { collection = window.TheWallImport.buildCollection(await file.text()); }
   catch (error) { setStatus(error.message, true); return; }
   const name = file.name.replace(/\.csv$/i, '').replace(/_+/g, ' ').trim() || 'My wall';
-  const saved = {name, savedAt: new Date().toISOString(), theme: ownWall?.theme || savedTheme(), albums: collection.albums, artists: collection.artists};
+  // The new wall opens in the theme on screen, on the landing page too.
+  const saved = {name, savedAt: new Date().toISOString(), theme: window.wallThemeName, albums: collection.albums, artists: collection.artists};
   const kept = saveWall(saved);
   if (landing && kept) { location.href = 'wall.html#new'; return; }
   makeDialog.close();
   useWall(saved);
-  showToast('Built your wall: ' + count(collection.albums.length, 'album') + ' from ' + count(collection.source_tracks, 'track') + '.'
-    + (kept ? '' : " This browser won't keep it after a reload."));
+  showToast(builtMessage(saved) + (kept ? '' : " This browser won't keep it after a reload."));
 }
+const builtMessage = saved => 'Built your wall: ' + count(saved.albums.length, 'album') + '.' + (landing ? '' : ' Change its theme from the dock.');
 
-// On a wall, the owner's corner button starts a new import. A visitor's goes to the landing page.
-makeButton?.addEventListener('click', () => { if (ownWall) openMake(makeButton); else location.href = 'index.html#make'; });
+makeButton?.addEventListener('click', () => openMake(makeButton));
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
 for (const dialog of [albumDialog, makeDialog]) {
   dialog.addEventListener('close', wake);
@@ -1003,7 +1001,7 @@ function readLook() {
   if (columns && settingsPanel) settingsPanel.querySelector('[name=rowShift]').value = 0;
   const grow = (theme.hover.scale - 1) * value('magnify'), ripple = value('ripple');
   look = {
-    density: theme.density * 2 ** value('density'),
+    density: theme.density * 2 ** -value('density'),   // the slider runs from small covers to big
     rowShift: rows, columnShift: columns,
     // Time constants in ms (see tick).
     build: 115 / 2 ** value('accel'), settle: 115 * 2 ** value('glide'), fling: 325 * 2 ** value('glide'),
@@ -1028,10 +1026,12 @@ function showSettings() {
     const [low, high] = slider.parentElement.querySelectorAll('small');
     slider.setAttribute('aria-valuetext', slider.valueAsNumber === base ? 'Theme default' : (share < .5 ? low : high).textContent + ', ' + Math.round(share * 100) + '%');
   }
-  // A theme whose covers do not grow on hover has nothing to zoom or ripple.
-  const grows = window.wallTheme.hover.scale > 1;
-  settingsPanel.querySelectorAll('.hover-setting').forEach(row => { row.hidden = !grows; });
-  settingsPanel.querySelector('#zoom-note').hidden = grows;
+  // A theme whose covers do not grow on hover has nothing to zoom or ripple. Without
+  // a mouse, the DOM wall has no hover at all; the sheet still bends under a dragging finger.
+  const hover = finePointer.matches || window.wallTheme.renderer === 'sheet', grows = window.wallTheme.hover.scale > 1;
+  settingsPanel.querySelector('.hover-group').hidden = !hover;
+  settingsPanel.querySelectorAll('.hover-setting').forEach(row => { row.hidden = !hover || !grows; });
+  settingsPanel.querySelector('#zoom-note').hidden = !hover || grows;
   // With reduced motion the camera jumps and covers never grow (see tick and paint).
   const still = reducedMotion.matches;
   settingsPanel.querySelector('#motion-note').hidden = !still;
@@ -1039,7 +1039,7 @@ function showSettings() {
   // Ripple works through Zoom, except on the WebGL sheet, where it also bends the wall.
   const ripple = box('ripple');
   ripple.disabled = still || !look.magnify && window.wallTheme.renderer !== 'sheet';
-  ripple.parentElement.title = ripple.disabled && !still ? 'Turn up Zoom to use Ripple' : '';
+  settingsPanel.querySelector('#ripple-note').hidden = !ripple.disabled || still || !hover;
   document.querySelector('#reset-settings').disabled = !Object.keys(settings).length;
   if (!collections) return;
   // A wall without artists has only one view, so there is nothing to choose.
@@ -1319,6 +1319,6 @@ if (landing) {
   layout();
   if (saved && location.hash === '#new') {
     history.replaceState(null, '', location.pathname);
-    showToast('Built your wall: ' + count(saved.albums.length, 'album') + '. Pick a theme from the dock.');
+    showToast(builtMessage(saved));
   }
 }

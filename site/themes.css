@@ -787,6 +787,7 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 /* Settings: a gilt rule with a brass stud for a handle; switches turn museum red, choices take a red dot. */
 [data-theme=gallery] #settings-panel :is(.slider,.choice)>span{font:500 19px/1 var(--label);font-variant-caps:all-small-caps;letter-spacing:.1em}
 [data-theme=gallery] #settings-panel small{font:italic 400 14px/1 var(--body);letter-spacing:0;text-transform:none}
+[data-theme=gallery] #settings-panel small:not(.group){color:var(--soft)}
 [data-theme=gallery] #settings-panel input{--track:linear-gradient(90deg,#b48a3e var(--pct,50%),#2a1c1426 0);--track-h:3px;--track-r:0;--track-fx:0 1px 0 #fffaf0;
   --thumb:radial-gradient(circle,#5a3d12 0 1.2px,#0000 1.8px),radial-gradient(circle at 35% 30%,#fbeec2,#d9b45f 45%,#a97e2f 75%,#e5c87e);--thumb-w:18px;--thumb-h:18px;--thumb-fx:0 0 0 1px #5a3d12,0 2px 4px #12040580;
   --sw-off:var(--raised);--sw-on:var(--red);--sw-w:38px;--sw-h:20px;--sw-r:1px;--sw-fx:inset 0 0 0 1px #c9a557,inset 0 2px 3px #2a120833;

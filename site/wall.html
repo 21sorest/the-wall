@@ -13,18 +13,19 @@ try{var own=JSON.parse(localStorage.getItem('thewall:collection'));document.body
   <div class="choice" role="group" aria-labelledby="show-label"><span id="show-label">Show</span><input type="checkbox" id="show-albums" name="albums" aria-labelledby="albums-name"><input type="checkbox" id="show-artists" name="artists" aria-labelledby="artists-name"></div>
   <div class="choice" role="radiogroup" aria-labelledby="first-label"><span id="first-label">Start on</span><input type="radio" name="first" value="albums" aria-labelledby="albums-name"><input type="radio" name="first" value="artists" aria-labelledby="artists-name"></div>
   <small class="group">Layout</small>
-  <label class="slider"><span>Cover size</span><input type="range" name="density" min="-1.3" max="1.3" step=".05"><small aria-hidden="true">Big</small><small aria-hidden="true">Small</small></label>
+  <label class="slider"><span>Cover size</span><input type="range" name="density" min="-1.3" max="1.3" step=".05"><small aria-hidden="true">Small</small><small aria-hidden="true">Big</small></label>
   <label class="slider"><span>Stagger rows</span><input type="range" name="rowShift" min="0" max=".5" step=".05"><small aria-hidden="true">None</small><small aria-hidden="true">Half a cover</small></label>
   <label class="slider"><span>Stagger columns</span><input type="range" name="columnShift" min="0" max=".5" step=".05"><small aria-hidden="true">None</small><small aria-hidden="true">Half a cover</small></label>
   <p class="settings-note">Rows or columns can be staggered, not both.</p>
   <small class="group">Moving the wall</small>
-  <label class="slider"><span>Speed up</span><input type="range" name="accel" min="-1.3" max="1.3" step=".05"><small aria-hidden="true">Gentle</small><small aria-hidden="true">Quick</small></label>
+  <p class="settings-note" id="motion-note" hidden>Your device asks for less motion, so the wall doesn't glide or zoom.</p>
+  <label class="slider"><span>Pick up speed</span><input type="range" name="accel" min="-1.3" max="1.3" step=".05"><small aria-hidden="true">Gentle</small><small aria-hidden="true">Quick</small></label>
   <label class="slider"><span>Glide</span><input type="range" name="glide" min="-1.3" max="1.3" step=".05"><small aria-hidden="true">Short</small><small aria-hidden="true">Long</small></label>
-  <small class="group">On hover</small>
+  <small class="group hover-group">On hover</small>
   <label class="slider hover-setting"><span>Zoom</span><input type="range" name="magnify" min="0" max="2" step=".05"><small aria-hidden="true">Off</small><small aria-hidden="true">Big</small></label>
   <label class="slider hover-setting"><span>Ripple</span><input type="range" name="ripple" min="0" max="2" step=".05"><small aria-hidden="true">Off</small><small aria-hidden="true">Strong</small></label>
+  <p class="settings-note" id="ripple-note" hidden>Turn up Zoom to use Ripple.</p>
   <p class="settings-note" id="zoom-note" hidden>Covers in this theme light up on hover instead of growing, so there is nothing to zoom.</p>
-  <p class="settings-note" id="motion-note" hidden>Your device asks for less motion, so the wall doesn't glide or zoom.</p>
   <button type="button" id="reset-settings">Reset all settings</button>
 </div></aside>
 <aside hidden id="finder"><input type="search" id="query" aria-label="Search albums or artists"><div id="matches"></div></aside>
