@@ -47,6 +47,18 @@ body{background:var(--ground);color:var(--ink)}
 .sleeve{position:absolute;inset:10%;display:grid;place-items:center;text-align:center;overflow:hidden;font:400 clamp(10px,calc(var(--tile) * .12),18px)/1.05 var(--display);color:var(--soft);text-wrap:balance;pointer-events:none}
 .sleeve>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 [data-theme=chrome] .cover.missing .sleeve{inset:30%;color:#dad1bc;font-style:italic}
+/* A cover still waiting for its picture (app.js) shows the theme's placeholder in
+   themes.css, whose motion waits .3s so a cached picture never shows it. The
+   picture stays hidden until it arrives (.arriving plays the theme's arrival). */
+.cover.loading{background-color:var(--empty)}
+.cover.loading:not(.arriving)>img{visibility:hidden}
+/* Before app.js has built the wall (albums.js is large), a ring of liquid metal
+   turns where it will be. Chrome is the only theme that early. */
+[data-page=wall] #wall:empty:before{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;
+  background:conic-gradient(#e7eaf5,#4a4e5a 30%,#c9cdd8 55%,#25272e 80%,#e7eaf5);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%);mask:radial-gradient(closest-side,#0000 70%,#000 74%);
+  animation:mark-in .6s .5s backwards,mark-turn 1.4s linear infinite}
+@keyframes mark-in{from{opacity:0}}
+@keyframes mark-turn{to{rotate:1turn}}
 /* .lit is a cover under a finger or found by search; keyboard focus looks the same. */
 .cover:after{content:"";position:absolute;inset:0;opacity:0;transform:scale(.9);transition:opacity .22s,transform .22s;pointer-events:none}
 .cover:is(.active,.lit,:focus-visible):after{opacity:1;transform:scale(1)}
@@ -351,6 +363,7 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
   :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button){transition:none!important;animation:none!important}
   :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel,#hero-cta,#toast,#album-title,#make-title,#hero-title){animation:none!important}
   .cover:focus-visible{--scale:1!important}
+  .cover.loading,#wall:empty:before{animation:none!important}
   #settings-panel input,#settings-panel input:before{transition:none!important}
   #drop-zone{transition:none}
 }

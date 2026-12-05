@@ -14,6 +14,10 @@
 // terminal: flat. Every cover plays like a worn VHS tape on a green CRT:
 //         tinted, scan lines, colour bleed and grain. The hovered cover
 //         brightens and a scan line sweeps down it once.
+// While covers on screen wait for their pictures, Chrome runs light across the
+// empty tiles and Terminal fills them with tracking noise. A picture that comes
+// after a moment settles in: Chrome's pools out from the middle of its tile,
+// Terminal's noise and wobble resolve into the tape.
 // Other themes, no WebGL2, or a lost context: the DOM wall runs instead.
 (() => {
   const canvas = document.createElement('canvas');
@@ -59,7 +63,7 @@
   in vec2 vRest; in vec2 vGrad; in float vLens;
   uniform sampler2D uAtlas, uLookup;
   uniform vec2 uCam, uGrid, uHover;
-  uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uRowShift, uColumnShift, uDecode;
+  uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uRowShift, uColumnShift, uDecode, uLoad;
   out vec4 outColor;
   const float SLOT = ${SLOT.toFixed(1)}, PAD = ${PAD.toFixed(1)}, INNER = ${INNER.toFixed(1)};
   const float PER_ROW = ${PER_ROW.toFixed(1)}, ATLAS = ${ATLAS.toFixed(1)};
@@ -69,8 +73,8 @@
     float k = r.y + .35 * r.x;
     return .95 * exp(-26. * abs(k - .16)) + .45 * exp(-9. * abs(k + .32)) + .5 * smoothstep(.55, .9, k);
   }
-  // Atlas coordinates of wall point c (wall px), the cell it falls in, and
-  // whether that cover's picture is in the atlas yet (1) or still loading (0).
+  // Atlas coordinates of wall point c (wall px), the cell it falls in, and how
+  // far that cover's picture has arrived: 0 still loading, rising to 1 as it settles in.
   vec2 atlasUv(vec2 c, out vec2 f, out vec2 g, out float ready){
     vec2 cell = floor(c / uPitch);
     f = c - cell * uPitch;
@@ -81,15 +85,21 @@
     vec2 sxy = vec2(mod(slot, PER_ROW), floor(slot / PER_ROW));
     return (sxy * SLOT + PAD + clamp(f, 0., uTile) / uTile * INNER) / ATLAS;
   }
-  // A flat grey per cell stands in for a cover until its picture arrives.
-  vec3 placeholder(vec2 g){
-    return vec3(.13, .14, .16) * (.7 + .6 * fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453));
+  float cellHash(vec2 g){ return fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453); }
+  // uLoad: seconds the wall has waited for pictures on screen (0 when none). The
+  // motion fades in after .3s, so a cached picture never shows it.
+  float waiting(){ return smoothstep(.3, .8, uLoad); }
+  // A flat grey per cell stands in for a cover until its picture arrives. While
+  // the wall waits, light runs across each one at its own time, like liquid metal.
+  vec3 placeholder(vec2 g, vec2 f){
+    float h = cellHash(g), d = (f.x + f.y) / (2. * uTile) + .4 - fract(uLoad * .45 + h) * 1.8;
+    return vec3(.13, .14, .16) * (.7 + .6 * h) + vec3(.91, .95, 1.) * .2 * exp(-d * d * 40.) * waiting();
   }
   // Terminal: the cover as a worn VHS tape on a green CRT: a light green tint,
   // the red channel bleeding a little to the right, faint scan lines every
   // 4 px and grain. The hovered cover plays clean, in its own colours.
   const vec3 PHOSPHOR = vec3(.25, 1., .45);
-  vec3 terminal(vec3 art, vec2 c, vec2 grad, float inside, float hov, vec2 f, float ready){
+  vec3 terminal(vec3 art, vec2 c, vec2 grad, float inside, float hov, vec2 f, vec2 g, float ready){
     float worn = 1. - hov;
     vec2 f2, g2;
     float r2;
@@ -100,8 +110,12 @@
     float scan = 1. - .12 * worn * step(3., mod(gl_FragCoord.y, 4.));
     float grain = fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.9898, 78.233))) * 43758.5453) - .5;
     vec3 col = (green * (.88 + .12 * hov) + grain * .04 * worn) * scan;
-    vec3 empty = vec3(.02, .07, .03);
-    col = mix(empty, col, ready);
+    // An empty tape is dark. While the wall waits it fills with snow and a bright
+    // tracking band rolling down; an arriving picture comes up through the noise.
+    float snow = fract(sin(dot(floor(gl_FragCoord.xy / 2.) + floor(uLoad * 18.) * vec2(17., 31.), vec2(12.9898, 78.233))) * 43758.5453);
+    float band = exp(-pow(fract(f.y / uTile * .7 - uLoad * .6 + cellHash(g)) - .5, 2.) * 60.);
+    vec3 empty = vec3(.02, .07, .03) + PHOSPHOR * waiting() * (.05 * snow + .12 * band * (.4 + snow));
+    col = mix(empty, col, smoothstep(0., 1., ready));
     vec2 dots = fract(vRest / 12.) - .5;   // faint dots mark the gutters
     vec3 gutter = vec3(.004, .02, .008) + PHOSPHOR * .05 * step(length(dots), .12);
     col = mix(gutter, col, inside);
@@ -118,7 +132,7 @@
     float ready;
     vec2 uv = atlasUv(c, f, g, ready);
     float s = INNER / uTile / ATLAS;
-    vec3 art = mix(placeholder(g), textureGrad(uAtlas, uv, dFdx(c) * s, dFdy(c) * s).rgb, ready);
+    vec3 tex = textureGrad(uAtlas, uv, dFdx(c) * s, dFdy(c) * s).rgb;
 
     float aa = max(fwidth(c.x), fwidth(c.y)) + 1e-4;
     float inX = smoothstep(0., aa, f.x) * (1. - smoothstep(uTile - aa, uTile, f.x));
@@ -127,16 +141,21 @@
 
     float hov = uHoverOn * float(all(equal(g, uHover)));
     if (uMode > .5) {
-      // While the scan line sweeps, the hovered tape wobbles sideways like VHS tracking, inside its own cover.
+      // While the scan line sweeps, the hovered tape wobbles sideways like VHS tracking, inside its
+      // own cover. An arriving tape wobbles harder and settles.
       vec2 gx = dFdx(c) * s, gy = dFdy(c) * s;
-      if (hov > 0. && uDecode < 1.) {
-        vec2 c2 = vec2(clamp(c.x + (1. - uDecode) * 3. * sin(c.y * .35 + uDecode * 40.), c.x - f.x, c.x - f.x + uTile), c.y), f2, g2;
+      float shift = (hov > 0. && uDecode < 1. ? (1. - uDecode) * 3. * sin(c.y * .35 + uDecode * 40.) : 0.) + (1. - ready) * 7. * sin(c.y * .12 + uLoad * 30.);
+      if (shift != 0.) {
+        vec2 c2 = vec2(clamp(c.x + shift, c.x - f.x, c.x - f.x + uTile), c.y), f2, g2;
         float r2;
-        art = mix(placeholder(g), textureGrad(uAtlas, atlasUv(c2, f2, g2, r2), gx, gy).rgb, ready);
+        tex = textureGrad(uAtlas, atlasUv(c2, f2, g2, r2), gx, gy).rgb;
       }
-      outColor = vec4(terminal(art, c, gx, inside, hov, f, ready), 1.);
+      outColor = vec4(terminal(tex, c, gx, inside, hov, f, g, ready), 1.);
       return;
     }
+    // An arriving picture pools out from the middle of its tile, a bright rim on its edge.
+    float pool = 1.15 * (1. - pow(1. - ready, 3.)), r = length(f / uTile - .5) / .7072;
+    vec3 art = mix(placeholder(g, f), tex, 1. - smoothstep(pool - .08, pool, r)) + vec3(.91, .95, 1.) * 2.4 * ready * (1. - ready) * exp(-pow((r - pool) / .05, 2.));
     vec3 n = normalize(vec3(-vGrad * uNormal, 1.));
     float slope = length(vGrad * uNormal);
     float spec = max(0., studio(n) - studio(vec3(0., 0., 1.)));
@@ -162,7 +181,7 @@
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); console.warn(gl.getProgramInfoLog(prog), ...shaders.map(sh => gl.getShaderInfoLog(sh))); return; }
   gl.useProgram(prog);
   const U = {};
-  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uRowShift', 'uColumnShift', 'uDecode']) U[name] = gl.getUniformLocation(prog, name);
+  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uRowShift', 'uColumnShift', 'uDecode', 'uLoad']) U[name] = gl.getUniformLocation(prog, name);
   const A = {};
   for (const name of ['aRest', 'aPos', 'aGrad', 'aLens']) A[name] = gl.getAttribLocation(prog, name);
   const vao = gl.createVertexArray();
@@ -216,6 +235,11 @@
   let slotOf = new Int32Array(0), owner = new Int32Array(CAPACITY), seen = new Uint32Array(CAPACITY), nextFree = 0, round = 0;
   let inflight = 0, mipDirty = false, lastMip = 0, loadsStarted = 0, lookupDirty = false;
   const LIMIT = 24;
+  // since: when an item's picture started loading. arriveAt: when it was shown,
+  // if it came late enough to settle in (0 otherwise). arriving: some still are.
+  // onScreen: items the last frame showed.
+  let since = new Float64Array(0), arriveAt = new Float64Array(0), arriving = false, onScreen = new Set();
+  const ARRIVE_MS = 520;
 
   // Pictures stay in the atlas when the items change, so switching between
   // Albums and Artists, or to a new collection, only loads the ones not there
@@ -239,6 +263,7 @@
     levels = new Uint8Array(items.length);
     loading = new Uint8Array(items.length);
     shown = new Uint8Array(items.length);
+    since = new Float64Array(items.length); arriveAt = new Float64Array(items.length);
     slotOf = new Int32Array(items.length).fill(-1);
     // seen stays: when the atlas is full, slots the last view showed are the last to go.
     owner.fill(-1); unmipped = [];
@@ -285,6 +310,7 @@
   async function fill(index, full) {
     const item = atlasItems[index], myGen = gen, url = item.cover_url;
     loading[index] = 1; inflight++; loadsStarted++;
+    if (!shown[index]) since[index] = performance.now();
     let level = full ? 2 : 1;
     try {
       if (item.kind === 'artist' && !item.image_url && item.covers.length > 1) {
@@ -383,15 +409,18 @@
     return set;
   }
 
-  // One texel per grid cell: the atlas slot of its cover, and whether the
-  // picture is there yet.
+  // One texel per grid cell: the atlas slot of its cover, and how far its
+  // picture has arrived (0 not there, 255 settled in).
   function buildLookup() {
-    lookupDirty = false;
+    const now = performance.now();
+    lookupDirty = arriving = false;
     const data = new Uint8Array(columns * rows * 4);
     for (let i = 0; i < columns * rows; i++) {
       const index = cellItems[i], slot = slotOf[index];
       if (slot < 0) continue;
-      data[i * 4] = slot & 255; data[i * 4 + 1] = slot >> 8; data[i * 4 + 2] = shown[index] ? 255 : 0;
+      const settled = Math.min(1, (now - arriveAt[index]) / ARRIVE_MS);
+      if (settled < 1) lookupDirty = arriving = true;   // rebuild on the next frame
+      data[i * 4] = slot & 255; data[i * 4 + 1] = slot >> 8; data[i * 4 + 2] = shown[index] ? settled * 255 : 0;
     }
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, lookupTex);
@@ -607,6 +636,9 @@
 
   // ---------- loop ----------
   let composedFlat = false, mipTimer = 0, raf = 0, last = 0, acc = 0, slowTime = 0, frameMs = 16.7;
+  // When covers on screen started waiting for pictures (0: none are). Their motion stops after LOAD_MS.
+  let waitStart = 0;
+  const LOAD_MS = 15000;
   let hover = null, down = null;
   const startedAt = performance.now();
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
@@ -671,15 +703,18 @@
     // Highlight: keyboard focus wins, otherwise whatever is drawn under the cursor.
     const focused = document.activeElement?.classList?.contains('cover') && document.activeElement.matches(':focus-visible') ? cells.indexOf(document.activeElement) : -1;
     // A cover lit by app.js (under a finger, or found by search) comes next.
-    const shown = focused >= 0 ? focused : lit;
-    if (shown >= 0) hover = {col: shown % columns, row: Math.floor(shown / columns), index: shown};
+    const marked = focused >= 0 ? focused : lit;
+    if (marked >= 0) hover = {col: marked % columns, row: Math.floor(marked / columns), index: marked};
     else if (engaged()) hover = cellAtScreen(ptr.x, ptr.y);
     else hover = null;
     const key = hover ? hover.col + ',' + hover.row : '';
     if (key !== decodeKey) { decodeKey = key; decodeStart = now; }
     setCaption(hover && !drag ? hover.index : -1, isFlat ? 1 : 1 + look.magnify / 2);
 
-    pumpLoads(visibleItems());
+    onScreen = visibleItems();
+    pumpLoads(onScreen);
+    if (off || !arriving && ![...onScreen].some(index => !shown[index])) waitStart = 0;
+    else if (!waitStart) waitStart = now;
     draw(now);
 
     // Step quality down after sustained slow frames (not while covers stream in).
@@ -694,7 +729,8 @@
       || Math.hypot(ptr.vx, ptr.vy) > 1 || Math.abs(lens.vx) + Math.abs(lens.vy) > .5 || Math.abs(ptr.x - lens.x) + Math.abs(ptr.y - lens.y) > .2
       || Math.abs(bunch.x) + Math.abs(bunch.y) + Math.abs(bunch.vx) + Math.abs(bunch.vy) > .002
       || (!isFlat && (engaged() ? lens.amt < .995 : lens.amt > .005))
-      || (isFlat && hover && now - decodeStart < DECODE_MS + 50);
+      || (isFlat && hover && now - decodeStart < DECODE_MS + 50)
+      || (waitStart && now - waitStart < LOAD_MS) || arriving;
     if (settling) raf = requestAnimationFrame(frame);
     else last = 0;
   }
@@ -704,7 +740,10 @@
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     if (mipDirty && (inflight === 0 || now - lastMip > 300)) {
       gl.generateMipmap(gl.TEXTURE_2D); mipDirty = false; lastMip = now;
-      for (const index of unmipped) if (slotOf[index] >= 0 && levels[index]) { shown[index] = 1; lookupDirty = true; }
+      for (const index of unmipped) if (slotOf[index] >= 0 && levels[index]) {
+        shown[index] = 1; lookupDirty = true;
+        if (onScreen.has(index) && !motionOff() && now - since[index] > 300) arriveAt[index] = now;
+      }
       unmipped = [];
     }
     if (lookupDirty) buildLookup();
@@ -726,6 +765,7 @@
     gl.uniform1f(U.uRowShift, rowShift);
     gl.uniform1f(U.uColumnShift, columnShift);
     gl.uniform1f(U.uDecode, motionOff() ? 1 : Math.min(1, (now - decodeStart) / DECODE_MS));
+    gl.uniform1f(U.uLoad, waitStart ? Math.min(now - waitStart, LOAD_MS) / 1000 : 0);
     gl.drawElements(gl.TRIANGLES, (gcols - 1) * (grows - 1) * 6, gl.UNSIGNED_INT, 0);
   }
 

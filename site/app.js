@@ -110,6 +110,7 @@ function createCell(index) {
   });
   // A cover without a picture shows its name on a plain sleeve.
   const missing = () => {
+    cell.classList.remove('loading');
     cell.classList.add('missing');
     const sleeve = document.createElement('span');
     sleeve.className = 'sleeve'; sleeve.setAttribute('aria-hidden','true');
@@ -134,10 +135,10 @@ function createCell(index) {
     image.src = picture(album.cover_url,cell.sharp);
     if (!cell.sharp) image.dataset.full = picture(album.cover_url,true);
     image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
-    // A picture that arrives after the cover is drawn fades in over the empty tile.
-    image.addEventListener('load', () => {
-      if (!reducedMotion.matches) image.animate({opacity: 0, offset: 0}, {duration: 260, easing: 'ease-out'});   // ends at the theme's own opacity
-    }, {once:true});
+    // Until the picture arrives the cover shows the theme's placeholder (themes.css).
+    cell.classList.add('loading');
+    cell.since = performance.now();
+    image.addEventListener('load', () => arrive(cell,image), {once:true});
     image.addEventListener('error', () => {
       if (album.kind === 'artist' && album.image_url && album.covers[0]) {
         image.src = picture(album.covers[0],false);
@@ -163,6 +164,7 @@ function renewCell(index) {
   const old = cells[index], fresh = createCell(index), focused = document.activeElement === old;
   fresh.style.translate = old.style.translate;
   fresh.inView = old.inView;
+  fresh.classList.toggle('off', old.inView === false);
   old.replaceWith(fresh);
   cells[index] = fresh;
   if (focused) fresh.focus({preventScroll: true});
@@ -299,6 +301,8 @@ function paint() {
       const cell = cells[index];
       const visible = x < innerWidth + 2 * pitch && y < innerHeight + 2 * pitch;
       if (visible || cell.inView !== false) cell.style.translate = visible ? x + 'px ' + y + 'px' : '-10000px -10000px';
+      // A cover off screen (.off) holds its placeholder still; one coming on screen starts its wait again.
+      if (visible !== cell.inView) { cell.classList.toggle('off',!visible); if (visible) cell.since = performance.now(); }
       cell.inView = visible;
     }
     positions.length = cells.length;
@@ -1143,6 +1147,60 @@ if (landing) {
   // After a window closes, the next theme waits a full interval.
   for (const dialog of [albumDialog, makeDialog]) dialog.addEventListener('close', scheduleCycle);
   reducedMotion.addEventListener('change', scheduleCycle);
+}
+
+// ---------- Covers: each theme settles an arriving picture in its own way ----------
+// A picture that comes after its placeholder has started moving (the .3s delay
+// in themes.css) plays the theme's arrival over the placeholder. One that comes
+// sooner (from the cache) or off screen just appears, and so does every picture
+// on the WebGL sheet, which hides these covers and draws its own (sheet.js).
+function arrive(cell, image) {
+  const m = !reducedMotion.matches && !cell.classList.contains('off') && performance.now() - cell.since > 300 && !window.wallSheet?.on() && arrivalMotion(cell);
+  if (!m) { cell.classList.remove('loading'); return; }
+  cell.classList.add('arriving');
+  image.animate(m.keyframes,{duration:m.duration,easing:m.easing}).finished.finally(() => cell.classList.remove('loading','arriving'));
+}
+// Comic: the part of a cover the pencil has shaded, above a zigzag across the diagonal x + y = s (in %).
+function scribble(s) {
+  const points = Array.from({length: 13}, (_,i) => {
+    const t = i / 12, zig = i % 2 ? 5 : -5;
+    return (s + 10 - (s + 20) * t + zig) + '% ' + (-10 + (s + 20) * t + zig) + '%';
+  });
+  return 'polygon(-10% -10%,' + points + ')';
+}
+function arrivalMotion(cell) {
+  switch (window.wallThemeName) {
+    case 'comic': {
+      // Scribbled in: the pencil shades the panel corner to corner in held frames, then it is inked.
+      const pencil = 'grayscale(1) contrast(.6) brightness(1.3)';
+      return {keyframes:[...[45,105,165,260].map(s => ({clipPath:scribble(s),filter:pencil,easing:'steps(1)'})),{clipPath:scribble(260),filter:'none'}],duration:680};
+    }
+    case 'neon': {
+      // The picture flickers on like a tube catching.
+      const flick = (b, offset) => ({filter:'saturate(1.15) brightness(' + b + ')',offset,easing:'steps(1)'});
+      return {keyframes:[flick(0,0),flick(1.5,.12),flick(.2,.2),flick(1.3,.38),flick(.55,.46),flick(1,.6)],duration:560};
+    }
+    case 'riso':
+      // Printed: the ink takes, its orange and blue plates sliding into register.
+      return {keyframes:[{opacity:0,boxShadow:'9px 7px 0 #ff5e3a,-7px -6px 0 #2b4bffb3',offset:0},{opacity:1,offset:.3}],duration:640,easing:'cubic-bezier(.2,.7,.2,1)'};
+    case 'glass':
+      // The frost clears: the picture comes into focus out of a bright blur.
+      return {keyframes:[{filter:'blur(10px) saturate(1.6)',opacity:0,transform:'scale(1.1)',offset:0},{opacity:1,offset:.35}],duration:680,easing:'cubic-bezier(.3,.7,.3,1)'};
+    case 'material':
+      // The picture grows out of the turning shape (themes.css) and morphs into its card.
+      return {keyframes:[{clipPath:getComputedStyle(cell).getPropertyValue('--cookie').replace(/[\d.]+%/g, v => 50 + (parseFloat(v) - 50) * .4 + '%'),offset:0}],duration:560,easing:'cubic-bezier(.05,.7,.1,1)'};
+    case 'gallery':
+      // The dust sheet lifts: the picture shows from the bottom of its mat up.
+      return {keyframes:[{clipPath:'inset(100% -4px -4px)'},{clipPath:'inset(-4px)'}],duration:900,easing:'cubic-bezier(.45,0,.2,1)'};
+    case 'pixel':
+      // Big pixels resolve into the cover in held frames (the mosaic filters in lettering.js).
+      return {keyframes:[...[24,12,6,3].map(n => ({filter:'url(#mosaic-' + n + ')',easing:'steps(1)'})),{filter:'none'}],duration:400};
+    case 'vinyl':
+      // The sleeve slides down into its bag.
+      return {keyframes:[{translate:'0 -24%',opacity:0,offset:0},{opacity:1,offset:.25}],duration:560,easing:'cubic-bezier(.2,.7,.2,1)'};
+    default:
+      return {keyframes:[{opacity:0,offset:0}],duration:260,easing:'ease-out'};   // ends at the theme's own opacity
+  }
 }
 
 // ---------- Windows: each theme opens and closes them in its own way ----------
