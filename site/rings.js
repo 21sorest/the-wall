@@ -142,14 +142,14 @@
 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const rings = [];
-  let time = 0, last = 0, raf = 0;
+  let time = 0, last = 0, raf = 0, built = false;
 
   // noBottom: no tendrils off the bottom edge (panels that open just above the dock).
   function ring(host, base, noBottom = false) {
     const canvas = document.createElement('canvas');
     canvas.className = 'liquid-ring';
     canvas.setAttribute('aria-hidden', 'true');
-    const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: false});
+    const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: false, depth: false});
     if (!gl) return;
     const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const prog = gl.createProgram();
@@ -190,7 +190,10 @@
     const w = r.host.offsetWidth, h = r.host.offsetHeight;
     const m = r.margin, dpr = Math.min(devicePixelRatio || 1, 2);
     Object.assign(r.canvas.style, {left: -(m + bw) + 'px', top: -(m + bw) + 'px', width: w + 2 * m + 'px', height: h + 2 * m + 'px'});
-    r.canvas.width = Math.round((w + 2 * m) * dpr); r.canvas.height = Math.round((h + 2 * m) * dpr);
+    // Setting a canvas size, even an unchanged one, throws away its drawing buffer.
+    const cw = Math.round((w + 2 * m) * dpr), ch = Math.round((h + 2 * m) * dpr);
+    if (r.canvas.width !== cw) r.canvas.width = cw;
+    if (r.canvas.height !== ch) r.canvas.height = ch;
     r.w = w; r.h = h;
     r.radius = Math.min(parseFloat(style.borderTopLeftRadius) || 0, w / 2, h / 2);
     r.inset = bw / 2 - r.base * .6;   // centre on the CSS border, nudged outward so blobs clear the content
@@ -244,22 +247,28 @@
     else last = 0;
   }
 
-  ring(document.querySelector('#wall-switch'), 4);
-  ring(document.querySelector('#finder'), 4.2, true);
-  ring(document.querySelector('#album-dialog'), 5);
-  ring(document.querySelector('#make-dialog'), 5);
-  const corner = document.querySelector('#make-own');
-  if (corner) ring(corner, 3.2);
-  const home = document.querySelector('#home');
-  if (home) ring(home, 3.2);
-  const picker = document.querySelector('#theme-panel');
-  if (picker) ring(picker, 4.2, true);
-  const settings = document.querySelector('#settings-panel');
-  if (settings) ring(settings, 4.2, true);
-  const cta = document.querySelector('#hero-cta');
-  if (cta) ring(cta, 3.2);
-  ring(document.querySelector('#toast'), 3.2, true);
-  document.addEventListener('themechange', () => { for (const r of rings) r.dirty = true; wake(); });
+  // Each ring compiles a heavy shader in its own context, so they wait until Chrome is first shown.
+  function build() {
+    if (built || !window.wallTheme?.rings) return;
+    built = true;
+    ring(document.querySelector('#wall-switch'), 4);
+    ring(document.querySelector('#finder'), 4.2, true);
+    ring(document.querySelector('#album-dialog'), 5);
+    ring(document.querySelector('#make-dialog'), 5);
+    const corner = document.querySelector('#make-own');
+    if (corner) ring(corner, 3.2);
+    const home = document.querySelector('#home');
+    if (home) ring(home, 3.2);
+    const picker = document.querySelector('#theme-panel');
+    if (picker) ring(picker, 4.2, true);
+    const settings = document.querySelector('#settings-panel');
+    if (settings) ring(settings, 4.2, true);
+    const cta = document.querySelector('#hero-cta');
+    if (cta) ring(cta, 3.2);
+    ring(document.querySelector('#toast'), 3.2, true);
+  }
+  build();
+  document.addEventListener('themechange', () => { build(); for (const r of rings) r.dirty = true; wake(); });
   // Panels and the dialog appear without resizing the page; wake on those too.
   new MutationObserver(() => { for (const r of rings) r.dirty = true; wake(); })
     .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['hidden', 'open']});

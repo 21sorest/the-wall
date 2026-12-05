@@ -253,8 +253,8 @@
   const canvas = document.createElement('canvas');
   canvas.className = 'liquid-title';
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: false});
-  let U = null, maskTex, ready = false, raf = 0, time = 0, last = 0, w = 0, h = 0, margin = 0;
+  const gl = canvas.getContext('webgl2', {premultipliedAlpha: true, antialias: false, depth: false});
+  let U = null, maskTex, ready = false, raf = 0, time = 0, last = 0, w = 0, h = 0, margin = 0, bakeKey = '';
   if (gl) {
     const compile = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
     const prog = gl.createProgram();
@@ -273,6 +273,7 @@
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, maskTex);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       gl.uniform1i(U.uMask, 0);
+      gl.enable(gl.SCISSOR_TEST);   // bake() sets the box
       title.prepend(canvas);
     } else console.warn('liquid title:', gl.getProgramInfoLog(prog));
   }
@@ -284,10 +285,14 @@
     ready = false;
     const m = measure();
     if (m.box.width < 1) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    // A theme switch or resize often leaves every letter where it was; the last bake still fits then.
+    const key = JSON.stringify([m.box.width, m.box.height, m.font, dpr, m.spots]);
+    if (key === bakeKey) { ready = true; return; }
+    bakeKey = key;
     const size = m.size;
     margin = Math.round(size * .9);
     w = m.box.width + 2 * margin; h = m.box.height + 2 * margin;
-    const dpr = Math.min(devicePixelRatio || 1, 2);
     const sharp = document.createElement('canvas'), soft = document.createElement('canvas');
     sharp.width = soft.width = Math.round(w * dpr); sharp.height = soft.height = Math.round(h * dpr);
     const g = sharp.getContext('2d', {willReadFrequently: true});
@@ -323,6 +328,10 @@
     s2.drawImage(sharp, 0, 0);
     Object.assign(canvas.style, {left: -margin + 'px', top: -margin + 'px', width: w + 'px', height: h + 'px'});
     canvas.width = sharp.width; canvas.height = sharp.height;
+    // Metal reaches less than a margin past the letters, so shade only that strip; resizing the canvas above cleared the rest.
+    const x0 = Math.min(...m.spots.map(s => s.x)), x1 = Math.max(...m.spots.map(s => s.x + s.w));
+    const left = Math.max(0, Math.floor(x0 * dpr));
+    gl.scissor(left, 0, Math.min(canvas.width, Math.ceil((x1 + 2 * margin) * dpr)) - left, canvas.height);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, maskTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, soft);
     gl.uniform1f(U.uBlur, blur);
@@ -355,8 +364,10 @@
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
   const rebake = () => { ready = false; glassKey = ''; wake(); };
   new ResizeObserver(rebake).observe(title);
-  document.fonts?.ready.then(rebake);
-  document.fonts?.addEventListener?.('loadingdone', rebake);
+  // A font that loads can change the letters' shapes without moving them.
+  const refont = () => { bakeKey = ''; rebake(); };
+  document.fonts?.ready.then(refont);
+  document.fonts?.addEventListener?.('loadingdone', refont);
   document.addEventListener('themechange', rebake);
   document.addEventListener('visibilitychange', wake);
   document.addEventListener('close', wake, true);   // a window closed ('close' does not bubble)

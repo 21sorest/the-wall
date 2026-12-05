@@ -19,7 +19,7 @@
   const canvas = document.createElement('canvas');
   canvas.id = 'sheet';
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl2', {antialias: true, alpha: false});
+  const gl = canvas.getContext('webgl2', {antialias: true, alpha: false, depth: false});
   if (!gl) return;
   viewport.append(canvas);
 
@@ -152,14 +152,14 @@
   function compile(type, src) {
     const sh = gl.createShader(type);
     gl.shaderSource(sh, src); gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
     return sh;
   }
   const prog = gl.createProgram();
-  gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
-  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+  const shaders = [compile(gl.VERTEX_SHADER, vs), compile(gl.FRAGMENT_SHADER, fs)];
+  for (const sh of shaders) gl.attachShader(prog, sh);
   gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); console.warn(gl.getProgramInfoLog(prog)); return; }
+  // Asking about each shader would wait for its compile; the link status covers both.
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); console.warn(gl.getProgramInfoLog(prog), ...shaders.map(sh => gl.getShaderInfoLog(sh))); return; }
   gl.useProgram(prog);
   const U = {};
   for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uRowShift', 'uColumnShift', 'uDecode']) U[name] = gl.getUniformLocation(prog, name);
@@ -365,16 +365,20 @@
     }
     if (thumbCursor >= atlasItems.length) thumbCursor = 0;
   }
+  let order = [], orderKey = '';
   function visibleItems() {
     const set = new Set();
     if (!items.length) return set;
     const c0 = Math.floor(cameraX / pitch), r0 = Math.floor(cameraY / pitch);
     const cn = Math.ceil(W / pitch) + 1, rn = Math.ceil(H / pitch) + 1;
-    // Centre-out order, so the middle of the screen sharpens first.
-    const order = [];
-    // From -1: a shifted row or column brings in part of the one before it.
-    for (let r = -1; r <= rn; r++) for (let c = -1; c <= cn; c++) order.push([c, r, Math.hypot(c - cn / 2, r - rn / 2)]);
-    order.sort((a, b) => a[2] - b[2]);
+    // Centre-out order, so the middle of the screen sharpens first. It changes only with the screen's size in covers.
+    if (orderKey !== cn + ',' + rn) {
+      orderKey = cn + ',' + rn;
+      order = [];
+      // From -1: a shifted row or column brings in part of the one before it.
+      for (let r = -1; r <= rn; r++) for (let c = -1; c <= cn; c++) order.push([c, r, Math.hypot(c - cn / 2, r - rn / 2)]);
+      order.sort((a, b) => a[2] - b[2]);
+    }
     for (const [c, r] of order) set.add(cellItems[wrap(r0 + r, rows) * columns + wrap(c0 + c, columns)]);
     return set;
   }
@@ -561,6 +565,9 @@
       outBuf[k * 5 + 3] = (heightAll[dn] - heightAll[up]) * inv;
     }
     for (let k = 0; k < count; k++) { posX[k] = outBuf[k * 5]; posY[k] = outBuf[k * 5 + 1]; }
+    // Upload here, not in draw(): a flat sheet redraws often with the same vertices.
+    gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, outBuf);
   }
 
   // ---------- picking: hit-test the drawn triangles ----------
@@ -707,8 +714,6 @@
     gl.viewport(0, 0, canvas.width, canvas.height);
     if (flatMode()) gl.clearColor(.004, .02, .008, 1); else gl.clearColor(.012, .014, .02, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.bindBuffer(gl.ARRAY_BUFFER, dynBuf);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, outBuf);
     gl.uniform2f(U.uSize, W, H);
     gl.uniform2f(U.uCam, wrap(cameraX, columns * pitch), wrap(cameraY, rows * pitch));
     gl.uniform2f(U.uGrid, columns, rows);

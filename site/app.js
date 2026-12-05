@@ -136,7 +136,7 @@ function createCell(index) {
     image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
     // A picture that arrives after the cover is drawn fades in over the empty tile.
     image.addEventListener('load', () => {
-      if (!reducedMotion.matches) image.animate({opacity: [0, getComputedStyle(image).opacity]}, {duration: 260, easing: 'ease-out'});
+      if (!reducedMotion.matches) image.animate({opacity: 0, offset: 0}, {duration: 260, easing: 'ease-out'});   // ends at the theme's own opacity
     }, {once:true});
     image.addEventListener('error', () => {
       if (album.kind === 'artist' && album.image_url && album.covers[0]) {
@@ -222,12 +222,15 @@ function centreOn(index) {
   targetY = cameraY + wrap(at.y + tile / 2 - innerHeight / 2 + height / 2,height) - height / 2;
   wake();
 }
-function layout() {
+// resize: the window's resize event. Only a resize changes the viewport's size,
+// so other calls reuse the last one instead of forcing a style and layout pass.
+function layout(resize) {
   window.wallSheet?.relayout();
   cancelAnimationFrame(frame); frame = 0;
   clearHover(); light(-1); pointer = null; drag = null; fling = null;
   const theme = window.wallTheme;
-  const width = viewport.clientWidth, height = viewport.clientHeight;
+  const fresh = resize || !viewWidth;
+  const width = fresh ? viewport.clientWidth : viewWidth, height = fresh ? viewport.clientHeight : viewHeight;
   // Keep the same cover under the middle of the screen when the grid changes:
   // remember which item is there and where in its cell the middle falls.
   let keep = null;
@@ -396,8 +399,8 @@ function tick(time) {
   } else if (pointer && !drag && !reducedMotion.matches) {
     // Cursor position steers a continuous camera velocity, not a finite offset.
     const direction = value => Math.sign(value) * Math.pow(Math.max(0,(Math.abs(value) - .16) / .84),2);
-    const vx = direction(clamp(pointer.x / viewport.clientWidth * 2 - 1,-1,1));
-    const vy = direction(clamp(pointer.y / viewport.clientHeight * 2 - 1,-1,1));
+    const vx = direction(clamp(pointer.x / viewWidth * 2 - 1,-1,1));
+    const vy = direction(clamp(pointer.y / viewHeight * 2 - 1,-1,1));
     const speed = 260 / Math.max(1,Math.hypot(vx,vy));
     targetX += vx * speed * elapsed / 1000;
     targetY += vy * speed * elapsed / 1000;
