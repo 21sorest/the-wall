@@ -60,6 +60,8 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] #wall-switch button[aria-pressed=true]{color:var(--ink)}
 [data-theme=comic] #wall-switch:before{background:var(--button);border-color:var(--ink);box-shadow:none}
 [data-theme=comic] #album-title{--fit:.5}
+/* Bangers is narrow, so the landing headline gets a taller cap height than the other all-capitals themes. */
+body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
 [data-theme=comic] :is(#album-title,#make-title,#hero-title){font-family:var(--comic);font-weight:400;letter-spacing:.02em;line-height:.95;
   color:var(--button);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ink);filter:url(#boil)}
 [data-theme=comic] :is(#album-artist,.make-lede){font-style:normal;font-size:clamp(20px,2vw,26px);color:var(--ink)}
@@ -70,7 +72,10 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button){font-size:21px}
 [data-theme=comic] #liked-tracks a:hover{background:var(--raised)}
 [data-theme=comic] #album-cover{border:3px solid var(--ink);border-radius:0;box-shadow:6px 7px 0 var(--ink);rotate:-1.2deg;filter:url(#boil-line)}
-[data-theme=comic] :is(#close-album,#close-make){border:2.5px solid var(--ink);border-radius:50%;background:var(--panel)}
+[data-theme=comic] :is(#close-album,#close-make){border:2.5px solid var(--ink);border-radius:50%;background:var(--panel);font-weight:700;-webkit-text-stroke:1px var(--ink)}
+/* Dock icons in the same heavy ink as the panel outlines. */
+[data-theme=comic] :is(#theme-button,#settings-button) svg{stroke-width:2.3}
+[data-theme=comic] #find i{border-width:2.2px}
 [data-theme=comic] #theme-panel button[aria-pressed=true],[data-theme=comic] #theme-panel button:hover{background:var(--raised)}
 /* Settings: labels in Bangers, sliders are yellow-filled inked bars with a panel handle, switches are inked boxes. */
 [data-theme=comic] #settings-panel :is(.slider,.choice)>span{font:400 21px/1 var(--comic);letter-spacing:.04em}
@@ -81,8 +86,13 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
   --knob:var(--ink);--knob-on:var(--ink);--knob-size:10px;--knob-on-size:10px;--knob-r:2px;--knob-fx:none;
   --radio:radial-gradient(circle,var(--panel) 0 6.5px,var(--ink) 7px 9px,#0000 9.5px);--radio-on:radial-gradient(circle,var(--ink) 0 4px,var(--panel) 4.5px 6.5px,var(--ink) 7px 9px,#0000 9.5px);--radio-size:19px}
 [data-theme=comic] #settings-panel input:before{transition:left .16s steps(2)}
-[data-theme=comic] #reset-settings{border:2.5px solid var(--ink);border-radius:var(--pill);background:var(--panel);box-shadow:3px 4px 0 var(--ink);font:400 19px/1 var(--comic);letter-spacing:.06em}
+[data-theme=comic] :is(#reset-settings,#album-link){border:2.5px solid var(--ink);border-radius:var(--pill);background:var(--panel);box-shadow:3px 4px 0 var(--ink);font:400 19px/1 var(--comic);letter-spacing:.06em}
 [data-theme=comic] .settings-note{font:400 18px/1.2 var(--label);color:var(--soft)}
+/* The slider handle lifts on hover and presses down into its shadow. */
+[data-theme=comic] #settings-panel [type=range]:hover{--thumb-fx:3px 4px 0 var(--ink)}
+[data-theme=comic] #settings-panel [type=range]:active{--thumb-fx:0 0 0 var(--ink)}
+[data-theme=comic] :is(#make-status,#show-sample){font:400 17px/1.4 var(--label);letter-spacing:0}
+[data-theme=comic] #make-status.error{border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink)}
 [data-theme=comic] #hero:before{background:radial-gradient(closest-side,#f3efe6e0,#f3efe600)}
 /* Panels pop in two held frames; the dock's highlight moves in three. */
 [data-theme=comic]{--pop-ease:steps(2);--pop-time:.16s;--pop-scale:.9;--ind-ease:steps(3)}
@@ -97,7 +107,7 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] #matches small{font:400 15px/1.1 var(--comic);letter-spacing:.06em;text-transform:none;color:var(--ink)}
 /* Step and track numbers are inked circles. */
 [data-theme=comic] .make-steps li:before{content:counter(step)}
-[data-theme=comic] :is(.make-steps li:before,.track-number){display:inline-grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;border:2px solid var(--ink);border-radius:50%;background:var(--panel);font:400 15px/1 var(--comic);letter-spacing:0;color:var(--ink)}
+[data-theme=comic] .make-steps li:before,[data-theme=comic] .track-number{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;min-width:0;border:2px solid var(--ink);border-radius:50%;background:var(--panel);font:400 15px/1 var(--comic);letter-spacing:0;color:var(--ink)}
 /* The drop zone's dashed outline boils like the other ink lines; the words stay still. */
 [data-theme=comic] #drop-zone{position:relative;border-color:transparent;background:var(--panel)}
 [data-theme=comic] #drop-zone:after{content:"";position:absolute;inset:0;border:2.5px dashed var(--ink);border-radius:inherit;filter:url(#boil-line);pointer-events:none}
@@ -165,7 +175,9 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 [data-theme=neon] .cover:is(.active,.lit,:focus-visible){box-shadow:0 0 40px color-mix(in srgb,var(--tube) 60%,transparent)}
 [data-theme=neon] .cover:is(.active,.lit,:focus-visible)>img{opacity:1}
 [data-theme=neon] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel){border:1px solid var(--pink);box-shadow:var(--panel-shadow)}
+[data-theme=neon] #wall-switch button{color:var(--soft)}
 [data-theme=neon] #wall-switch button[aria-pressed=true]{color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
+body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=neon] #wall-switch:before{background:none;border-color:var(--cyan);box-shadow:0 0 10px #29e7ff88,inset 0 0 8px #29e7ff44}
 /* Titles are bent glass tubes: a white-hot core inside a coloured glow. */
 [data-theme=neon] :is(#album-title,#make-title,#hero-title){font-weight:400;letter-spacing:.01em;color:#fff4fd;
@@ -216,15 +228,19 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 
 /* Settings: a pink tube fills the slider, the handle is a cyan ring; switches and choices light up cyan. */
 [data-theme=neon] #settings-panel :is(.slider,.choice)>span{font:400 19px/1 var(--display);color:#fff2fc;text-shadow:0 0 2px #fff,0 0 8px var(--pink)}
-[data-theme=neon] #settings-panel input{--track:linear-gradient(90deg,#ffd6fb var(--pct,50%),#ff3df233 0);--track-h:3px;--track-r:3px;--track-fx:0 0 6px #ff3df2aa;
+[data-theme=neon] #settings-panel input{--track:linear-gradient(90deg,#ffd6fb var(--pct,50%),#ff3df266 0);--track-h:3px;--track-r:3px;--track-fx:0 0 6px #ff3df2aa;
   --thumb:#0a0612;--thumb-w:18px;--thumb-h:18px;--thumb-line:2px solid #c9fbff;--thumb-fx:0 0 4px var(--cyan),0 0 12px var(--cyan),inset 0 0 5px var(--cyan);
   --sw-off:#0a0612;--sw-on:#0a0612;--sw-w:38px;--sw-h:20px;--sw-fx:inset 0 0 0 1.5px #ff3df259;
   --knob:#ff3df266;--knob-on:#effdff;--knob-size:10px;--knob-on-size:10px;--knob-fx:none;
-  --radio:radial-gradient(circle,#0000 0 6px,#ff3df266 6.5px 8px,#0000 8.5px);--radio-on:radial-gradient(circle,#effdff 0 2.5px,#29e7ff 3.5px 4px,#0000 5px 6px,#c9fbff 6.5px 8px,#0000 8.5px);--radio-size:17px}
+  --radio:radial-gradient(circle,#0000 0 6px,#ff3df2b3 6.5px 8px,#0000 8.5px);--radio-on:radial-gradient(circle,#effdff 0 2.5px,#29e7ff 3.5px 4px,#0000 5px 6px,#c9fbff 6.5px 8px,#0000 8.5px);--radio-size:17px}
 [data-theme=neon] #settings-panel [type=checkbox]:checked{box-shadow:inset 0 0 0 1.5px #c9fbff,0 0 6px var(--cyan),0 0 14px #29e7ff88,inset 0 0 8px #29e7ff66}
 [data-theme=neon] #settings-panel [type=checkbox]:checked:before{box-shadow:0 0 4px #fff,0 0 10px var(--cyan)}
 [data-theme=neon] #settings-panel [type=radio]:checked{filter:drop-shadow(0 0 4px var(--cyan))}
-[data-theme=neon] #reset-settings{background:#0a0612;border-color:color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;text-shadow:0 0 6px var(--cyan);box-shadow:0 0 6px var(--cyan),inset 0 0 8px #29e7ff33}
+[data-theme=neon] #settings-panel [type=range]:hover{--thumb-fx:0 0 6px var(--cyan),0 0 18px var(--cyan),inset 0 0 6px var(--cyan)}
+/* Close buttons are small cyan tubes, and the home link glows like the signs. */
+[data-theme=neon] :is(#close-album,#close-make){background:#0a0612;border-color:color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;box-shadow:0 0 6px var(--cyan)}
+[data-theme=neon] #home{text-shadow:0 0 2px #fff,0 0 8px var(--pink)}
+[data-theme=neon] :is(#reset-settings,#album-link){background:#0a0612;border-color:color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;text-shadow:0 0 6px var(--cyan);box-shadow:0 0 6px var(--cyan),inset 0 0 8px #29e7ff33}
 
 /* ---------- Riso poster: two inks, halftone grain, covers pasted up by hand. ---------- */
 [data-theme=riso]{
@@ -259,6 +275,9 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 [data-theme=riso] #wall-switch{background:var(--orange);border-radius:0;backdrop-filter:none}
 [data-theme=riso] #wall-switch button{color:var(--ink);font:700 12px/1 var(--label);letter-spacing:.06em}
 [data-theme=riso] #wall-switch button[aria-pressed=true]{color:var(--orange)}
+[data-theme=riso] :is(#theme-button,#settings-button) svg{stroke-width:2.3}
+[data-theme=riso] #find i{border-width:2.2px}
+[data-theme=riso] #make-own{font-weight:700}
 [data-theme=riso] #wall-switch:before{background:var(--ink);border-color:var(--ink);border-radius:0;box-shadow:none}
 [data-theme=riso] :is(#album-title,#make-title,#hero-title){text-transform:uppercase;letter-spacing:-.02em;color:var(--blue);text-shadow:4px 3px 0 #ff5e3acc;mix-blend-mode:multiply}
 [data-theme=riso] #hero-title{line-height:.92}
@@ -294,7 +313,8 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 [data-theme=riso] #cover-caption{background:#efe2b8;border-radius:0;box-shadow:1px 2px 0 #1d1b1a26;rotate:-2deg;padding:7px 12px 6px}
 [data-theme=riso] #cover-caption b{font:700 13px/1.2 var(--label);text-transform:uppercase;letter-spacing:.04em}
 [data-theme=riso] #cover-caption span{font:500 11px/1.2 var(--label);letter-spacing:.06em;color:var(--blue)}
-[data-theme=riso] #matches mark{text-decoration:none;background:var(--orange);mix-blend-mode:multiply}
+[data-theme=riso] #matches mark{text-decoration:none;background:var(--orange);color:var(--ink);mix-blend-mode:multiply}
+[data-theme=riso] .no-match{font:500 17px/1.3 var(--label)}
 
 /* Settings: an ink bar printed orange up to a blue handle with an offset print; square switches. */
 [data-theme=riso] #settings-panel :is(.slider,.choice)>span{font:400 14px/1.05 var(--display);text-transform:uppercase;letter-spacing:-.01em;color:var(--blue)}
@@ -306,6 +326,8 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
   --radio:radial-gradient(circle,#0000 0 6px,var(--ink) 6.5px 8.5px,#0000 9px);--radio-on:radial-gradient(circle,var(--orange) 0 4px,#0000 4.5px 6px,var(--ink) 6.5px 8.5px,#0000 9px);--radio-size:18px}
 [data-theme=riso] #settings-panel input:before{transition:none}
 [data-theme=riso] .settings-note{font:500 14px/1.3 var(--label);font-style:normal;color:var(--ink)}
+[data-theme=riso] #settings-panel [type=range]:hover{--thumb-fx:4px 4px 0 var(--orange)}
+[data-theme=riso] #settings-panel [type=range]:active{--thumb-fx:0 0 0 var(--orange)}
 
 /* ---------- Liquid glass: clear, bending glass over a dark wall of covers. ---------- */
 [data-theme=glass]{
@@ -400,9 +422,11 @@ body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;o
   --thumb:#fff;--thumb-w:22px;--thumb-h:22px;--thumb-fx:0 0 0 .5px #0000001f,0 3px 8px #0000004d,0 1px 1px #00000029;
   --sw-off:#ffffff29;--sw-on:conic-gradient(from 200deg at 30% 120%,#ff5f8f,#ffb347,#4fe3c1,#3d8bff,#9b5cff,#ff5f8f);--sw-w:40px;--sw-h:24px;--sw-fx:inset 0 0 0 1px #ffffff26,inset 0 1px 0 #ffffff40;
   --knob:#fff;--knob-on:#fff;--knob-size:20px;--knob-on-size:20px;--knob-fx:0 2px 6px #0000004d;
-  --radio:radial-gradient(circle,#ffffff29 0 8px,#ffffff59 8.5px 9px,#0000 9.5px);--radio-on:radial-gradient(circle,#1b1e2a 0 3.5px,#fff 4px 9px,#0000 9.5px);--radio-size:19px}
+  --radio:radial-gradient(circle,#0000 0 7.5px,#ffffff8c 8px 9.5px,#0000 10px);--radio-on:radial-gradient(circle,#1b1e2a 0 3.5px,#fff 4px 9px,#0000 9.5px);--radio-size:19px}
 [data-theme=glass] #settings-panel input:before{transition:left .4s cubic-bezier(.3,1.25,.5,1)}
 [data-theme=glass] .settings-note{font:400 14px/1.3 var(--label);font-style:normal}
+/* A held handle stretches into a capsule, as on iOS. */
+[data-theme=glass] #settings-panel [type=range]:active{--thumb-w:34px;--thumb-r:11px}
 
 /* ---------- Material: Material 3 Expressive, tonal surfaces and shape morphs. ---------- */
 [data-theme=material]{
@@ -439,6 +463,8 @@ body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;poi
 [data-theme=material] #wall-switch button[aria-pressed=true]{color:var(--on-secondary-container)}
 [data-theme=material] #wall-switch:before{background:var(--raised);border-color:transparent;box-shadow:none;border-radius:999px}
 [data-theme=material] #wall-switch button:hover{background:#1f1f1f14}
+/* An open panel's icon button is a selected M3 toggle: primary icon on a faint primary layer. */
+body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--primary);background:#0b57d01f}
 [data-theme=material] :is(#album-title,#make-title){--fit:.6;font-weight:700;font-variation-settings:'wdth' 110;letter-spacing:-.02em}
 [data-theme=material] :is(#album-artist,.make-lede){font-style:normal;color:var(--soft)}
 [data-theme=material] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong){font-weight:400;font-size:18px}
@@ -502,6 +528,11 @@ body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;poi
 [data-theme=material] #settings-panel [type=checkbox]:checked{box-shadow:none}
 [data-theme=material] #settings-panel input:before{transition:left .3s cubic-bezier(.2,0,0,1),width .3s cubic-bezier(.2,0,0,1),height .3s cubic-bezier(.2,0,0,1)}
 [data-theme=material] .settings-note{font:400 14px/1.4 var(--label);font-style:normal}
+/* Pressed, the slider's handle narrows and the switch's knob grows. */
+[data-theme=material] #settings-panel [type=range]:active{--thumb-w:2px}
+[data-theme=material] #settings-panel [type=checkbox]:active{--knob-size:22px;--knob-on-size:22px}
+[data-theme=material] :is(#make-own,#album-link,#reset-settings):not(:disabled):hover{background-image:linear-gradient(#1f1f1f14,#1f1f1f14)}
+[data-theme=material] #home{font-weight:600}
 
 /* Glass and Material write small labels in sentence case at 14px, not Chrome's small monospace capitals. */
 :is([data-theme=glass],[data-theme=material]) :is(#make-own,#album-link,#reset-settings,#album-year,.track-heading h2,#hero-own,#drop-zone span,#matches small,.track-number,#track-count){font:500 14px/1.2 var(--label);letter-spacing:0;text-transform:none}
@@ -586,7 +617,7 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #settings-panel small{font:500 11px/1 var(--label);letter-spacing:.08em}
 [data-theme=terminal] #settings-panel input{--track:linear-gradient(90deg,#0000 var(--pct,50%),#020a04b8 0),repeating-linear-gradient(90deg,var(--ink) 0 6px,#0000 6px 9px);--track-h:8px;--track-r:0;
   --thumb:var(--ink);--thumb-w:10px;--thumb-h:18px;--thumb-r:0;--thumb-fx:var(--glow)}
-[data-theme=terminal] #settings-panel :is([type=checkbox],[type=radio]){width:auto;height:auto;border-radius:0;background:none;box-shadow:none}
+[data-theme=terminal] #settings-panel :is([type=checkbox],[type=radio]){justify-self:start;width:auto;height:auto;border-radius:0;background:none;box-shadow:none}
 [data-theme=terminal] #settings-panel :is([type=checkbox],[type=radio]):before{content:"[ ]";position:static;translate:none;width:auto;height:auto;background:none;box-shadow:none;font:500 14px/1 var(--label);color:var(--ink);transition:none}
 [data-theme=terminal] #settings-panel [type=checkbox]:checked:before{content:"[x]"}
 [data-theme=terminal] #settings-panel [type=radio]:before{content:"( )"}
@@ -594,6 +625,8 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #reset-settings{border-radius:0;border-color:var(--ink);background:none}
 [data-theme=terminal] #reset-settings:before{content:"> "}
 [data-theme=terminal] .settings-note{font:500 13px/1.4 var(--label);font-style:normal;color:var(--soft)}
+[data-theme=terminal] #settings-panel [type=range]:is(:hover,:active){--thumb:#b8ffc9;--thumb-fx:0 0 8px #3dff6ecc,0 0 22px #3dff6e66}
+[data-theme=terminal] .no-match{font:500 15px/1.4 var(--label);font-style:normal}
 
 /* ---------- Gallery: a salon hang of framed covers on a deep red museum wall. ---------- */
 [data-theme=gallery]{
@@ -635,7 +668,7 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 [data-theme=gallery] .sleeve{inset:10%;padding:6%;background:var(--empty);box-shadow:inset 0 1px 4px #2a120840;font:italic 400 clamp(10px,calc(var(--tile) * .11),16px)/1.1 var(--display);color:#6a5644}
 
 /* Panels are cream wall labels with a thin gilt fillet. */
-[data-theme=gallery] :is(#wall-switch,#finder,#theme-panel,#settings-panel,#make-own,#toast){border:0;border-radius:2px;background:var(--panel);backdrop-filter:none;
+[data-theme=gallery] :is(#wall-switch,#finder,#theme-panel,#settings-panel,#toast){border:0;border-radius:2px;background:var(--panel);backdrop-filter:none;
   box-shadow:inset 0 0 0 1px #c9a557,inset 0 0 0 3px var(--panel),inset 0 0 0 4px #c9a55766,0 14px 34px #0c0203a6,0 2px 4px #12040580}
 [data-theme=gallery] :is(#album-dialog,#make-dialog,#finder,#theme-panel,#settings-panel,#wall-switch,#make-own,#toast,#theme-dots,#hero-actions){--focus:var(--red)}
 [data-theme=gallery] #wall-switch{padding:6px}
@@ -653,7 +686,7 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 [data-theme=gallery] :is(#close-album,#close-make):hover{border-color:var(--red);color:var(--red)}
 [data-theme=gallery] :is(#album-title,#make-title){font-family:var(--caps);font-weight:600;letter-spacing:.02em;line-height:1;color:var(--red)}
 [data-theme=gallery] #album-title{--fit:.78;--title-size:clamp(36px,5vw,64px)}
-[data-theme=gallery] :is(#album-year,.track-heading h2,#track-count,.track-number,.make-steps li:before,#drop-zone span,#matches small,#make-own,#hero-own){font:500 17px/1.2 var(--label);font-variant-caps:all-small-caps;font-variant-numeric:oldstyle-nums;letter-spacing:.12em;text-transform:none;color:var(--muted)}
+[data-theme=gallery] :is(#album-year,.track-heading h2,#track-count,.track-number,#drop-zone span,#matches small,#hero-own){font:500 17px/1.2 var(--label);font-variant-caps:all-small-caps;font-variant-numeric:oldstyle-nums;letter-spacing:.12em;text-transform:none;color:var(--muted)}
 [data-theme=gallery] :is(#album-artist,.make-lede){color:var(--soft)}
 [data-theme=gallery] :is(#liked-tracks a,.make-steps li,#matches button){font-size:20px;font-variant-numeric:oldstyle-nums}
 [data-theme=gallery] #liked-tracks a:hover{color:var(--red)}
@@ -669,19 +702,19 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 [data-theme=gallery] #drop-zone:is(:hover,.over,:focus-within){background:#efe6d0;outline-color:var(--red)}
 [data-theme=gallery] #drop-zone strong{font-style:italic;color:var(--ink)}
 
-/* Brass plaques: the call to action, the Exportify and Spotify links, and the home link.
+/* Brass plaques: the call to action, the Exportify and Spotify links, and the corner buttons.
    Engraved letters, a screw at each end, and the light moves across when hovered. */
-[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home){border:0;border-radius:1px;color:#3a2410;font:600 14px/1 var(--caps);letter-spacing:.14em;text-transform:none;text-shadow:0 1px 0 #fbeec266;
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home,#make-own){border:0;border-radius:1px;color:#3a2410;font:600 14px/1 var(--caps);letter-spacing:.14em;text-transform:none;text-shadow:0 1px 0 #fbeec266;
   --screw:#fbeec2 0 .8px,#b08a44 1.4px 2.2px,#5a3d12 2.8px,#0000 3.4px;
   background:radial-gradient(circle at 11px 50%,var(--screw)),radial-gradient(circle at calc(100% - 11px) 50%,var(--screw)),var(--brass) 0 0/100% 220%;
   box-shadow:inset 0 0 0 1px #fff3c480,inset 0 -2px 0 #7d5a2266,0 0 0 1px #5a3d12,0 10px 24px #0c020399;transition:background-position .5s,translate .06s,box-shadow .06s}
 [data-theme=gallery] :is(#get-csv,#album-link,#reset-settings){padding:12px 28px}
 [data-theme=gallery] #hero-cta{padding:20px 34px;font-size:15px}
 [data-theme=gallery] #home{padding:12px 24px;font-size:16px}
-[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home):hover{filter:none;background-position:0 0,0 0,0 100%}
-[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home):active{scale:1;translate:0 1px;box-shadow:inset 0 0 0 1px #fff3c466,inset 0 2px 3px #5a3d1266,0 0 0 1px #5a3d12,0 4px 10px #0c020380}
-[data-theme=gallery] :is(#make-own,#close-album,#close-make,#wall-switch button):active{scale:1;translate:0 1px}
-[data-theme=gallery] #make-own{padding:10px 18px;color:var(--ink)}
+[data-theme=gallery] #make-own{padding:12px 24px}
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home,#make-own):hover{filter:none;background-position:0 0,0 0,0 100%}
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home,#make-own):active{scale:1;translate:0 1px;box-shadow:inset 0 0 0 1px #fff3c466,inset 0 2px 3px #5a3d1266,0 0 0 1px #5a3d12,0 4px 10px #0c020380}
+[data-theme=gallery] :is(#close-album,#close-make,#wall-switch button):active{scale:1;translate:0 1px}
 
 /* Search: a visitors' book line, results with tiny framed thumbnails, the match picked out in gold leaf. */
 [data-theme=gallery] #query{font:italic 400 24px/1.1 var(--display);border-bottom-color:#b8954a}
@@ -710,6 +743,7 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
   --radio:radial-gradient(circle,#0000 0 6px,#b48a3e 6.5px 8px,#0000 8.5px);--radio-on:radial-gradient(circle,var(--red) 0 3.5px,#0000 4px 6px,#b48a3e 6.5px 8px,#0000 8.5px);--radio-size:17px}
 [data-theme=gallery] #settings-panel input:before{transition:left .35s cubic-bezier(.25,.6,.3,1)}
 [data-theme=gallery] .settings-note{font:italic 400 16px/1.3 var(--body)}
+[data-theme=gallery] #settings-panel [type=range]:is(:hover,:active){--thumb-fx:0 0 0 1px #5a3d12,0 4px 8px #12040599}
 
 /* The toast is a wall label too; it lowers into place. */
 [data-theme=gallery] #toast{padding:12px 20px;font:400 17px/1.35 var(--body);letter-spacing:0;color:var(--ink)}
@@ -764,7 +798,7 @@ body[data-theme=gallery] #hero-title{font-size-adjust:cap-height .52}
   /* Icons, drawn in the text colour through a mask. */
   --icon-find:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'><path fill-rule='evenodd' d='M2 0h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1zM2 2v3h3v-3z'/><path d='M5 5h2v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-1z'/></svg>");
   --icon-theme:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'><path fill-rule='evenodd' d='M3 0h4v1h2v2h1v3h-1v1h-3v1h1v1h-1v1h-3v-1h-2v-2h-1v-4h1v-2h2zM3 2h2v2h-2zM6 3h2v2h-2zM2 5h2v2h-2z'/></svg>");
-  --icon-tune:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'><path d='M0 2h10v2h-10zM6 0h3v6h-3zM0 6h10v2h-10zM1 4h3v6h-3z'/></svg>");
+  --icon-tune:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' shape-rendering='crispEdges'><path d='M0 1h10v2H0zM6 0h3v4H6zM0 7h10v2H0zM1 6h3v4H1z'/></svg>");
   --icon-close:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'><path d='M0 0h2v1h1v1h1v-1h1v-1h2v2h-1v1h-1v1h1v1h1v2h-2v-1h-1v-1h-1v1h-1v1h-2v-2h1v-1h1v-1h-1v-1h-1z'/></svg>");
   --notch:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px);
 }
@@ -846,9 +880,12 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
   --thumb:var(--btn-gold) center/100% 100%;--thumb-w:14px;--thumb-h:22px;--thumb-r:0;--thumb-fx:0 3px 0 #0e0c20aa;
   --sw-off:#1b1947;--sw-on:#1b1947;--sw-w:40px;--sw-h:20px;--sw-r:0;--sw-fx:0 0 0 2px var(--night),inset 0 2px 0 var(--night);
   --knob:var(--btn) center/100% 100%;--knob-on:var(--btn-gold) center/100% 100%;--knob-size:16px;--knob-on-size:16px;--knob-r:0;--knob-fx:none;
-  --radio:var(--plate) center/100% 100%;--radio-on:var(--pointer) center/12px 16px no-repeat;--radio-size:16px;--radio-r:0}
+  --radio:linear-gradient(var(--panel),var(--panel)) center/10px 10px no-repeat,var(--soft);--radio-on:var(--pointer) center/12px 16px no-repeat;--radio-size:16px;--radio-r:0}
 [data-theme=pixel] #settings-panel input:before{transition:left .15s steps(3)}
 [data-theme=pixel] .settings-note{font:400 16px/1.3 var(--display);font-style:normal}
+/* The handle rises on hover and sinks into its shadow when pressed, like the buttons. */
+[data-theme=pixel] #settings-panel [type=range]:hover{--thumb-fx:0 5px 0 #0e0c20aa}
+[data-theme=pixel] #settings-panel [type=range]:active{--thumb-fx:none}
 /* Album and import windows. */
 [data-theme=pixel] :is(#album-title,#make-title){--fit:.56;font-weight:700;letter-spacing:0;line-height:.98;text-shadow:0 4px 0 #5d2b6e}
 [data-theme=pixel] #make-title{color:var(--gold)}
@@ -1004,7 +1041,7 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] #liked-tracks a:hover{background:var(--raised)}
 /* Track and step numbers read like a sleeve's running order: A1, A2... */
 [data-theme=vinyl] .make-steps li:before{content:"A" counter(step)}
-[data-theme=vinyl] :is(#liked-tracks .track-number,.make-steps li:before){min-width:2.2em;font:800 16px/1 var(--label);letter-spacing:.04em;color:var(--ink)}
+[data-theme=vinyl] #liked-tracks .track-number,[data-theme=vinyl] .make-steps li:before{min-width:2.2em;font:800 16px/1 var(--label);letter-spacing:.04em;color:var(--ink)}
 /* In the album window the record peeks out of its sleeve. */
 [data-theme=vinyl] #album-cover{border-radius:1px;box-shadow:0 3px 6px #24160c66,0 16px 34px #24160c4d}
 [data-theme=vinyl] .album-art:before{content:"";position:absolute;left:3%;top:0;width:94%;aspect-ratio:1;border-radius:50%;z-index:0;translate:13% 0;animation:vinyl-peek .9s .25s cubic-bezier(.2,.7,.2,1) backwards;
@@ -1039,7 +1076,9 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] #theme-panel button:before{width:10px;height:10px}
 [data-theme=vinyl] #theme-panel button[aria-pressed=true]:before{background:radial-gradient(circle,var(--vinyl) 0 12%,var(--mustard) 16% 38%,var(--vinyl) 42%)}
 /* Vinyl's own swatch is a tiny record wherever it appears. */
-#theme-dots [data-theme-pick=vinyl] i{background:radial-gradient(circle,#f2e9d6 0 9%,#dca12f 11% 36%,#1d1814 39%)}
+:is(#theme-panel,#theme-dots) [data-theme-pick=vinyl] i{background:radial-gradient(circle,#f2e9d6 0 9%,#dca12f 11% 36%,#1d1814 39%)}
+#theme-panel [data-theme-pick=vinyl] i{width:22px;border-radius:50%}
+#theme-panel [data-theme-pick=vinyl] i:after{content:none}
 /* On the landing page the theme names are the tabs of record shop dividers. */
 [data-theme=vinyl] #theme-dots button{border-radius:8px 8px 2px 2px;background:var(--panel);color:var(--soft);box-shadow:0 2px 6px #24160c4d;backdrop-filter:none}
 [data-theme=vinyl] #theme-dots button:hover{color:var(--ink);border-color:transparent}
@@ -1073,8 +1112,8 @@ body[data-theme=vinyl]{background:var(--ground)}
   [data-theme=vinyl] #hero-cta{padding:11px 22px 11px 11px;font-size:17px}
 }
 @media(prefers-reduced-motion:reduce){
-  [data-theme=vinyl] :is(.album-art:before,#hero-cta:before,#get-csv:before){animation:none!important}
-  [data-theme=vinyl] :is(#drop-zone:before,#close-album,#close-make){transition:none!important}
+  [data-theme=vinyl] .album-art:before,[data-theme=vinyl] :is(#hero-cta,#get-csv):before{animation:none!important}
+  [data-theme=vinyl] #drop-zone:before,[data-theme=vinyl] :is(#close-album,#close-make){transition:none!important}
 }
 
 /* Settings: a strip of record fills mustard up to a little LP handle; switches carry a record that turns as it slides. */
@@ -1088,6 +1127,8 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] #settings-panel input:before{transition:left .4s cubic-bezier(.2,.7,.2,1),rotate .4s cubic-bezier(.2,.7,.2,1)}
 [data-theme=vinyl] #settings-panel [type=checkbox]:checked:before{rotate:200deg}
 [data-theme=vinyl] .settings-note{font:italic 400 15px/1.3 var(--body)}
+[data-theme=vinyl] #settings-panel [type=range]:is(:hover,:active){--thumb-fx:0 3px 7px #24160c99}
+[data-theme=vinyl] :is(#make-status,#show-sample){font:400 15px/1.5 var(--body);letter-spacing:0}
 
 /* ---------- The landing headline, letter by letter (lettering.js makes the spans). ---------- */
 #hero-title .ch{--i:0;--r:.5}

@@ -112,8 +112,9 @@ function createCell(index) {
   const missing = () => {
     cell.classList.add('missing');
     const sleeve = document.createElement('span');
-    sleeve.className = 'sleeve'; sleeve.setAttribute('aria-hidden','true'); sleeve.textContent = album.name;
-    cell.append(sleeve);
+    sleeve.className = 'sleeve'; sleeve.setAttribute('aria-hidden','true');
+    const name = document.createElement('span'); name.textContent = album.name;   // style.css cuts a long name after a few lines
+    sleeve.append(name); cell.append(sleeve);
   };
   if (index >= items.length) cell.setAttribute('aria-hidden','true');   // a repeat
   if (album.kind === 'artist' && album.image_url) cell.classList.add('artist-photo');
