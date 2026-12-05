@@ -30,12 +30,12 @@ function prepareCollection(data) {
 }
 function showCollection(data) {
   collections = prepareCollection(data);
-  // A wall with no artists (a CSV without artist URIs) has no Artists view.
-  if (!collections.artists.length) mode = 'albums';
+  if (!viewOn(mode)) mode = mode === 'albums' ? 'artists' : 'albums';
   document.querySelectorAll('#wall-switch [data-mode]').forEach(tab => {
     tab.setAttribute('aria-pressed',String(tab.dataset.mode === mode));
-    if (tab.dataset.mode === 'artists') tab.hidden = !collections.artists.length;
+    tab.hidden = !viewOn(tab.dataset.mode);
   });
+  if (settingsPanel) showSettings();
   moveIndicator();
   items = collections[mode];
   if (!wall.childElementCount) return;   // first load: the call to layout() at the end builds the wall
@@ -47,10 +47,18 @@ function showCollection(data) {
 }
 let columns, rows, tile, pitch, maxX, maxY, cameraX, cameraY, targetX, targetY;
 let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, fling = null, suppressClick = false;
-let anchorX, anchorY, viewWidth = 0, viewHeight = 0, gridStagger = 0;
+// rowShift: share of a tile odd rows move right. columnShift: share odd columns move down.
+// A grid uses one or the other (both would overlap covers).
+let anchorX, anchorY, viewWidth = 0, viewHeight = 0, rowShift = 0, columnShift = 0;
 const positions = [];
 const clamp = (value, min, max) => Math.max(min, Math.min(max,value));
 const wrap = (value, period) => ((value % period) + period) % period;
+// The grid cell (unwrapped) under a wall point given in pitches, and where in that cell it falls (0 to 1).
+function cellAt(x, y) {
+  const row = Math.floor(y - wrap(Math.floor(x),2) * columnShift);
+  const col = Math.floor(x - wrap(row,2) * rowShift);
+  return {row, col, x: x - col - wrap(row,2) * rowShift, y: y - row - wrap(col,2) * columnShift};
+}
 // cellItems[i] is the index in items of the cover grid cell i shows (sheet.js reads it too).
 // The first cells show every item once, in order. The rest repeat items in a
 // shuffled order that never puts a cover next to itself, so repeats don't line up.
@@ -222,18 +230,20 @@ function layout() {
   // remember which item is there and where in its cell the middle falls.
   let keep = null;
   if (Number.isFinite(cameraX) && pitch > 0 && cellItems.length) {
-    const y = (cameraY + viewHeight / 2) / pitch, row = Math.floor(y);
-    const x = (cameraX + viewWidth / 2) / pitch - wrap(row,2) * gridStagger, col = Math.floor(x);
-    keep = {item: cellItems[wrap(row,rows) * columns + wrap(col,columns)], x: x - col, y: y - row};
+    const at = cellAt((cameraX + viewWidth / 2) / pitch, (cameraY + viewHeight / 2) / pitch);
+    keep = {item: cellItems[wrap(at.row,rows) * columns + wrap(at.col,columns)], x: at.x, y: at.y};
   }
-  viewWidth = width; viewHeight = height; gridStagger = theme.stagger || 0;
+  viewWidth = width; viewHeight = height; rowShift = look.rowShift; columnShift = look.columnShift;
   // A small collection gets bigger covers, so each one repeats less on screen.
-  const perScreen = Math.min(theme.density, Math.max(30, items.length));
-  tile = clamp(Math.round(Math.sqrt(width * height / perScreen)),64,perScreen < theme.density ? 200 : 124);
+  // The size limits follow the density setting, so fewer or more covers still works on any screen.
+  const perScreen = Math.min(look.density, Math.max(30, items.length)), size = Math.sqrt(theme.density / look.density);
+  tile = Math.round(clamp(Math.sqrt(width * height / perScreen),64 * size,(perScreen < look.density ? 200 : 124) * size));
   pitch = tile + theme.gap;
   columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
   rows = Math.max(Math.ceil(height / pitch) + 5, Math.ceil(items.length / columns));
-  if (theme.stagger && rows % 2) rows++;   // odd rows shift right, so the row count stays even across the wrap
+  // Shifted rows (or columns) alternate, so their count stays even across the wrap.
+  if (rowShift && rows % 2) rows++;
+  if (columnShift && columns % 2) columns++;
   anchorX = anchorY = undefined;
   wall.dataset.mode = mode;
   wall.style.setProperty('--columns',columns);
@@ -255,9 +265,9 @@ function layout() {
   maxY = rows * pitch - 2 - height - 4;
   if (keep) {
     // Every item's first copy sits at the cell with its own index.
-    const k = keep.item % items.length, row = Math.floor(k / columns);
-    cameraX = targetX = (k % columns + keep.x + (row % 2) * gridStagger) * pitch - width / 2;
-    cameraY = targetY = (row + keep.y) * pitch - height / 2;
+    const k = keep.item % items.length, row = Math.floor(k / columns), col = k % columns;
+    cameraX = targetX = (col + keep.x + (row % 2) * rowShift) * pitch - width / 2;
+    cameraY = targetY = (row + keep.y + (col % 2) * columnShift) * pitch - height / 2;
   } else {
     cameraX = targetX = (maxX + 4) / 2;
     cameraY = targetY = (maxY + 4) / 2;
@@ -276,11 +286,10 @@ function paint() {
     anchorX = nextX;
     anchorY = nextY;
     const margin = tile * 1.5;
-    const stagger = window.wallTheme.stagger || 0;
     for (let index = 0; index < cells.length; index++) {
-      const row = Math.floor(index / columns);
-      const x = wrap(((index % columns) + (row % 2) * stagger) * pitch - anchorX + margin,columns * pitch) - margin;
-      const y = wrap(row * pitch - anchorY + margin,rows * pitch) - margin;
+      const row = Math.floor(index / columns), col = index % columns;
+      const x = wrap((col + (row % 2) * rowShift) * pitch - anchorX + margin,columns * pitch) - margin;
+      const y = wrap((row + (col % 2) * columnShift) * pitch - anchorY + margin,rows * pitch) - margin;
       positions[index] = {x,y};
       const cell = cells[index];
       const visible = x < innerWidth + 2 * pitch && y < innerHeight + 2 * pitch;
@@ -305,13 +314,12 @@ function paint() {
   }
   // With reduced motion the hovered cover is only highlighted, never moved.
   const still = reducedMotion.matches;
-  const hover = window.wallTheme.hover;
-  const stagger = window.wallTheme.stagger || 0;
-  let row = wrap(Math.floor((pointer.y + cameraY) / pitch),rows);
-  let col = wrap(Math.floor((pointer.x + cameraX) / pitch - (row % 2) * stagger),columns);
+  const hover = look.hover;
+  const at = cellAt((pointer.x + cameraX) / pitch,(pointer.y + cameraY) / pitch);
+  let row = wrap(at.row,rows), col = wrap(at.col,columns);
   // The gap after each cover belongs to no cover. Keep the hovered cover while the
   // pointer stays on its magnified area, so hover and click agree.
-  const inGap = wrap(pointer.x + cameraX - (row % 2) * stagger * pitch,pitch) > tile || wrap(pointer.y + cameraY,pitch) > tile;
+  const inGap = at.x * pitch > tile || at.y * pitch > tile;
   if (inGap) {
     const shown = hoverIndex >= 0 && screenPosition(hoverIndex);
     const half = tile * (still ? 1 : hover.scale) / 2;
@@ -393,15 +401,18 @@ function tick(time) {
     targetY += vy * speed * elapsed / 1000;
     moving = vx !== 0 || vy !== 0;
   }
+  // The camera catches up with the target faster while it is being steered or
+  // dragged (acceleration) than when it comes to rest (glide).
+  const lag = moving || drag ? look.build : look.settle;
   if (fling) {
     // A flicked wall glides on and slows down.
     targetX += fling.vx * elapsed / 1000;
     targetY += fling.vy * elapsed / 1000;
-    fling.vx *= Math.exp(-elapsed / 325); fling.vy *= Math.exp(-elapsed / 325);
+    fling.vx *= Math.exp(-elapsed / look.fling); fling.vy *= Math.exp(-elapsed / look.fling);
     if (Math.hypot(fling.vx,fling.vy) < 5) fling = null;
     else moving = true;
   }
-  const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 115);
+  const ease = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / lag);
   cameraX += (targetX - cameraX) * ease;
   cameraY += (targetY - cameraY) * ease;
   if (Math.abs(targetX - cameraX) < .05) cameraX = targetX;
@@ -859,18 +870,18 @@ function savedTheme() {
   try { return localStorage.getItem(THEME_KEY) || 'chrome'; } catch { return 'chrome'; }
 }
 document.addEventListener('themechange', () => {
+  readLook();
   if (!items) return;
   clearHover();
   layout();
   moveIndicator();
 });
-// Wall page: the dock's theme button opens a picker. The choice is saved with the wall.
-const themeButton = document.querySelector('#theme-button');
+// Wall page: the dock's theme and settings buttons each open a panel, one at a time.
 const themePanel = document.querySelector('#theme-panel');
-function closeThemes() {
-  if (!themePanel) return;
-  themePanel.hidden = true;
-  themeButton.setAttribute('aria-expanded','false');
+const dockPanels = [...document.querySelectorAll('#theme-panel,#settings-panel')];
+for (const panel of dockPanels) panel.opener = document.querySelector('[aria-controls=' + panel.id + ']');
+function closePanels(keep) {
+  for (const panel of dockPanels) if (panel !== keep) { panel.hidden = true; panel.opener.setAttribute('aria-expanded','false'); }
 }
 function markTheme(container) {
   container?.querySelectorAll('[data-theme-pick]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themePick === window.wallThemeName)));
@@ -891,6 +902,7 @@ function themeButtons(container, onPick) {
   }
   markTheme(container);
 }
+// The theme picker. The choice is saved with the wall.
 if (themePanel) {
   themeButtons(themePanel, name => {
     const pick = () => { window.setWallTheme(name); markTheme(themePanel); };
@@ -904,19 +916,127 @@ if (themePanel) {
     if (ownWall) { ownWall.theme = name; saveWall(ownWall); }
     try { localStorage.setItem(THEME_KEY, name); } catch {}
   });
-  themeButton.addEventListener('click', () => {
-    const opening = themePanel.hidden;
-    closeFinder();
-    themePanel.hidden = !opening;
-    themeButton.setAttribute('aria-expanded', String(opening));
-    if (opening) themePanel.querySelector('[aria-pressed=true]')?.focus();
-  });
-  findButton.addEventListener('click', closeThemes);
-  document.addEventListener('pointerdown', event => {
-    if (!themePanel.contains(event.target) && !themeButton.contains(event.target)) closeThemes();
-  });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !themePanel.hidden) { closeThemes(); themeButton.focus(); } });
 }
+for (const panel of dockPanels) panel.opener.addEventListener('click', () => {
+  const opening = panel.hidden;
+  closeFinder(); closePanels();
+  panel.hidden = !opening;
+  panel.opener.setAttribute('aria-expanded', String(opening));
+  if (opening) panel.querySelector('[aria-pressed=true],input:not(:disabled)')?.focus();
+});
+findButton.addEventListener('click', () => closePanels());
+document.addEventListener('pointerdown', event => closePanels(dockPanels.find(panel => panel.contains(event.target) || panel.opener.contains(event.target))));
+document.addEventListener('keydown', event => {
+  const open = dockPanels.find(panel => !panel.hidden);
+  if (event.key === 'Escape' && open) { closePanels(); open.opener.focus(); }
+});
+
+// ---------- Wall settings (wall page) ----------
+// Each setting is kept as a change from the theme's default, so it carries over
+// to other themes and "Reset to theme defaults" only has to clear them.
+// density, accel and glide are powers of two. magnify multiplies how much the
+// theme's covers grow on hover. rowShift, columnShift and ripple add to the
+// theme's own. albums and artists (false hides that view) and first (the view
+// the wall opens on) are the same in every theme.
+const SETTINGS_KEY = 'thewall:settings';
+const settingsPanel = document.querySelector('#settings-panel');
+let settings = {};
+if (settingsPanel) try { const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (stored?.constructor === Object) settings = stored; } catch {}
+const settingBase = name => ({rowShift: window.wallTheme.stagger || 0, magnify: 1, ripple: window.wallTheme.hover.ripple || 0})[name] || 0;
+// The theme with the settings applied. app.js and sheet.js read this, not the theme.
+let look;
+function readLook() {
+  const theme = window.wallTheme;
+  // The theme's value plus the stored change, kept to the slider's range and step.
+  const value = name => {
+    const raw = settingBase(name) + (+settings[name] || 0), slider = settingsPanel?.querySelector('[name=' + name + ']');
+    if (!slider) return raw;
+    slider.value = raw;
+    return slider.valueAsNumber;
+  };
+  // A grid offsets rows or columns, not both. Columns win.
+  const columns = value('columnShift');
+  if (columns) settings.rowShift = -settingBase('rowShift');
+  const grow = (theme.hover.scale - 1) * value('magnify'), ripple = value('ripple');
+  look = {
+    density: theme.density * 2 ** value('density'),
+    rowShift: value('rowShift'), columnShift: columns,
+    // Time constants in ms (see tick).
+    build: 115 / 2 ** value('accel'), settle: 115 * 2 ** value('glide'), fling: 325 * 2 ** value('glide'),
+    magnify: value('magnify'), ripple,
+    // Neighbours take a share of the hovered cover's growth.
+    hover: {scale: 1 + grow, radius: grow && ripple ? 2 : 0, spread: .7 * grow * ripple, push: .33 * grow * ripple},
+  };
+  if (settingsPanel) showSettings();
+}
+// A wall with no artists (a CSV without artist URIs) has no Artists view. The
+// owner can hide either view, but not both.
+function viewOn(name) {
+  const artists = collections.artists.length > 0 && settings.artists !== false;
+  return name === 'artists' ? artists : settings.albums !== false || !artists;
+}
+function showSettings() {
+  for (const slider of settingsPanel.querySelectorAll('[type=range]')) {
+    const share = (slider.valueAsNumber - slider.min) / (slider.max - slider.min);
+    slider.style.setProperty('--pct', share * 100 + '%');
+    slider.setAttribute('aria-valuetext', Math.round(share * 100) + '%');
+  }
+  // A theme whose covers do not grow on hover has nothing to magnify or ripple.
+  const grows = window.wallTheme.hover.scale > 1;
+  settingsPanel.querySelectorAll('.hover-setting').forEach(row => { row.hidden = !grows; });
+  settingsPanel.querySelector('.settings-note').hidden = grows;
+  settingsPanel.querySelector('[name=ripple]').disabled = !look.magnify;
+  if (!collections) return;
+  const box = name => settingsPanel.querySelector('[name=' + name + ']');
+  box('albums').checked = viewOn('albums');
+  box('artists').checked = viewOn('artists');
+  box('artists').disabled = !collections.artists.length || !viewOn('albums');
+  box('albums').disabled = !viewOn('artists');
+  const first = settings.first === 'artists' && viewOn('artists') || !viewOn('albums') ? 'artists' : 'albums';
+  for (const radio of settingsPanel.querySelectorAll('[name=first]')) {
+    radio.checked = radio.value === first;
+    radio.disabled = !viewOn(radio.value);
+  }
+}
+// Changes show on the next frame. Only density and offsets rebuild the grid, as a resize does.
+let settingsFrame = 0;
+function applySettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+  if (settingsFrame) return;
+  settingsFrame = requestAnimationFrame(() => {
+    settingsFrame = 0;
+    const grid = look.density + ',' + look.rowShift + ',' + look.columnShift;
+    readLook();
+    if (grid !== look.density + ',' + look.rowShift + ',' + look.columnShift) layout();
+    else clearHover();
+    window.wallSheet?.wake();
+  });
+}
+// The dock shows the views that are on, and the wall moves off one just hidden.
+function showViews(view) {
+  if (!viewOn(mode)) view = mode === 'albums' ? 'artists' : 'albums';
+  dock.querySelectorAll('[data-mode]').forEach(tab => { tab.hidden = !viewOn(tab.dataset.mode); });
+  if (view && view !== mode) dock.querySelector('[data-mode=' + view + ']').click();
+  else moveIndicator();
+}
+settingsPanel?.addEventListener('input', ({target: control}) => {
+  if (control.type === 'range') {
+    settings[control.name] = control.valueAsNumber - settingBase(control.name);
+    if (control.name === 'rowShift' && control.valueAsNumber) delete settings.columnShift;
+  } else if (control.type === 'radio') {
+    settings.first = control.value;
+    showViews(control.value);
+  } else {
+    settings[control.name] = control.checked;
+    showViews();
+  }
+  applySettings();
+});
+document.querySelector('#reset-settings')?.addEventListener('click', () => {
+  settings = {};
+  showViews();
+  applySettings();
+});
 
 // ---------- Landing page: cycle the themes behind the headline ----------
 const CYCLE_MS = 4000;
@@ -1043,7 +1163,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
@@ -1063,6 +1183,7 @@ if (landing) {
   scheduleCycle();
 } else {
   const saved = readSaved();
+  if (settings.first === 'artists') mode = 'artists';
   window.setWallTheme(saved?.theme || savedTheme());
   markTheme(themePanel);
   useWall(saved);

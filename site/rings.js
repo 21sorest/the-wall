@@ -254,6 +254,8 @@
   if (home) ring(home, 3.2);
   const picker = document.querySelector('#theme-panel');
   if (picker) ring(picker, 4.2, true);
+  const settings = document.querySelector('#settings-panel');
+  if (settings) ring(settings, 4.2, true);
   const cta = document.querySelector('#hero-cta');
   if (cta) ring(cta, 3.2);
   ring(document.querySelector('#toast'), 3.2, true);

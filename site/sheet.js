@@ -59,7 +59,7 @@
   in vec2 vRest; in vec2 vGrad; in float vLens;
   uniform sampler2D uAtlas, uLookup;
   uniform vec2 uCam, uGrid, uHover;
-  uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uStagger, uDecode;
+  uniform float uTile, uPitch, uHoverOn, uNormal, uMode, uRowShift, uColumnShift, uDecode;
   out vec4 outColor;
   const float SLOT = ${SLOT.toFixed(1)}, PAD = ${PAD.toFixed(1)}, INNER = ${INNER.toFixed(1)};
   const float PER_ROW = ${PER_ROW.toFixed(1)}, ATLAS = ${ATLAS.toFixed(1)};
@@ -111,7 +111,9 @@
   }
   void main(){
     vec2 c = vRest + uCam;
-    c.x -= mod(floor(c.y / uPitch), 2.) * uStagger * uPitch;   // staggered rows
+    // Odd columns shifted down, odd rows shifted right (app.js uses one or the other).
+    c.y -= mod(floor(c.x / uPitch), 2.) * uColumnShift * uPitch;
+    c.x -= mod(floor(c.y / uPitch), 2.) * uRowShift * uPitch;
     vec2 f, g;
     float ready;
     vec2 uv = atlasUv(c, f, g, ready);
@@ -160,7 +162,7 @@
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); console.warn(gl.getProgramInfoLog(prog)); return; }
   gl.useProgram(prog);
   const U = {};
-  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uStagger', 'uDecode']) U[name] = gl.getUniformLocation(prog, name);
+  for (const name of ['uSize', 'uAtlas', 'uLookup', 'uCam', 'uGrid', 'uHover', 'uTile', 'uPitch', 'uHoverOn', 'uNormal', 'uMode', 'uRowShift', 'uColumnShift', 'uDecode']) U[name] = gl.getUniformLocation(prog, name);
   const A = {};
   for (const name of ['aRest', 'aPos', 'aGrad', 'aLens']) A[name] = gl.getAttribLocation(prog, name);
   const vao = gl.createVertexArray();
@@ -370,7 +372,8 @@
     const cn = Math.ceil(W / pitch) + 1, rn = Math.ceil(H / pitch) + 1;
     // Centre-out order, so the middle of the screen sharpens first.
     const order = [];
-    for (let r = 0; r <= rn; r++) for (let c = 0; c <= cn; c++) order.push([c, r, Math.hypot(c - cn / 2, r - rn / 2)]);
+    // From -1: a shifted row or column brings in part of the one before it.
+    for (let r = -1; r <= rn; r++) for (let c = -1; c <= cn; c++) order.push([c, r, Math.hypot(c - cn / 2, r - rn / 2)]);
     order.sort((a, b) => a[2] - b[2]);
     for (const [c, r] of order) set.add(cellItems[wrap(r0 + r, rows) * columns + wrap(c0 + c, columns)]);
     return set;
@@ -461,7 +464,7 @@
     const grip = engaged() && !motionOff();
     const rvx = clamp(ptr.vx + cam.vx * K.sheetDrag, -1600, 1600);
     const rvy = clamp(ptr.vy + cam.vy * K.sheetDrag, -1600, 1600);
-    const lift = K.lift * Math.min(1.4, Math.hypot(rvx, rvy) / K.liftSpeed);
+    const lift = K.lift * look.ripple * Math.min(1.4, Math.hypot(rvx, rvy) / K.liftSpeed), gripK = K.grip * look.ripple;
     const sigma = K.gripSigma * S;
     const inv2s2 = 1 / (2 * sigma * sigma), reach = sigma * 3.2;
     const g0 = Math.max(0, Math.floor((ptr.x - reach + MARGIN) / spacing)), g1 = Math.min(gcols - 1, Math.ceil((ptr.x + reach + MARGIN) / spacing));
@@ -482,8 +485,8 @@
         if (grip && i >= g0 && i <= g1 && j >= h0 && j <= h1) {
           const dx = restX[k] - ptr.x, dy = restY[k] - ptr.y;
           const w = Math.exp(-(dx * dx + dy * dy) * inv2s2);
-          fx += K.grip * w * (rvx - vx[k]);
-          fy += K.grip * w * (rvy - vy[k]);
+          fx += gripK * w * (rvx - vx[k]);
+          fy += gripK * w * (rvy - vy[k]);
           fh += lift * w;
         }
         ax[k] = fx; ay[k] = fy; ah[k] = fh;
@@ -518,6 +521,7 @@
     const ls = K.lensSigma * S, inv2l = 1 / (2 * ls * ls), lensCut = (4.5 * ls) ** 2;
     const bxv = clamp(bunch.x, -1.3, 1.3), byv = clamp(bunch.y, -1.3, 1.3);
     const um = K.maxOffset * S, maxBulge = K.maxBulge * S, bulge = K.bulge * S;
+    const lensGain = K.lensGain * look.magnify, lensHeight = K.lensHeight * look.magnify;   // the magnify setting
     for (let k = 0; k < count; k++) {
       const x = restX[k], y = restY[k];
       let ox = ux[k], oy = uy[k];
@@ -534,9 +538,9 @@
         const d = byv > 0 ? Math.max(0, y) : Math.max(0, H - y);
         if (d < 8 * L) { const q = Math.exp(-d / L), a = Math.abs(byv); by = -Math.sign(byv) * K.bunch * a * d * q; bh += K.bunchHeight * a * (d / L) * q; }
       }
-      posX[k] = x + ox + lx * K.lensGain * e + bx;
-      posY[k] = y + oy + ly * K.lensGain * e + by;
-      heightAll[k] = h[k] + K.lensHeight * e + bh;
+      posX[k] = x + ox + lx * lensGain * e + bx;
+      posY[k] = y + oy + ly * lensGain * e + by;
+      heightAll[k] = h[k] + lensHeight * e + bh;
       outBuf[k * 5 + 4] = e;
     }
     const inv = 1 / (2 * spacing);
@@ -589,10 +593,8 @@
   function cellAtScreen(x, y) {
     const rest = pickRest(x, y);
     const gap = pitch - tile;
-    const rowRaw = Math.floor((rest.y + cameraY + gap / 2) / pitch);
-    const shift = (wrap(rowRaw, 2) ? stagger() : 0) * pitch;
-    const col = wrap(Math.floor((rest.x + cameraX - shift + gap / 2) / pitch), columns);
-    const row = wrap(rowRaw, rows);
+    const at = cellAt((rest.x + cameraX + gap / 2) / pitch, (rest.y + cameraY + gap / 2) / pitch);
+    const col = wrap(at.col, columns), row = wrap(at.row, rows);
     return {col, row, index: row * columns + col};
   }
 
@@ -601,7 +603,6 @@
   let hover = null, down = null;
   const startedAt = performance.now();
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
-  const stagger = () => window.wallTheme?.stagger || 0;
 
   // Terminal: when the hovered cover changes, its scan line sweeps again from the top.
   let decodeKey = '', decodeStart = 0;
@@ -669,7 +670,7 @@
     else hover = null;
     const key = hover ? hover.col + ',' + hover.row : '';
     if (key !== decodeKey) { decodeKey = key; decodeStart = now; }
-    setCaption(hover && !drag ? hover.index : -1, isFlat ? 1 : 1.5);
+    setCaption(hover && !drag ? hover.index : -1, isFlat ? 1 : 1 + look.magnify / 2);
 
     pumpLoads(visibleItems());
     draw(now);
@@ -717,7 +718,8 @@
     gl.uniform1f(U.uHoverOn, hover ? 1 : 0);
     gl.uniform1f(U.uNormal, 1.7);
     gl.uniform1f(U.uMode, window.wallTheme?.sheet === 'terminal' ? 1 : 0);
-    gl.uniform1f(U.uStagger, stagger());
+    gl.uniform1f(U.uRowShift, rowShift);
+    gl.uniform1f(U.uColumnShift, columnShift);
     gl.uniform1f(U.uDecode, motionOff() ? 1 : Math.min(1, (now - decodeStart) / DECODE_MS));
     gl.drawElements(gl.TRIANGLES, (gcols - 1) * (grows - 1) * 6, gl.UNSIGNED_INT, 0);
   }
