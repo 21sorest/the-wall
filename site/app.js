@@ -460,7 +460,9 @@ viewport.addEventListener('wheel',event => {
   wake();
 },{passive:false});
 viewport.addEventListener('pointerdown', event => {
-  suppressClick = false; fling = null;
+  // A press that closes an open panel only closes it; it opens no album.
+  const dismiss = !finder.hidden || dockPanels.some(panel => !panel.hidden);
+  suppressClick = dismiss; fling = null;
   if (event.pointerType === 'mouse') {
     // Hold the selected cover still between mouse-down and click.
     cancelAnimationFrame(frame); frame = 0; previousTime = 0;
@@ -469,13 +471,13 @@ viewport.addEventListener('pointerdown', event => {
   }
   const cell = window.wallSheet?.coverAt(event) || event.target.closest('.cover');
   // A finger that rests on a cover lights it, as a mouse would.
-  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,cameraX:targetX,cameraY:targetY,moved:false,cell,
+  drag = {id:event.pointerId,x:event.clientX,y:event.clientY,cameraX:targetX,cameraY:targetY,moved:false,cell,dismiss,
     lastX:event.clientX,lastY:event.clientY,t:event.timeStamp,vx:0,vy:0,press:setTimeout(() => light(cells.indexOf(cell)),90)};
 });
 viewport.addEventListener('pointerup', event => {
   if (!drag || drag.id !== event.pointerId) return;
   const finished = drag;
-  suppressClick = finished.moved;
+  suppressClick = finished.moved || finished.dismiss;
   drag = null;
   clearTimeout(finished.press); light(-1);
   // A flick keeps the wall moving; a finger that stopped before lifting does not.
@@ -485,7 +487,7 @@ viewport.addEventListener('pointerup', event => {
   }
   if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
   // Handle touch taps directly, including after a captured drag gesture.
-  if (!finished.moved && finished.cell) {
+  if (!finished.moved && finished.cell && !finished.dismiss) {
     finished.cell.click();
     suppressClick = true;
     event.preventDefault();
@@ -516,6 +518,7 @@ reducedMotion.addEventListener('change',() => {pointer = null; clearHover(); wak
 
 // origin: the cover (or a rect) the window grows out of.
 function openAlbum(album,origin) {
+  closePanels();
   window.wallSheet?.relayout();
   const from = origin instanceof Element ? origin.getBoundingClientRect() : origin;
   cancelAnimationFrame(frame); frame = 0; previousTime = 0;
@@ -650,8 +653,10 @@ function showMatches() {
   list.scrollTop = 0;
 }
 function openFinder() {
+  closePanels();
   finder.hidden = false; findButton.setAttribute('aria-expanded','true');
   query.placeholder = mode === 'albums' ? 'Search albums or artists…' : 'Search artists…';
+  query.setAttribute('aria-label', query.placeholder.replace('…',''));
   query.value=''; showMatches(); query.focus();
   if (!reducedMotion.matches) [...document.querySelectorAll('#matches button')].slice(0,8).forEach((row,i) => row.animate({opacity:[0,1],translate:['0 6px','0 0']},{duration:220,delay:i * 20,easing:'ease-out',fill:'backwards'}));
 }
@@ -673,6 +678,7 @@ const dropZone = document.querySelector('#drop-zone');
 const fileInput = document.querySelector('#csv-file');
 const makeStatus = document.querySelector('#make-status');
 const sampleButton = document.querySelector('#show-sample');
+const sampleLabel = sampleButton.textContent;
 const toast = document.querySelector('#toast');
 const STORAGE_KEY = 'thewall:collection';
 let ownWall = null;
@@ -690,6 +696,8 @@ function readSaved() {
 }
 function useWall(saved) {
   ownWall = saved;
+  // A visitor's corner button goes to the landing page, so only the owner's opens a window.
+  if (makeButton) for (const [name, value] of [['aria-haspopup','dialog'],['aria-controls','make-dialog']]) saved ? makeButton.setAttribute(name,value) : makeButton.removeAttribute(name);
   if (!landing) document.title = saved ? saved.name + ' · TheWall' : 'TheWall';
   const label = document.querySelector('#make-own-label');
   if (label) label.textContent = saved ? 'New wall' : 'Make your own';
@@ -806,6 +814,8 @@ function setStatus(message, isError) {
 }
 // origin: the button the window grows out of.
 function openMake(origin) {
+  closePanels();
+  sampleButton.textContent = sampleLabel;
   if (albumDialog.open) albumDialog.close();
   closeFinder();
   pointer = null; clearHover();
@@ -815,7 +825,7 @@ function openMake(origin) {
 async function importFile(file) {
   if (!file) return;
   if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
-    setStatus(file.name + " isn't a CSV file. Drop the .csv file Exportify downloaded.", true);
+    setStatus(file.name + " isn't a CSV file. Pick the .csv file Exportify downloaded.", true);
     return;
   }
   setStatus('Reading ' + file.name + '…');
@@ -833,7 +843,7 @@ async function importFile(file) {
 }
 
 // On a wall, the owner's corner button starts a new import. A visitor's goes to the landing page.
-makeButton?.addEventListener('click', () => { if (ownWall) openMake(makeButton); else location.href = 'index.html'; });
+makeButton?.addEventListener('click', () => { if (ownWall) openMake(makeButton); else location.href = 'index.html#make'; });
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
 for (const dialog of [albumDialog, makeDialog]) {
   dialog.addEventListener('close', wake);
@@ -843,6 +853,8 @@ for (const dialog of [albumDialog, makeDialog]) {
 makeDialog.addEventListener('click', event => { if (event.target === makeDialog) closeWindow(makeDialog); });
 fileInput.addEventListener('change', () => { importFile(fileInput.files[0]); fileInput.value = ''; });
 sampleButton.addEventListener('click', () => {
+  // The first press only asks; the second deletes the saved wall.
+  if (sampleButton.textContent === sampleLabel) { sampleButton.textContent = 'Press again to delete your wall'; return; }
   photoRun++;
   try { localStorage.removeItem(STORAGE_KEY); } catch {}
   makeDialog.close();
@@ -924,9 +936,9 @@ for (const panel of dockPanels) panel.opener.addEventListener('click', () => {
   panel.opener.setAttribute('aria-expanded', String(opening));
   if (opening) panel.querySelector('[aria-pressed=true],input:not(:disabled)')?.focus();
 });
-findButton.addEventListener('click', () => closePanels());
 document.addEventListener('pointerdown', event => closePanels(dockPanels.find(panel => panel.contains(event.target) || panel.opener.contains(event.target))));
 document.addEventListener('keydown', event => {
+  if (albumDialog.open || makeDialog.open) return;
   const open = dockPanels.find(panel => !panel.hidden);
   if (event.key === 'Escape' && open) { closePanels(); open.opener.focus(); }
 });
@@ -1181,6 +1193,11 @@ if (landing) {
   useWall(null);
   layout();
   scheduleCycle();
+  // A visitor's "Make your own" button on a wall page comes here.
+  if (location.hash === '#make') {
+    history.replaceState(null, '', location.pathname);
+    openMake(document.querySelector('#hero-cta'));
+  }
 } else {
   const saved = readSaved();
   if (settings.first === 'artists') mode = 'artists';

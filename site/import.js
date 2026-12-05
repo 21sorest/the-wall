@@ -40,7 +40,7 @@
     const missing = REQUIRED.filter(name => !(name in column));
     if (missing.length) {
       throw new Error(missing.length === REQUIRED.length
-        ? "This doesn't look like a Spotify playlist export. Export a playlist from Exportify and drop that CSV here."
+        ? "This doesn't look like a Spotify playlist export. Export a playlist from Exportify and pick that CSV here."
         : 'This CSV is missing columns TheWall needs: ' + missing.join(', ') + '.');
     }
     const get = (row, name) => (name in column ? row[column[name]] ?? '' : '').trim();
