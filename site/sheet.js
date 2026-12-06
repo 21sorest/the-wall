@@ -703,7 +703,7 @@
 
     // Highlight: keyboard focus wins, otherwise whatever is drawn under the cursor.
     const focused = document.activeElement?.classList?.contains('cover') && document.activeElement.matches(':focus-visible') ? cells.indexOf(document.activeElement) : -1;
-    // A cover lit by app.js (under a finger, or found by search) comes next.
+    // A cover lit by app.js (under a finger) comes next.
     const marked = focused >= 0 ? focused : lit;
     if (marked >= 0) hover = {col: marked % columns, row: Math.floor(marked / columns), index: marked};
     else if (engaged()) hover = cellAtScreen(ptr.x, ptr.y);

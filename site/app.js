@@ -207,15 +207,12 @@ function setCaption(index, scale = 1, shiftX = 0, shiftY = 0) {
   caption.style.setProperty('--left', x - half + 'px');
   caption.style.setProperty('--top', y - half + 'px');
 }
-// A cover lit with no mouse over it: under a finger, or the one a search result
-// opened. sheet.js lights it too.
-let lit = -1, litTimer = 0;
-function light(index, ms) {
-  clearTimeout(litTimer);
+// A cover lit with no mouse over it, under a finger. sheet.js lights it too.
+let lit = -1;
+function light(index) {
   cells[lit]?.classList.remove('lit');
   lit = index;
   cells[lit]?.classList.add('lit');
-  if (ms) litTimer = setTimeout(() => light(-1), ms);
   window.wallSheet?.wake();
 }
 // Pan so a cover sits in the middle of the screen, the short way round the wrap.
@@ -605,13 +602,6 @@ albumDialog.addEventListener('click',event => {
   const rect = albumDialog.getBoundingClientRect();
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeWindow(albumDialog);
 });
-// After a search result's window closes, the wall pans to that cover and lights it for a moment.
-let foundItem = -1;
-albumDialog.addEventListener('close',() => {
-  if (foundItem < 0) return;
-  centreOn(foundItem); light(foundItem,1400);
-  foundItem = -1;
-});
 
 const finder = document.querySelector('#finder');
 const findButton = document.querySelector('#find');
@@ -651,8 +641,8 @@ function showMatches() {
       const from = img.getBoundingClientRect();
       closeFinder(); findButton.focus();
       openAlbum(item,from);
-      // The window closes towards the middle, where the wall brings this cover.
-      albumDialog.origin = null; foundItem = items.indexOf(item);
+      // The window closes towards the middle; the wall stays where it is.
+      albumDialog.origin = null;
     };
     list.append(row);
   }
@@ -1242,8 +1232,16 @@ function cycleTheme(name) {
   window.setWallTheme(name);
   const dots = document.querySelector('#theme-dots');
   markTheme(dots);
-  // On a phone the row scrolls sideways; keep the current theme's name in view.
-  dots.querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest', inline:'nearest', behavior:reducedMotion.matches || coarsePointer.matches ? 'auto' : 'smooth'});
+  openDots(dots.classList.contains('open'));
+}
+// Closed, the theme list shows only the current theme; pressing it opens the list.
+function openDots(open) {
+  const dots = document.querySelector('#theme-dots');
+  dots.classList.toggle('open', open);
+  for (const button of dots.querySelectorAll('button')) {
+    if (button.getAttribute('aria-pressed') === 'true') button.setAttribute('aria-expanded', open);
+    else button.removeAttribute('aria-expanded');
+  }
 }
 // The current theme's name fills with a bar until the next theme comes round.
 function cycleBar(button, ms) {
@@ -1256,7 +1254,7 @@ function scheduleCycle() {
   if (reducedMotion.matches || pinned) return;   // the still version keeps one theme
   cycleBar(document.querySelector('#theme-dots [aria-pressed=true]'),CYCLE_MS);
   cycleTimer = setTimeout(() => {
-    if (!document.hidden && !albumDialog.open && !makeDialog.open && !reducedMotion.matches) {
+    if (!document.hidden && !albumDialog.open && !makeDialog.open && !reducedMotion.matches && !document.querySelector('#theme-dots.open')) {
       const order = window.THEME_ORDER;
       cycleTheme(order[(order.indexOf(window.wallThemeName) + 1) % order.length]);
     }
@@ -1268,9 +1266,16 @@ if (landing) {
   // Picking a theme stops the cycle so the visitor can look at it. It is saved,
   // so a wall built from here opens in it.
   themeButtons(dots, name => {
+    if (!dots.classList.contains('open')) { openDots(true); return; }
     cycleTheme(name); pinned = true; clearTimeout(cycleTimer);
-    dots.classList.add('pinned'); cycleBar();
+    dots.classList.add('pinned'); cycleBar(); openDots(false);
     try { localStorage.setItem(THEME_KEY, name); } catch {}
+  });
+  openDots(false);
+  document.addEventListener('pointerdown', ({target}) => { if (!dots.contains(target)) openDots(false); });
+  dots.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !dots.classList.contains('open')) return;
+    openDots(false); dots.querySelector('[aria-pressed=true]').focus();
   });
   document.querySelector('#hero-cta').addEventListener('click', event => openMake(event.currentTarget));
   const ownLink = document.querySelector('#hero-own');

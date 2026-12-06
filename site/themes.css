@@ -20,20 +20,14 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] #viewport{z-index:1}
 /* Doodles ride in the gutters between rows, on three sheets from lettering.js
    that repeat every 3, 5 and 7 pitches. app.js sets --snap-xN and --snap-yN so
-   the sheets stay put on the wall. :before and :after hold two copies drawn
-   with a different wobble; showing one, then the other, makes the ink boil.
-   Only their opacity changes, so the browser never repaints them. */
-[data-theme=comic] #wall:before,[data-theme=comic] #wall:after{
+   the sheets stay put on the wall and move with it. */
+[data-theme=comic] #wall:before{
   --x:calc(var(--pitch) * 4);--y:calc(var(--pitch) * 3.5 + var(--tile) + var(--gap) / 2);
-  content:"";position:absolute;inset:calc(var(--pitch) * -4);z-index:-1;pointer-events:none;will-change:opacity;
+  content:"";position:absolute;inset:calc(var(--pitch) * -4);z-index:-1;pointer-events:none;
   background:
-    var(--doodle-3a) calc(var(--x) + var(--snap-x3)) calc(var(--y) + var(--snap-y3))/calc(var(--pitch) * 3) calc(var(--pitch) * 3),
-    var(--doodle-5a) calc(var(--x) + var(--snap-x5)) calc(var(--y) + var(--snap-y5))/calc(var(--pitch) * 5) calc(var(--pitch) * 5),
-    var(--doodle-7a) calc(var(--x) + var(--snap-x7)) calc(var(--y) + var(--snap-y7))/calc(var(--pitch) * 7) calc(var(--pitch) * 7);
-  animation:comic-boil-a .4s steps(1) infinite}
-[data-theme=comic] #wall:after{background-image:var(--doodle-3b),var(--doodle-5b),var(--doodle-7b);opacity:0;animation-name:comic-boil-b}
-@keyframes comic-boil-a{0%{opacity:1}50%,100%{opacity:0}}
-@keyframes comic-boil-b{0%{opacity:0}50%,100%{opacity:1}}
+    var(--doodle-3) calc(var(--x) + var(--snap-x3)) calc(var(--y) + var(--snap-y3))/calc(var(--pitch) * 3) calc(var(--pitch) * 3),
+    var(--doodle-5) calc(var(--x) + var(--snap-x5)) calc(var(--y) + var(--snap-y5))/calc(var(--pitch) * 5) calc(var(--pitch) * 5),
+    var(--doodle-7) calc(var(--x) + var(--snap-x7)) calc(var(--y) + var(--snap-y7))/calc(var(--pitch) * 7) calc(var(--pitch) * 7)}
 /* Each cover is a comic panel: white border, heavy ink outline, a hard shadow and
    Ben-Day dots shading the lower right corner. */
 [data-theme=comic] .cover{background:none;rotate:calc(var(--lean) * .5);transition:transform 140ms cubic-bezier(.2,.7,.2,1),rotate 140ms cubic-bezier(.2,.7,.2,1)}
@@ -918,7 +912,7 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] #query::-webkit-search-cancel-button{width:14px;height:14px;-webkit-mask:var(--icon-close) center/contain no-repeat;mask:var(--icon-close) center/contain no-repeat}
 [data-theme=pixel] #query:focus{background-image:repeating-linear-gradient(90deg,var(--gold) 0 6px,#0000 6px 9px)}
 [data-theme=pixel] :is(#matches button,#liked-tracks a){border-radius:0;font:400 18px/1.2 var(--display)}
-[data-theme=pixel] #matches button{padding-left:24px}
+[data-theme=pixel] :is(#matches button,#liked-tracks a){padding-left:24px}
 [data-theme=pixel] #matches img{border-radius:0;clip-path:var(--notch)}
 [data-theme=pixel] :is(#matches button,#liked-tracks a):is(:hover,:focus-visible){outline:0;background:var(--pointer) 5px 50%/14px 18px no-repeat,var(--raised)}
 [data-theme=pixel] #matches small{font:400 11px/1.3 var(--label);letter-spacing:.04em;color:var(--muted)}
@@ -1312,7 +1306,7 @@ body[data-edit~=label] #settings-panel .slider small{white-space:normal;line-hei
 body[data-edit~=label] #settings-panel .slider small:last-child{text-align:end}
 
 @media(prefers-reduced-motion:reduce){
-  body[data-theme=neon]:before,body[data-theme=glass]:before,body[data-theme=glass]:after,[data-theme=comic] #wall:before,[data-theme=comic] #wall:after,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
+  body[data-theme=neon]:before,body[data-theme=glass]:before,body[data-theme=glass]:after,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
   [data-theme=material] :is(.cover>img,.artist-collage),[data-theme=riso] .cover>:is(img,.artist-collage),.cover:before,:is(#hero-cta,#get-csv,#make-own):after{transition:none!important}
   .cover:before,.cover:after,#drop-zone,#viewport:before,#cover-caption:after,:is(#finder,#theme-panel,#settings-panel,#toast){animation:none!important}
 }

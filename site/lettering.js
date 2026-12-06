@@ -46,9 +46,7 @@
   // every 3, 5 and 7 pitches, so the pattern as a whole repeats only every 105.
   // A sheet n pitches square has a viewBox n * 100 wide and tall, and the
   // gutters run along y = 50, 150 and so on. Each sheet keeps its doodles at
-  // its own x within a pitch, so two sheets never draw over each other. Every
-  // sheet comes in two copies with a different hand wobble; themes.css swaps
-  // them a few times a second.
+  // its own x within a pitch, so two sheets never draw over each other.
   const DOODLES = [
     // star
     (x, y) => `<path d="M${x} ${y - 10}l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffd23f"/>`,
@@ -83,11 +81,9 @@
       const sx = x + col * 100 + Math.round((random() - .5) * 8), sy = 50 + row * 100;
       spots.push([sx, sy, Math.floor(random() * DOODLES.length), Math.round((random() - .5) * 80), (.75 + random() * .5).toFixed(2)]);
     }
-    for (const copy of ['a', 'b']) {
-      const body = spots.map(([sx, sy, kind, turn, size]) => `<g transform="translate(${sx} ${sy}) rotate(${turn}) scale(${size}) translate(${-sx} ${-sy})">${wobble(DOODLES[kind](sx, sy), 1.4)}</g>`).join('');
-      const svg = `<svg xmlns="${svgNS}" viewBox="0 0 ${n * 100} ${n * 100}"><g stroke="#1c1a17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
-      document.body.style.setProperty(`--doodle-${n}${copy}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-    }
+    const body = spots.map(([sx, sy, kind, turn, size]) => `<g transform="translate(${sx} ${sy}) rotate(${turn}) scale(${size}) translate(${-sx} ${-sy})">${wobble(DOODLES[kind](sx, sy), 1.4)}</g>`).join('');
+    const svg = `<svg xmlns="${svgNS}" viewBox="0 0 ${n * 100} ${n * 100}"><g stroke="#1c1a17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
+    document.body.style.setProperty(`--doodle-${n}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }
 
   const title = document.querySelector('#hero-title');
