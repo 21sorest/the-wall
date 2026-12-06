@@ -1432,7 +1432,23 @@ if (landing) {
   window.setWallTheme('chrome');
   useWall(null);
   layout();
-  scheduleCycle();
+  // A ring turns until the headline's font and most covers on screen have loaded
+  // (10 s at most), then the page fades in and the cycle starts. Meanwhile the
+  // other themes' fonts load, so later switches don't swap fonts on screen.
+  const headline = document.fonts.load('1em ' + getComputedStyle(document.querySelector('#hero-title')).fontFamily).catch(() => {});
+  for (const face of document.fonts) if (face.unicodeRange.includes('U+0000-00FF')) face.load().catch(() => {});
+  const begun = performance.now();
+  const loaded = () => {
+    if (window.wallSheet?.on()) return window.wallSheet.loaded();
+    const covers = wall.querySelectorAll('.cover:not(.off)');
+    return covers.length && wall.querySelectorAll('.cover:not(.off,.loading)').length / covers.length;
+  };
+  headline.then(function wait() {
+    if (loaded() < .8 && performance.now() - begun < 10000) { setTimeout(wait, 100); return; }
+    delete document.body.dataset.waking;
+    if (!reducedMotion.matches) for (const part of document.querySelectorAll('#viewport,#hero,#hero-actions,#theme-dots,#wall-switch')) part.animate({opacity:[0,1]},{duration:700,easing:'ease-out'});
+    scheduleCycle();
+  });
   // "Make your own wall" pressed before this script loaded (index.html) comes here.
   if (location.hash === '#make') {
     history.replaceState(null, '', location.pathname);

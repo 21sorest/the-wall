@@ -819,6 +819,8 @@
     },
     // Touch taps: the DOM button for the cover drawn under this pointer event.
     coverAt(e) { return on() && posX ? cells[cellAtScreen(e.clientX, e.clientY).index] || null : null; },
+    // 0..1: the share of covers on screen with their picture drawn (the landing page waits on it).
+    loaded: () => onScreen.size ? [...onScreen].filter(index => shown[index]).length / onScreen.size : 0,
   };
   wake();
 })();

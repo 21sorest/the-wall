@@ -53,12 +53,14 @@ body{background:var(--ground);color:var(--ink)}
 .cover.loading:not(.arriving)>img{visibility:hidden}
 /* Before app.js has built the wall (albums.js is large), a ring turns where it will
    be, in the theme the page will open in (the script at the top of wall.html). body
-   outranks the themes that hang their wall texture on #wall:before. */
-body #wall:empty:before{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;
+   outranks the themes that hang their wall texture on #wall:before. The landing page
+   shows only its ring until the first covers and the headline have loaded (app.js). */
+[data-waking] :is(#viewport,#hero,#hero-actions,#theme-dots,#wall-switch){visibility:hidden}
+body[data-waking]:after{position:fixed}
+body #wall:empty:before,[data-waking]:after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;
   background:conic-gradient(var(--ink),#0000 75%);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%);mask:radial-gradient(closest-side,#0000 70%,#000 74%);
   animation:mark-in .6s .5s backwards,mark-turn 1.4s linear infinite}
-[data-theme=chrome] #wall:empty:before{background:conic-gradient(#e7eaf5,#4a4e5a 30%,#c9cdd8 55%,#25272e 80%,#e7eaf5)}
-[data-page=landing] #wall:empty:before{top:calc(50% + 150px)}
+[data-theme=chrome] #wall:empty:before,[data-theme=chrome][data-waking]:after{background:conic-gradient(#e7eaf5,#4a4e5a 30%,#c9cdd8 55%,#25272e 80%,#e7eaf5)}
 /* The dock does nothing until the wall is built. */
 #viewport:has(#wall:empty) ~ #wall-switch{pointer-events:none;opacity:.5}
 @keyframes mark-in{from{opacity:0}}
@@ -390,7 +392,7 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
   :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button){transition:none!important;animation:none!important}
   :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel,#hero-cta,#toast,#album-title,#make-title,#hero-title){animation:none!important}
   .cover:focus-visible{--scale:1!important}
-  #wall:empty:before{animation:none!important}
+  #wall:empty:before,[data-waking]:after{animation:none!important}
   #settings-panel input,#settings-panel input:before{transition:none!important}
   #drop-zone{transition:none}
 }
