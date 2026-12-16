@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 output/
 __pycache__/
+.scratch/
+.verify/
