@@ -1420,7 +1420,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
