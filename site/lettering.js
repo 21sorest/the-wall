@@ -85,6 +85,9 @@
     const svg = `<svg xmlns="${svgNS}" viewBox="0 0 ${n * 100} ${n * 100}"><g stroke="#1c1a17" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>`;
     document.body.style.setProperty(`--doodle-${n}`, `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }
+  // The doodle sheets jig side to side four times a second (themes.css).
+  const wall = document.querySelector('#wall');
+  setInterval(() => document.body.dataset.theme === 'comic' && wall?.classList.toggle('jig'), 250);
 
   const title = document.querySelector('#hero-title');
   if (!title) return;

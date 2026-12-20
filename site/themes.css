@@ -21,7 +21,9 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 /* Doodles ride in the gutters between rows, on three sheets from lettering.js
    that repeat every 3, 5 and 7 pitches. app.js sets --snap-xN and --snap-yN so
    the sheets stay put on the wall and move with it. Like the headline's letters,
-   they jig side to side; only translate changes, so nothing repaints. */
+   they jig side to side; only translate changes, so nothing repaints. lettering.js
+   toggles .jig on a timer, because a running CSS animation on a layer this big
+   costs Chromium most of each frame. */
 [data-theme=comic] #wall:before{
   --x:calc(var(--pitch) * 4);--y:calc(var(--pitch) * 3.5 + var(--tile) + var(--gap) / 2);
   content:"";position:absolute;inset:calc(var(--pitch) * -4);z-index:-1;pointer-events:none;
@@ -29,8 +31,8 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
     var(--doodle-3) calc(var(--x) + var(--snap-x3)) calc(var(--y) + var(--snap-y3))/calc(var(--pitch) * 3) calc(var(--pitch) * 3),
     var(--doodle-5) calc(var(--x) + var(--snap-x5)) calc(var(--y) + var(--snap-y5))/calc(var(--pitch) * 5) calc(var(--pitch) * 5),
     var(--doodle-7) calc(var(--x) + var(--snap-x7)) calc(var(--y) + var(--snap-y7))/calc(var(--pitch) * 7) calc(var(--pitch) * 7);
-  will-change:translate;animation:doodle-jig .5s steps(1) infinite}
-@keyframes doodle-jig{0%{translate:-1.5px 0}50%{translate:1.5px 0}}
+  will-change:translate;translate:-1.5px 0}
+[data-theme=comic] #wall.jig:before{translate:1.5px 0}
 /* Each cover is a comic panel: white border, heavy ink outline, a hard shadow and
    Ben-Day dots shading the lower right corner. */
 [data-theme=comic] .cover{background:none;rotate:calc(var(--lean) * .5);transition:transform 140ms cubic-bezier(.2,.7,.2,1),rotate 140ms cubic-bezier(.2,.7,.2,1)}
