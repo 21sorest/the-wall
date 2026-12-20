@@ -307,10 +307,10 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=riso] .sleeve{font:400 clamp(9px,calc(var(--tile) * .1),15px)/1 var(--display);text-transform:uppercase;color:var(--blue)}
 /* A cover still loading is a sheet with its blue plate printed and its orange plate
    sliding into register and out again; app.js then prints the picture. */
-[data-theme=riso] .cover.loading{background:linear-gradient(#2b4bff29,#2b4bff29) var(--empty)}
+[data-theme=riso] .cover.loading{background:linear-gradient(#2b4bff1a,#2b4bff1a) var(--empty)}
 /* The tape prints over the plates without multiply, which would cost a layer per cover. */
 [data-theme=riso] .cover.loading:before{mix-blend-mode:normal}
-[data-theme=riso] .cover.loading:not(.arriving):after{opacity:1;transform:none;transition:none;background:#ff5e3a38;translate:8px 7px}
+[data-theme=riso] .cover.loading:not(.arriving):after{opacity:1;transform:none;transition:none;background:#ff5e3a26;translate:8px 7px}
 [data-theme=riso] .cover.loading:not(.off,.arriving):after{animation:riso-plates 1.4s calc(.3s + var(--lag)) ease-in-out infinite alternate}
 @keyframes riso-plates{to{translate:1px 1px}}
 /* Panels slide up without growing; the dock's highlight jumps. */
