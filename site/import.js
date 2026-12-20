@@ -1,6 +1,6 @@
 'use strict';
 // Turns a Spotify playlist CSV (an Exportify export) into the collection shape
-// app.js draws: {albums, artists}. Grouping matches scripts/extract_albums.py.
+// app.js draws: {albums, artists}. The sample in albums.js is built with it too (README).
 (() => {
   // RFC 4180 CSV: quoted fields may hold commas, quotes ("") and newlines.
   function parseCSV(text) {

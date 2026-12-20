@@ -7,7 +7,7 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
 - `site/` is the static site. `index.html` is the landing page and `wall.html` shows a wall. Open `site/index.html` in a browser, or serve the folder with any static server (for example `npx serve site`).
   - `albums.js` holds the sample collection (`window.ALBUM_COLLECTION`).
   - `app.js` handles the grid, camera, panning, search, the album dialog, and the "Make your own" import screen. An imported wall is saved in the browser's localStorage and replaces the sample wall until the visitor goes back to it. After an import it looks up artist photos through Spotify's oEmbed endpoint and saves them with the wall.
-  - `import.js` turns an Exportify CSV into the collection shape `app.js` draws. It groups tracks the same way `scripts/extract_albums.py` does.
+  - `import.js` turns an Exportify CSV into the collection shape `app.js` draws. The sample in `albums.js` is built with it too (see below).
   - `sheet.js` draws the wall as one WebGL2 mesh so all covers bend together.
   - `sheet.js` also draws the Terminal theme, where every cover looks like worn VHS tape with a light green tint and the hovered one plays clean.
   - `rings.js` draws the liquid-metal borders on the dock, search panel, and album window in the Chrome theme.
@@ -18,9 +18,16 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
   - On a wall, "Edit colours and fonts" in the theme picker sets the current theme's background, panel, text and accent colours and its title and text fonts, and exports or imports them as a small JSON theme file. `app.js` keeps each theme's edits in localStorage and with the visitor's wall; the script at the top of `wall.html` puts them on `body` as CSS variables before the first paint, and the block at the end of `themes.css` passes them on to each theme (`sheet.js` reads the background and accent for Chrome and Terminal).
   - `style.css` is the layout and the Chrome theme (called Mercury in the friend's version). `themes.css` holds the other nine, including Gallery, Pixel and Vinyl (LPs on a record shop pegboard). Pixel is a 16-bit game menu whose windows open through a mosaic filter from `lettering.js`.
   - Without WebGL2, the site shows a flat wall with per-cover hover instead of the bending sheet.
-- `scripts/extract_albums.py` turns an Exportify CSV into `albums.json` grouped by album.
 - `scripts/refresh_artist_images.py` fetches artist images for the Artists view and writes them into `site/albums.js`. `scripts/artist-images.json` caches past lookups so a rerun skips artists it already found.
-
 - `tests/import.test.js` checks the CSV importer. Run `node --test` from the repo root (Node 18 or newer, no install).
+
+## Rebuilding the sample wall
+
+From the repo root, build `site/albums.js` from an Exportify CSV with `import.js`, then add the artist photos:
+
+```sh
+node -e "const {buildCollection}=require('./site/import.js');const fs=require('fs');fs.writeFileSync('site/albums.js','window.ALBUM_COLLECTION='+JSON.stringify(buildCollection(fs.readFileSync(process.argv[1],'utf8')))+';')" path/to/playlist.csv
+python scripts/refresh_artist_images.py
+```
 
 See `TODO.md` for planned work.
