@@ -275,7 +275,9 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
   background:radial-gradient(circle,#1d1b1a 0 .9px,transparent 1.4px) 0 0/5px 5px,radial-gradient(circle at 20% 15%,#ff5e3a24,transparent 45%),radial-gradient(circle at 85% 80%,#2b4bff1f,transparent 50%);
   mix-blend-mode:multiply;opacity:.55}
 /* The poster and its tape lean, not the button, so a click in the gutter opens nothing. */
-[data-theme=riso] .cover{background:none}
+/* A 2D transform keeps each cover in the wall's own layer, so the tape's multiply
+   below is drawn with it instead of costing a layer and a blend pass per cover. */
+[data-theme=riso] .cover{background:none;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--scale,1))}
 [data-theme=riso] .cover>:is(img,.artist-collage){rotate:var(--lean);transition:rotate .2s,box-shadow .25s ease-out}
 [data-theme=riso] .cover>img{mix-blend-mode:multiply;box-shadow:2px 2px 0 #1d1b1a26,0 0 0 #2b4bff00}
 /* A strip of beige masking tape with torn ends holds each poster up. It is
