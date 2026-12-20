@@ -1466,6 +1466,12 @@ if (landing) {
   markTheme(themePanel);
   useWall(saved);
   layout();
+  // Another tab imported or deleted a wall: show that one instead of saving over it.
+  addEventListener('storage', event => {
+    if (event.key !== STORAGE_KEY) return;
+    const stored = readSaved();
+    if (stored?.savedAt !== ownWall?.savedAt) useWall(stored);
+  });
   if (saved && location.hash === '#new') {
     history.replaceState(null, '', location.pathname);
     showToast(builtMessage(saved));
