@@ -255,6 +255,8 @@
     ring(document.querySelector('#finder'), 4.2, true);
     ring(document.querySelector('#album-dialog'), 5);
     ring(document.querySelector('#make-dialog'), 5);
+    // Android Chrome keeps 8 WebGL contexts a page and drops the oldest (the wall's sheet), so phones get only these.
+    if (matchMedia('(pointer: coarse)').matches) return;
     const corner = document.querySelector('#make-own');
     if (corner) ring(corner, 3.2);
     const home = document.querySelector('#home');
