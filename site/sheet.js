@@ -23,7 +23,8 @@
   const canvas = document.createElement('canvas');
   canvas.id = 'sheet';
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl2', {antialias: true, alpha: false, depth: false});
+  // No multisampling: the mesh covers the whole canvas and the shader smooths cover edges itself (fwidth below).
+  const gl = canvas.getContext('webgl2', {antialias: false, alpha: false, depth: false});
   if (!gl) return;
   viewport.append(canvas);
 
