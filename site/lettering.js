@@ -89,6 +89,54 @@
   const wall = document.querySelector('#wall');
   setInterval(() => document.body.dataset.theme === 'comic' && !reduced.matches && wall?.classList.toggle('jig'), 250);
 
+  // ---------- Liquid glass wallpaper ----------
+  // Two blurred colour wheels turn in opposite directions, the second one mixed in as light (screen). They are
+  // blurred once and turned in a small canvas, because a CSS blur and blend on turning layers costs Chromium a
+  // full redraw of both every frame. The wheels are soft, so 512 pixels stretched over the screen is plenty.
+  const paper = document.createElement('canvas');
+  paper.id = 'glass-wall';
+  paper.setAttribute('aria-hidden', 'true');
+  paper.width = paper.height = 512;
+  document.body.prepend(paper);
+  const pen = paper.getContext('2d');
+  let wheels = null, wheelSide = 0, paperFrame = 0;
+  // A wheel w by h (CSS px) with a conic gradient starting at `from` turns, blurred like CSS blur(px) on a box `side` wide.
+  const wheel = (side, w, h, from, colors, blur, saturate) => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'), k = 512 / side;
+    c.width = c.height = 512;
+    g.filter = `blur(${blur * k}px) saturate(${saturate})`;
+    const fill = g.createConicGradient((from - .25) * 2 * Math.PI, 256, 256);
+    colors.forEach((color, i) => fill.addColorStop(i / (colors.length - 1), color));
+    g.fillStyle = fill;
+    g.beginPath(); g.ellipse(256, 256, w * k / 2, h * k / 2, 0, 0, 2 * Math.PI); g.fill();
+    return c;
+  };
+  const turn = (image, angle, alpha, mode) => {
+    pen.globalAlpha = alpha; pen.globalCompositeOperation = mode;
+    pen.setTransform(1, 0, 0, 1, 256, 256); pen.rotate(angle); pen.drawImage(image, -256, -256);
+  };
+  const drawPaper = now => {
+    paperFrame = 0;
+    if (document.body.dataset.theme !== 'glass') return;
+    // The canvas spans the big wheel plus three blur radii on each side (themes.css).
+    const vmin = Math.min(innerWidth, innerHeight) / 100, side = 95 * vmin + 420;
+    if (side !== wheelSide) {
+      wheelSide = side;
+      wheels = [wheel(side, 95 * vmin, 95 * vmin, 0, ['#ff5f8f', '#ffb347', '#ffe26a', '#4fe3c1', '#3d8bff', '#9b5cff', '#ff5f8f'], 70, 1.2),
+        wheel(side, 60 * vmin, 80 * vmin, .5, ['#3d8bff', '#ff5f8f', '#ffe26a', '#3d8bff'], 60, 1)];
+    }
+    const t = reduced.matches ? 0 : now / 1000;
+    pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 512, 512);
+    turn(wheels[0], t / 40 * 2 * Math.PI, .75, 'source-over');
+    turn(wheels[1], -t / 26 * 2 * Math.PI, .55, 'screen');
+    if (!reduced.matches) paperFrame = requestAnimationFrame(drawPaper);
+  };
+  const wakePaper = () => { if (!paperFrame) paperFrame = requestAnimationFrame(drawPaper); };
+  document.addEventListener('themechange', wakePaper);
+  addEventListener('resize', wakePaper);
+  reduced.addEventListener('change', wakePaper);
+  wakePaper();
+
   const title = document.querySelector('#hero-title');
   if (!title) return;
 

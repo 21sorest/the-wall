@@ -366,14 +366,10 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 }
 body[data-theme=glass]{background:#0b0d16}
 /* An iPhone-style wallpaper: one soft, many-coloured shape in the middle that
-   slowly turns and folds over itself. Two blurred colour wheels turn in opposite
-   directions; only transform changes, so the browser never repaints them. */
-body[data-theme=glass]:before,body[data-theme=glass]:after{content:"";position:fixed;left:50%;top:50%;z-index:0;pointer-events:none;will-change:transform;border-radius:50%}
-body[data-theme=glass]:before{width:95vmin;height:95vmin;margin:-47.5vmin;opacity:.75;filter:blur(70px) saturate(1.2);
-  background:conic-gradient(from 0deg,#ff5f8f,#ffb347,#ffe26a,#4fe3c1,#3d8bff,#9b5cff,#ff5f8f);animation:glass-turn 40s linear infinite}
-body[data-theme=glass]:after{width:60vmin;height:80vmin;margin:-40vmin -30vmin;opacity:.55;filter:blur(60px);mix-blend-mode:screen;
-  background:conic-gradient(from 180deg,#3d8bff,#ff5f8f,#ffe26a,#3d8bff);animation:glass-turn 26s linear infinite reverse}
-@keyframes glass-turn{to{transform:rotate(1turn)}}
+   slowly turns and folds over itself. lettering.js draws it: two blurred colour
+   wheels turning in opposite directions. */
+#glass-wall{display:none}
+[data-theme=glass] #glass-wall{display:block;position:fixed;left:50%;top:50%;z-index:0;width:calc(95vmin + 420px);height:calc(95vmin + 420px);translate:-50% -50%;pointer-events:none}
 [data-theme=glass] #viewport{z-index:1}
 /* Covers are rounded like app icons, each under a pane of glass: light catches
    the top rim and a sheen runs across the upper corner. They spring up when hovered. */
@@ -1248,8 +1244,7 @@ body[data-edit~=ground][data-theme=pixel]:before{background-color:var(--ground);
 /* Material's tonal shapes and Liquid glass's wallpaper fade so the picked colour shows; Material's covers wait on a mix of it and the panel. */
 body[data-edit~=ground][data-theme=material]:before{opacity:.3}
 body[data-edit~=ground][data-theme=material] .cover{background:color-mix(in oklab,var(--ground),var(--panel))}
-body[data-edit~=ground][data-theme=glass]:before{opacity:.35}
-body[data-edit~=ground][data-theme=glass]:after{opacity:.25}
+body[data-edit~=ground] #glass-wall{opacity:.46}
 body[data-edit~=ground][data-theme=vinyl] #wall:before{background-blend-mode:normal,normal,soft-light,soft-light}
 /* Panels: the dock and windows that set a shade of their own take the visitor's. */
 body[data-edit~=panel] :is(#wall-switch,#make-own,#home,#album-dialog,#make-dialog){--panel:inherit}
@@ -1311,7 +1306,7 @@ body[data-edit~=label] #settings-panel .slider small{white-space:normal;line-hei
 body[data-edit~=label] #settings-panel .slider small:last-child{text-align:end}
 
 @media(prefers-reduced-motion:reduce){
-  body[data-theme=neon]:before,body[data-theme=glass]:before,body[data-theme=glass]:after,[data-theme=comic] #wall:before,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
+  body[data-theme=neon]:before,[data-theme=comic] #wall:before,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
   [data-theme=material] :is(.cover>img,.artist-collage),[data-theme=riso] .cover>:is(img,.artist-collage),.cover:before,:is(#hero-cta,#get-csv,#make-own):after{transition:none!important}
   .cover:before,.cover:after,#drop-zone,#viewport:before,#cover-caption:after,:is(#finder,#theme-panel,#settings-panel,#toast){animation:none!important}
 }
