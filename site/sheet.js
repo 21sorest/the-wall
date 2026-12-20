@@ -219,14 +219,6 @@
   slotCanvas.width = slotCanvas.height = SLOT;
   const sctx = slotCanvas.getContext('2d');
 
-  const ALBUM_BIG = 'ab67616d0000b273', ALBUM_THUMB = 'ab67616d00004851', ALBUM_FULL = 'ab67616d00001e02';
-  const ARTIST_BIG = 'ab6761610000e5eb', ARTIST_THUMB = 'ab6761610000f178', ARTIST_FULL = 'ab67616100005174';
-  function variant(url, full) {
-    if (url.includes(ALBUM_BIG)) return url.replace(ALBUM_BIG, full ? ALBUM_FULL : ALBUM_THUMB);
-    if (url.includes(ARTIST_BIG)) return url.replace(ARTIST_BIG, full ? ARTIST_FULL : ARTIST_THUMB);
-    return url;
-  }
-
   // The atlas holds CAPACITY covers. A bigger collection shares the slots: each
   // cover on screen gets one, taking the slot that has been off screen longest.
   // levels: 0 not loaded, 1 thumbnail, 2 sharp. shown: the slot holds this
@@ -315,7 +307,7 @@
     let level = full ? 2 : 1;
     try {
       if (item.kind === 'artist' && !item.image_url && item.covers.length > 1) {
-        const imgs = await Promise.all([0, 1, 2, 3].map(i => loadImage(variant(item.covers[i % item.covers.length], false))));
+        const imgs = await Promise.all([0, 1, 2, 3].map(i => loadImage(picture(item.covers[i % item.covers.length], false))));
         if (myGen !== gen) return;
         sctx.fillStyle = '#08090b'; sctx.fillRect(0, 0, SLOT, SLOT);
         const half = SLOT / 2;
@@ -323,9 +315,9 @@
         level = 2;   // a collage of thumbnails is already sharp enough
       } else if (item.cover_url) {
         let img;
-        try { img = await loadImage(variant(item.cover_url, full)); }
+        try { img = await loadImage(picture(item.cover_url, full)); }
         catch (error) {
-          if (item.kind === 'artist' && item.covers?.[0]) img = await loadImage(variant(item.covers[0], full));
+          if (item.kind === 'artist' && item.covers?.[0]) img = await loadImage(picture(item.covers[0], full));
           else throw error;
         }
         if (myGen !== gen) return;

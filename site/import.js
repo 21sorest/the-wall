@@ -49,10 +49,9 @@
     // released early). Albums with the same name and artist are one album here,
     // under the first URI; differently named editions stay apart.
     const albums = new Map();
-    let skipped = 0;
     for (const row of rows) {
       const uri = get(row, 'Album URI');
-      if (!uri) { skipped++; continue; }   // local files and podcast episodes have no album
+      if (!uri) continue;   // local files and podcast episodes have no album
       const key = get(row, 'Album Name').toLowerCase() + '|' + get(row, 'Album Artist Name(s)').toLowerCase();
       let album = albums.get(key);
       if (!album) {
@@ -77,8 +76,6 @@
     });
     const artists = new Map();
     for (const album of ordered) {
-      album.playlist_entries = album.tracks.length;
-      album.unique_liked_tracks = new Set(album.tracks.map(track => track.uri)).size;
       const names = splitNames(album.artist);
       splitURIs(album.artist_uris).forEach((uri, index) => {
         const id = lastPart(uri);
@@ -88,12 +85,7 @@
       });
       delete album.artist_uris;
     }
-    return {
-      albums: ordered,
-      artists: [...artists.values()],
-      source_tracks: rows.length,
-      tracks_without_album: skipped,
-    };
+    return {albums: ordered, artists: [...artists.values()]};
   }
 
   const api = {parseCSV, buildCollection};
