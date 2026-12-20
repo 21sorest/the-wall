@@ -620,7 +620,7 @@ function marked(text, needle) {
 }
 function showMatches() {
   const needle = query.value.trim().toLocaleLowerCase();
-  const results = items.filter(item => (item.name+' '+item.artist).toLocaleLowerCase().includes(needle)).slice(0,40);
+  const results = items.filter(item => (item.kind === 'artist' ? item.name : item.name+' '+item.artist).toLocaleLowerCase().includes(needle)).slice(0,40);
   const list = document.querySelector('#matches');
   list.replaceChildren();
   for (const item of results) {
