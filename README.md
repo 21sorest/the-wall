@@ -19,6 +19,7 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
   - `style.css` is the layout and the Chrome theme (called Mercury in the friend's version). `themes.css` holds the other nine, including Gallery, Pixel and Vinyl (LPs on a record shop pegboard). Pixel is a 16-bit game menu whose windows open through a mosaic filter from `lettering.js`.
   - Without WebGL2, the site shows a flat wall with per-cover hover instead of the bending sheet.
 - `scripts/refresh_artist_images.py` fetches artist images for the Artists view and writes them into `site/albums.js`. `scripts/artist-images.json` caches past lookups so a rerun skips artists it already found.
+- `wrangler.jsonc` serves `site/` as a Cloudflare Worker at https://wall.your-wall.workers.dev. Deploy with `npx --yes wrangler@4 deploy`.
 - `tests/import.test.js` checks the CSV importer. Run `node --test` from the repo root (Node 18 or newer, no install).
 
 ## Rebuilding the sample wall

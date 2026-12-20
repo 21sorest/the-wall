@@ -1,0 +1,6 @@
+// Serves site/ as static assets on the free workers.dev subdomain. No Worker script yet.
+{
+  "name": "wall",
+  "compatibility_date": "2026-12-21",
+  "assets": { "directory": "./site" }
+}
