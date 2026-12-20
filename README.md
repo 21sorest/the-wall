@@ -21,4 +21,6 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
 - `scripts/extract_albums.py` turns an Exportify CSV into `albums.json` grouped by album.
 - `scripts/refresh_artist_images.py` fetches artist images for the Artists view and writes them into `site/albums.js`. `scripts/artist-images.json` caches past lookups so a rerun skips artists it already found.
 
+- `tests/import.test.js` checks the CSV importer. Run `node --test` from the repo root (Node 18 or newer, no install).
+
 See `TODO.md` for planned work.
