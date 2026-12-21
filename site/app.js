@@ -916,6 +916,40 @@ copyButton?.addEventListener('click', () => Promise.resolve().then(() => navigat
 copyEdit?.addEventListener('click', () => Promise.resolve().then(() => navigator.clipboard.writeText(editLink())).then(
   () => { copyEdit.textContent = 'Copied'; }, () => { copyEdit.textContent = 'Select the link to copy it'; editNote.textContent = editLink(); }));
 
+// ---------- Sign in with Google (wall page, optional) ----------
+// /api/me says who is signed in, and gives the account every wall this browser holds an edit key for (worker.js).
+// Only a browser that pressed Sign in asks, so other visits to the wall page cost the Worker nothing.
+const signButton = document.querySelector('#sign-in'), accountNote = document.querySelector('#account-note');
+let account = null, askedToSignIn = false;
+try { askedToSignIn = !!localStorage.getItem('thewall:signed-in'); } catch {}
+const rememberSignIn = on => { try { on ? localStorage.setItem('thewall:signed-in', '1') : localStorage.removeItem('thewall:signed-in'); } catch {} };
+function showAccount(name, error) {
+  account = name;
+  if (!error) rememberSignIn(name);
+  signButton.textContent = name ? 'Sign out' : 'Sign in with Google';
+  accountNote.textContent = error || (name ? 'Signed in as ' + name + '. Walls you save join this account.' : 'Sign in to keep the walls you save in one account.');
+}
+if (signButton && askedToSignIn) fetch('/api/me', {method: 'POST', body: JSON.stringify(editKeys)}).then(response => response.json()).then(({name}) => showAccount(name), () => {});
+signButton?.addEventListener('click', async () => {
+  signButton.disabled = true;
+  try {
+    if (!account) {
+      // Google, then back to this page.
+      const response = await fetch('/api/auth/sign-in/social', {method: 'POST', headers: {'content-type': 'application/json'},
+        body: JSON.stringify({provider: 'google', callbackURL: location.pathname, errorCallbackURL: location.pathname})});
+      const {url} = await response.json();
+      if (!url) throw new Error();
+      rememberSignIn(true);
+      location.href = url;
+      return;
+    }
+    if (!(await fetch('/api/auth/sign-out', {method: 'POST'})).ok) throw new Error();
+    showAccount(null);
+  } catch { showAccount(account, "Couldn't reach TheWall. Try again in a minute."); }
+  signButton.disabled = false;
+});
+if (signButton) addEventListener('pageshow', () => { signButton.disabled = false; });   // back from Google's page
+
 makeButton?.addEventListener('click', () => openMake(makeButton));
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
 for (const dialog of [albumDialog, makeDialog]) {
@@ -1487,7 +1521,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
