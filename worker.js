@@ -8,22 +8,22 @@
 //   GET  /w/<id>           the wall page; app.js loads the wall through the API
 // A wall is stored and served as text, never parsed here, to stay inside the free plan's CPU time.
 import {betterAuth} from 'better-auth';
+import {env} from 'cloudflare:workers';
 
 const MAX_BYTES = 1_990_000;   // D1 holds a row up to 2,000,000 bytes
 
-// Built once per isolate, on the first request that needs it. Its tables are in migrations/0002_auth.sql.
-let auth;
-const getAuth = env => auth ??= betterAuth({
+// Built at startup, which doesn't count toward a request's CPU time. Its tables are in migrations/0002_auth.sql.
+const auth = betterAuth({
   database: env.DB,
   secret: env.BETTER_AUTH_SECRET,
   baseURL: {allowedHosts: ['wall.your-wall.workers.dev', '127.0.0.1:*', 'localhost:*']},
   socialProviders: {google: {clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET}},
   telemetry: {enabled: false},
 });
-// The signed-in user, or null. Visitors without a session cookie never start Better Auth.
-const signedIn = async (request, env) => /session_token=/.test(request.headers.get('cookie')) &&
-  (await getAuth(env).api.getSession({headers: request.headers}))?.user || null;
-const userId = async (request, env) => (await signedIn(request, env))?.id ?? null;
+// The signed-in user, or null. Visitors without a session cookie skip the session lookup.
+const signedIn = async request => /session_token=/.test(request.headers.get('cookie')) &&
+  (await auth.api.getSession({headers: request.headers}))?.user || null;
+const userId = async request => (await signedIn(request))?.id ?? null;
 
 const json = (body, status = 200) => Response.json(body, {status});
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -49,9 +49,9 @@ export default {
       const page = await env.ASSETS.fetch(new URL('/wall', request.url));
       return new HTMLRewriter().on('head', {element: head => { head.prepend('<base href="/">', {html: true}); }}).transform(page);
     }
-    if (pathname.startsWith('/api/auth/')) return getAuth(env).handler(request);
+    if (pathname.startsWith('/api/auth/')) return auth.handler(request);
     if (pathname === '/api/me' && request.method === 'POST') {
-      const user = await signedIn(request, env);
+      const user = await signedIn(request);
       if (!user) return json({name: null});
       const keys = Object.entries(await request.json().catch(() => ({})) || {}).slice(0, 100);   // shortcut: claims the first 100 walls a browser holds, raise it if anyone saves more
       if (keys.length) await env.DB.batch(await Promise.all(keys.map(async ([wall, key]) =>
@@ -68,7 +68,7 @@ export default {
       const data = await readWall(request);
       if (data instanceof Response) return data;
       const wall = newId(), key = hex(crypto.getRandomValues(new Uint8Array(32)));
-      await env.DB.prepare('INSERT INTO walls (id, data, key_hash, owner_id) VALUES (?, ?, ?, ?)').bind(wall, data, await sha256(key), await userId(request, env)).run();
+      await env.DB.prepare('INSERT INTO walls (id, data, key_hash, owner_id) VALUES (?, ?, ?, ?)').bind(wall, data, await sha256(key), await userId(request)).run();
       return json({id: wall, key}, 201);
     }
     if (id && request.method === 'GET') {
@@ -82,7 +82,7 @@ export default {
       const data = await readWall(request);
       if (data instanceof Response) return data;
       const {meta} = await env.DB.prepare('UPDATE walls SET data = ?, updated_at = unixepoch() WHERE id = ? AND (key_hash = ? OR owner_id = ?)')
-        .bind(data, id, await sha256(bearer(request)), await userId(request, env)).run();
+        .bind(data, id, await sha256(bearer(request)), await userId(request)).run();
       return meta.changes ? json({id}) : json({error: "This browser can't change that wall."}, 403);
     }
     return json({error: 'Not found.'}, 404);
