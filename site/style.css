@@ -67,6 +67,10 @@ body #wall:empty:before,[data-waking]:after{content:"";position:absolute;left:50
 @keyframes mark-turn{to{rotate:1turn}}
 /* .lit is a cover under a finger; keyboard focus looks the same. */
 .cover:after{content:"";position:absolute;inset:0;opacity:0;transform:scale(.9);transition:opacity .22s,transform .22s;pointer-events:none}
+/* An unlit cover's :after is hidden as well as see-through, once its fade-out is over. Chromium sizes each
+   cover's layer to fit it, and Gallery's spotlight or Comic's starburst is far bigger than the cover. */
+.cover:not(.active,.lit,:focus-visible,.loading):after{animation:after-rest .7s step-end forwards}
+@keyframes after-rest{to{visibility:hidden}}
 .cover:is(.active,.lit,:focus-visible):after{opacity:1;transform:scale(1)}
 [data-theme=chrome] .cover img{opacity:.59}
 [data-theme=chrome] .cover:is(.active,.lit) img{opacity:.96}
