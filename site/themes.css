@@ -649,7 +649,7 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #cover-caption b:before{content:"> "}
 [data-theme=terminal] #cover-caption span:empty{display:none}
 [data-theme=terminal] #cover-caption span:before{content:" / "}
-[data-theme=terminal] #cover-caption:after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:.3em;vertical-align:-.2em;background:var(--ink);box-shadow:var(--glow);animation:blink 1.06s steps(1) infinite}
+[data-theme=terminal] #cover-caption:after{content:"";display:inline-block;width:.6em;height:1.1em;margin-left:.3em;vertical-align:-.2em;background:var(--ink);box-shadow:var(--glow);animation:caret-fade 1.06s ease-in-out infinite}
 [data-theme=terminal] #cover-caption:before{content:"\25B6  PLAY" / "";position:fixed;left:calc(var(--left) + 8px);top:calc(var(--top) + 6px);font:400 16px/1 var(--display);color:#e9ffe9;text-shadow:var(--glow)}
 
 /* Settings: dashed green bars with a block handle; switches and choices are typed as [x] and (*). */
@@ -1212,9 +1212,9 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=material] #hero-title .w:last-of-type:before{content:"";position:absolute;inset:0;z-index:-1;background:var(--primary-container);border-radius:.45em;
   animation:m3-morph 9s cubic-bezier(.2,0,0,1) infinite}
 @keyframes m3-morph{0%,100%{border-radius:.45em}30%{border-radius:1em}60%{border-radius:1.1em .2em}80%{border-radius:.2em 1.1em}}
-/* Terminal: the headline is already typed; a thin caret blinks after it. */
-[data-theme=terminal] #hero-title:after{content:"";display:inline-block;width:.07em;height:.8em;margin-left:.1em;vertical-align:-.05em;background:var(--ink);box-shadow:var(--glow);animation:blink 1.06s steps(1) infinite}
-@keyframes blink{50%{opacity:0}}
+/* Terminal: the headline is already typed; a thin caret fades in and out after it. */
+[data-theme=terminal] #hero-title:after{content:"";display:inline-block;width:.07em;height:.8em;margin-left:.1em;vertical-align:-.05em;background:var(--ink);box-shadow:var(--glow);animation:caret-fade 1.06s ease-in-out infinite}
+@keyframes caret-fade{50%{opacity:.35}}
 
 /* The theme editor's colour swatches and font lists, drawn like each theme's switches. */
 [data-theme=comic] #theme-editor :is(input,select){border:2.5px solid var(--ink);background-color:var(--panel);box-shadow:3px 3px 0 var(--ink)}
