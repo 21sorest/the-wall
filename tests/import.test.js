@@ -12,7 +12,7 @@ test('merges same-name albums and splits escaped artist names', () => {
   const {albums, artists} = buildCollection(csv);
   assert.strictEqual(albums.length, 1);
   assert.strictEqual(albums[0].id, 'b1');
-  assert.deepStrictEqual(albums[0].tracks.map(track => track.name), ['Line one\nline two', 'Two']);
+  assert.deepStrictEqual(albums[0].tracks, [{name: 'Line one\nline two', uri: 'spotify:track:t1'}, {name: 'Two', uri: 'spotify:track:t2'}]);
   assert.deepStrictEqual(artists.map(artist => [artist.id, artist.name]), [['a1', 'Tyler, The Creator'], ['a2', 'Kali']]);
   assert.deepStrictEqual(artists[0].album_ids, ['b1']);
 });

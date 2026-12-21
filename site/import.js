@@ -64,7 +64,7 @@
         albums.set(key, album);
       }
       if (!album.cover_url) album.cover_url = get(row, 'Album Image URL');
-      album.tracks.push({name: get(row, 'Track Name'), uri: get(row, 'Track URI'), artists: get(row, 'Artist Name(s)')});
+      album.tracks.push({name: get(row, 'Track Name'), uri: get(row, 'Track URI')});
     }
     if (!albums.size) throw new Error('No albums found in this file. Check that it is a playlist export with tracks in it.');
 
