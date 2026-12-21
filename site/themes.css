@@ -84,7 +84,7 @@ body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
   --knob:var(--ink);--knob-on:var(--ink);--knob-size:10px;--knob-on-size:10px;--knob-r:2px;--knob-fx:none;
   --radio:radial-gradient(circle,var(--panel) 0 6.5px,var(--ink) 7px 9px,#0000 9.5px);--radio-on:radial-gradient(circle,var(--ink) 0 4px,var(--panel) 4.5px 6.5px,var(--ink) 7px 9px,#0000 9.5px);--radio-size:19px}
 [data-theme=comic] #settings-panel input:before{transition:left .16s steps(2)}
-[data-theme=comic] :is(#reset-settings,#album-link),[data-theme=comic] #theme-panel #reset-edit{border:2.5px solid var(--ink);border-radius:var(--pill);background:var(--panel);box-shadow:3px 4px 0 var(--ink);font:400 19px/1 var(--comic);letter-spacing:.06em}
+[data-theme=comic] :is(:is(#reset-settings,#save-wall,#copy-link),#album-link),[data-theme=comic] #theme-panel #reset-edit{border:2.5px solid var(--ink);border-radius:var(--pill);background:var(--panel);box-shadow:3px 4px 0 var(--ink);font:400 19px/1 var(--comic);letter-spacing:.06em}
 [data-theme=comic] .settings-note{font:400 18px/1.2 var(--label);color:var(--soft)}
 /* The slider handle lifts on hover and presses down into its shadow. */
 [data-theme=comic] #settings-panel [type=range]:hover{--thumb-fx:3px 4px 0 var(--ink)}
@@ -233,8 +233,8 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=neon] #drop-zone:is(:hover,.over,:focus-within){border-color:color-mix(in srgb,var(--pink) 45%,#fff);box-shadow:0 0 6px var(--pink),0 0 22px #ff3df277,inset 0 0 14px #ff3df233;animation:tube-ignite .6s steps(1) both}
 [data-theme=neon] #drop-zone strong{text-shadow:0 0 2px #fff,0 0 10px var(--pink)}
 /* Hovered buttons catch like a tube; pressed ones burn brighter. */
-[data-theme=neon] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button):hover,[data-theme=neon] #theme-panel #reset-edit:hover{filter:none;animation:tube-ignite .4s steps(1)}
-[data-theme=neon] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button):active,[data-theme=neon] #theme-panel #reset-edit:active{filter:brightness(1.35) saturate(1.2)}
+[data-theme=neon] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#wall-switch button,#close-album,#close-make,#theme-dots button):hover,[data-theme=neon] #theme-panel #reset-edit:hover{filter:none;animation:tube-ignite .4s steps(1)}
+[data-theme=neon] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#wall-switch button,#close-album,#close-make,#theme-dots button):active,[data-theme=neon] #theme-panel #reset-edit:active{filter:brightness(1.35) saturate(1.2)}
 [data-theme=neon] #theme-dots button[aria-pressed=true]{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px #29e7ff88,inset 0 0 8px #29e7ff44;text-shadow:0 0 8px var(--cyan)}
 /* The caption has no box: a cyan tube line over a dark haze. */
 [data-theme=neon] #cover-caption{background:radial-gradient(closest-side,#05030af2 55%,#05030a00);box-shadow:none;padding:10px 28px}
@@ -256,7 +256,7 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 /* Close buttons are small cyan tubes, and the home link glows like the signs. */
 [data-theme=neon] :is(#close-album,#close-make){background:#0a0612;border-color:color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;box-shadow:0 0 6px var(--cyan)}
 [data-theme=neon] #home{text-shadow:0 0 2px #fff,0 0 8px var(--pink)}
-[data-theme=neon] :is(#reset-settings,#album-link),[data-theme=neon] #theme-panel #reset-edit{background:#0a0612;border-color:color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;text-shadow:0 0 6px var(--cyan);box-shadow:0 0 6px var(--cyan),inset 0 0 8px #29e7ff33}
+[data-theme=neon] :is(:is(#reset-settings,#save-wall,#copy-link),#album-link),[data-theme=neon] #theme-panel #reset-edit{background:#0a0612;border-color:color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;text-shadow:0 0 6px var(--cyan);box-shadow:0 0 6px var(--cyan),inset 0 0 8px #29e7ff33}
 
 /* ---------- Riso poster: two inks, halftone grain, covers pasted up by hand. ---------- */
 [data-theme=riso]{
@@ -323,15 +323,15 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=riso] .cover:focus-visible{box-shadow:4px 4px 0 var(--orange)}
 /* Square buttons with a hard ink border and an offset print, like the call to action. */
 [data-theme=riso] :is(#close-album,#close-make){border-radius:0;border:2.5px solid var(--ink);background:var(--orange);box-shadow:3px 3px 0 var(--blue)}
-[data-theme=riso] :is(#album-link,#reset-settings),[data-theme=riso] #theme-panel #reset-edit{border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--orange);font-weight:700}
+[data-theme=riso] :is(#album-link,:is(#reset-settings,#save-wall,#copy-link)),[data-theme=riso] #theme-panel #reset-edit{border:2.5px solid var(--ink);box-shadow:5px 5px 0 var(--orange);font-weight:700}
 [data-theme=riso] #toast{border:2.5px solid var(--ink);background:var(--panel);box-shadow:5px 5px 0 var(--orange),-2px -2px 0 #2b4bff80;font:600 13px/1.4 var(--label)}
 /* The drop zone is marked out with printer's crop marks instead of a dashed line. */
 [data-theme=riso] #drop-zone{border:0;--m:linear-gradient(var(--ink),var(--ink));background:var(--m) 0 0/16px 2px,var(--m) 0 0/2px 16px,var(--m) 100% 0/16px 2px,var(--m) 100% 0/2px 16px,var(--m) 0 100%/16px 2px,var(--m) 0 100%/2px 16px,var(--m) 100% 100%/16px 2px,var(--m) 100% 100%/2px 16px,var(--raised);background-repeat:no-repeat}
 [data-theme=riso] #drop-zone:is(:hover,.over,:focus-within){background-color:#ff5e3a33}
 /* Buttons lift on hover and press down into their offset print. */
-[data-theme=riso] :is(#hero-cta,#get-csv,#album-link,#reset-settings):hover,[data-theme=riso] #theme-panel #reset-edit:hover{translate:-1px -2px;box-shadow:6px 7px 0 var(--orange)}
+[data-theme=riso] :is(#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link)):hover,[data-theme=riso] #theme-panel #reset-edit:hover{translate:-1px -2px;box-shadow:6px 7px 0 var(--orange)}
 [data-theme=riso] :is(#close-album,#close-make):hover{translate:-1px -2px;box-shadow:4px 5px 0 var(--blue)}
-[data-theme=riso] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#close-album,#close-make,#make-own):active,[data-theme=riso] #theme-panel #reset-edit:active{translate:3px 4px;scale:1;box-shadow:0 0 0 transparent}
+[data-theme=riso] :is(#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link),#close-album,#close-make,#make-own):active,[data-theme=riso] #theme-panel #reset-edit:active{translate:3px 4px;scale:1;box-shadow:0 0 0 transparent}
 [data-theme=riso] #theme-dots button{border-color:var(--ink);box-shadow:inset 0 0 0 .5px var(--ink);color:var(--ink)}
 [data-theme=riso] #theme-dots button[aria-pressed=true]{background:var(--ink);color:var(--orange);box-shadow:3px 3px 0 var(--orange)}
 [data-theme=riso] #theme-dots [data-theme-pick] i{border-radius:0}
@@ -433,8 +433,8 @@ body[data-theme=glass]{background:#0b0d16}
 [data-theme=glass] #theme-panel button{padding:11px 12px}
 [data-theme=glass] #theme-panel button+button{box-shadow:inset 0 1px 0 #ffffff1a}
 /* Pressed buttons sink and spring back. */
-[data-theme=glass] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button),[data-theme=glass] #theme-panel #reset-edit{transition:scale .35s cubic-bezier(.3,1.5,.5,1)}
-[data-theme=glass] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button):active,[data-theme=glass] #theme-panel #reset-edit:active{scale:.96;transition-duration:.08s}
+[data-theme=glass] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#wall-switch button,#close-album,#close-make,#theme-dots button),[data-theme=glass] #theme-panel #reset-edit{transition:scale .35s cubic-bezier(.3,1.5,.5,1)}
+[data-theme=glass] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#wall-switch button,#close-album,#close-make,#theme-dots button):active,[data-theme=glass] #theme-panel #reset-edit:active{scale:.96;transition-duration:.08s}
 [data-theme=glass] #theme-dots button{-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 1px 1px 0 #ffffff59,inset -1px -1px 0 #ffffff1f}
 [data-theme=glass] #theme-dots button[aria-pressed=true]{background:#ffffff2e;border-color:transparent}
 /* The caption is a small glass capsule. */
@@ -510,7 +510,7 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 /* A wide, heavy Roboto Flex headline with its last word on a tonal shape. */
 [data-theme=material] #hero-title{font-weight:720;font-variation-settings:'wdth' 118;letter-spacing:-.03em;color:var(--ink)}
 /* "Make your own" and the Spotify link are tonal buttons. */
-[data-theme=material] :is(#make-own,#album-link,#reset-settings),[data-theme=material] #theme-panel #reset-edit{border:0;background:var(--raised);color:var(--on-secondary-container);padding:12px 20px}
+[data-theme=material] :is(#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link)),[data-theme=material] #theme-panel #reset-edit{border:0;background:var(--raised);color:var(--on-secondary-container);padding:12px 20px}
 [data-theme=material] #toast{border:0;background:#303030;color:#f2f2f2;border-radius:8px;font:400 14px/1.4 var(--label);letter-spacing:0}
 /* Panels open downward with emphasized easing; the toast rises like a snackbar. */
 [data-theme=material]{--pop-scale:1 .8;--pop-y:0 0;--pop-ease:cubic-bezier(.05,.7,.1,1);--pop-time:.3s}
@@ -539,10 +539,10 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 [data-theme=material] #theme-button:before{content:"palette" / ""}
 [data-theme=material] #settings-button:before{content:"tune" / ""}
 /* Pressed buttons squish to squarer corners under a state layer, and app.js adds a ripple. */
-[data-theme=material] :is(#hero-cta,#get-csv,#album-link,#reset-settings,[data-theme-pick],#matches button,#liked-tracks a),[data-theme=material] #theme-panel #reset-edit{position:relative}
-[data-theme=material] :is(#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,[data-theme-pick],#matches button,#liked-tracks a),[data-theme=material] #theme-panel #reset-edit{overflow:hidden}
-[data-theme=material] :is(#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#theme-panel button),[data-theme=material] #theme-panel #reset-edit{transition:border-radius .35s cubic-bezier(.42,1.67,.21,.9),background-color .2s,scale .1s}
-[data-theme=material] :is(#wall-switch button,#get-csv,#make-own,#album-link,#reset-settings):active,[data-theme=material] #theme-panel #reset-edit:active{border-radius:10px;background-image:linear-gradient(#1f1f1f1a,#1f1f1f1a);scale:1}
+[data-theme=material] :is(#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link),[data-theme-pick],#matches button,#liked-tracks a),[data-theme=material] #theme-panel #reset-edit{position:relative}
+[data-theme=material] :is(#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),[data-theme-pick],#matches button,#liked-tracks a),[data-theme=material] #theme-panel #reset-edit{overflow:hidden}
+[data-theme=material] :is(#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#theme-panel button),[data-theme=material] #theme-panel #reset-edit{transition:border-radius .35s cubic-bezier(.42,1.67,.21,.9),background-color .2s,scale .1s}
+[data-theme=material] :is(#wall-switch button,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link)):active,[data-theme=material] #theme-panel #reset-edit:active{border-radius:10px;background-image:linear-gradient(#1f1f1f1a,#1f1f1f1a);scale:1}
 [data-theme=material] #hero-cta:active{border-radius:12px;scale:1}
 [data-theme=material] .cover:active{scale:.96}
 [data-theme=material] #theme-dots button{border-radius:8px;border-color:var(--line);background:var(--ground);color:var(--soft)}
@@ -568,11 +568,11 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 /* Pressed, the slider's handle narrows and the switch's knob grows. */
 [data-theme=material] #settings-panel [type=range]:active{--thumb-w:2px}
 [data-theme=material] #settings-panel [type=checkbox]:active{--knob-size:22px;--knob-on-size:22px}
-[data-theme=material] :is(#make-own,#album-link,#reset-settings):not(:disabled):hover,[data-theme=material] #theme-panel #reset-edit:not(:disabled):hover{background-image:linear-gradient(#1f1f1f14,#1f1f1f14)}
+[data-theme=material] :is(#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link)):not(:disabled):hover,[data-theme=material] #theme-panel #reset-edit:not(:disabled):hover{background-image:linear-gradient(#1f1f1f14,#1f1f1f14)}
 [data-theme=material] #home{font-weight:600}
 
 /* Glass and Material write small labels in sentence case at 14px, not Chrome's small monospace capitals. */
-:is([data-theme=glass],[data-theme=material]) :is(#make-own,#album-link,#reset-settings,#album-year,.track-heading h2,#hero-own,#drop-zone span,#matches small,.track-number,#track-count),:is([data-theme=glass],[data-theme=material]) #theme-panel #reset-edit{font:500 14px/1.2 var(--label);letter-spacing:0;text-transform:none}
+:is([data-theme=glass],[data-theme=material]) :is(#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#album-year,.track-heading h2,#hero-own,#drop-zone span,#matches small,.track-number,#track-count),:is([data-theme=glass],[data-theme=material]) #theme-panel #reset-edit{font:500 14px/1.2 var(--label);letter-spacing:0;text-transform:none}
 :is([data-theme=glass],[data-theme=material]) :is(.track-number,#track-count){font-variant-numeric:tabular-nums;color:var(--muted)}
 
 /* ---------- Terminal: green phosphor on a CRT. sheet.js draws the covers as worn VHS tape. ---------- */
@@ -638,7 +638,7 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #query{padding-left:26px;font:400 30px/1 var(--display);text-transform:uppercase;caret-color:var(--ink);caret-shape:block}
 [data-theme=terminal] #matches mark{text-decoration:none;background:var(--ink);color:var(--ground);text-shadow:none}
 /* Pressed buttons flip to inverse video at once. */
-[data-theme=terminal] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#wall-switch button,#close-album,#close-make,#theme-dots button):active,[data-theme=terminal] #theme-panel #reset-edit:active{scale:1;transition:none;background:var(--ink);color:var(--ground);text-shadow:none}
+[data-theme=terminal] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#wall-switch button,#close-album,#close-make,#theme-dots button):active,[data-theme=terminal] #theme-panel #reset-edit:active{scale:1;transition:none;background:var(--ink);color:var(--ground);text-shadow:none}
 /* Lists end in a hard cut with a pager prompt while more is below. */
 [data-theme=terminal] :is(.album-layout,#matches){-webkit-mask:none;mask:none}
 [data-theme=terminal] .album-layout:after{content:"-- MORE --";order:3;grid-column:1/-1;position:sticky;bottom:0;padding:6px 0 4px;background:var(--panel);font:500 13px/1 var(--label);letter-spacing:.1em;color:var(--muted);opacity:0;animation:more-below linear both;animation-timeline:scroll(nearest)}
@@ -662,8 +662,8 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #settings-panel [type=checkbox]:checked:before{content:"[x]"}
 [data-theme=terminal] #settings-panel [type=radio]:before{content:"( )"}
 [data-theme=terminal] #settings-panel [type=radio]:checked:before{content:"(*)"}
-[data-theme=terminal] #reset-settings,[data-theme=terminal] #theme-panel #reset-edit{border-radius:0;border-color:var(--ink);background:none}
-[data-theme=terminal] #reset-settings:before,[data-theme=terminal] #theme-panel #reset-edit:before{content:"> "}
+[data-theme=terminal] :is(#reset-settings,#save-wall,#copy-link),[data-theme=terminal] #theme-panel #reset-edit{border-radius:0;border-color:var(--ink);background:none}
+[data-theme=terminal] :is(#reset-settings,#save-wall,#copy-link):before,[data-theme=terminal] #theme-panel #reset-edit:before{content:"> "}
 [data-theme=terminal] .settings-note{font:500 13px/1.4 var(--label);font-style:normal;color:var(--soft)}
 [data-theme=terminal] #settings-panel [type=range]:is(:hover,:active){--thumb:#b8ffc9;--thumb-fx:0 0 8px #3dff6ecc,0 0 22px #3dff6e66}
 [data-theme=terminal] .no-match{font:500 15px/1.4 var(--label);font-style:normal}
@@ -753,16 +753,16 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 
 /* Brass plaques: the call to action, the Exportify and Spotify links, and the corner buttons.
    Engraved letters, a screw at each end, and the light moves across when hovered. */
-[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home,#make-own),[data-theme=gallery] #theme-panel #reset-edit{border:0;border-radius:1px;color:#3a2410;font:600 14px/1 var(--caps);letter-spacing:.14em;text-transform:none;text-shadow:0 1px 0 #fbeec266;
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link),#home,#make-own),[data-theme=gallery] #theme-panel #reset-edit{border:0;border-radius:1px;color:#3a2410;font:600 14px/1 var(--caps);letter-spacing:.14em;text-transform:none;text-shadow:0 1px 0 #fbeec266;
   --screw:#fbeec2 0 .8px,#b08a44 1.4px 2.2px,#5a3d12 2.8px,#0000 3.4px;
   background:radial-gradient(circle at 11px 50%,var(--screw)),radial-gradient(circle at calc(100% - 11px) 50%,var(--screw)),var(--brass) 0 0/100% 220%;
   box-shadow:inset 0 0 0 1px #fff3c480,inset 0 -2px 0 #7d5a2266,0 0 0 1px #5a3d12,0 10px 24px #0c020399;transition:background-position .5s,translate .06s,box-shadow .06s}
-[data-theme=gallery] :is(#get-csv,#album-link,#reset-settings),[data-theme=gallery] #theme-panel #reset-edit{padding:12px 28px}
+[data-theme=gallery] :is(#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link)),[data-theme=gallery] #theme-panel #reset-edit{padding:12px 28px}
 [data-theme=gallery] #hero-cta{padding:20px 34px;font-size:15px}
 [data-theme=gallery] #home{padding:12px 24px;font-size:16px}
 [data-theme=gallery] #make-own{padding:12px 24px}
-[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home,#make-own):hover,[data-theme=gallery] #theme-panel #reset-edit:hover{filter:none;background-position:0 0,0 0,0 100%}
-[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#home,#make-own):active,[data-theme=gallery] #theme-panel #reset-edit:active{scale:1;translate:0 1px;box-shadow:inset 0 0 0 1px #fff3c466,inset 0 2px 3px #5a3d1266,0 0 0 1px #5a3d12,0 4px 10px #0c020380}
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link),#home,#make-own):hover,[data-theme=gallery] #theme-panel #reset-edit:hover{filter:none;background-position:0 0,0 0,0 100%}
+[data-theme=gallery] :is(#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link),#home,#make-own):active,[data-theme=gallery] #theme-panel #reset-edit:active{scale:1;translate:0 1px;box-shadow:inset 0 0 0 1px #fff3c466,inset 0 2px 3px #5a3d1266,0 0 0 1px #5a3d12,0 4px 10px #0c020380}
 [data-theme=gallery] :is(#close-album,#close-make,#wall-switch button):active{scale:1;translate:0 1px}
 
 /* Search: a visitors' book line, results with tiny framed thumbnails, the match picked out in gold leaf. */
@@ -821,7 +821,7 @@ body[data-theme=gallery] #hero-title{font-size-adjust:cap-height .52}
 [data-theme=gallery] #theme-dots button[aria-pressed=true]{background:var(--brass);color:#3a2410;border-color:transparent;box-shadow:inset 0 0 0 1px #fff3c480,0 0 0 1px #5a3d12,0 4px 10px #0c020380}
 [data-theme=gallery] #theme-dots [data-theme-pick] i{border-radius:1px;box-shadow:0 0 0 1px #5a3d12}
 @media(prefers-reduced-motion:reduce){
-  [data-theme=gallery] :is(.cover>img,.artist-collage,#hero-cta,#get-csv,#album-link,#reset-settings,#home,#drop-zone),[data-theme=gallery] #theme-panel #reset-edit{transition:none!important}
+  [data-theme=gallery] :is(.cover>img,.artist-collage,#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link),#home,#drop-zone),[data-theme=gallery] #theme-panel #reset-edit{transition:none!important}
 }
 /* ---------- Pixel: a 16-bit game menu. Framed windows, a gold cursor, a banded dusk sky in the gaps. ---------- */
 [data-theme=pixel]{
@@ -955,14 +955,14 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] .make-steps li{border-bottom:2px solid var(--line-faint);font:400 18px/1.3 var(--display)}
 [data-theme=pixel] .make-steps li:before{content:counter(step);display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border:1px solid transparent;border-image:var(--plate) 2 fill/4px;font:400 14px/1 var(--label);letter-spacing:0;color:var(--gold)}
 /* Buttons are raised pixel blocks with a hard shadow; pressed, they sink into it. */
-[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#close-album,#close-make,#home,#hero-own),[data-theme=pixel] #theme-panel #reset-edit{border:1px solid transparent;border-image:var(--btn) 2 fill/6px;background:none;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;
+[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#close-album,#close-make,#home,#hero-own),[data-theme=pixel] #theme-panel #reset-edit{border:1px solid transparent;border-image:var(--btn) 2 fill/6px;background:none;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;
   filter:drop-shadow(0 4px 0 #0e0c20);transition:none;color:var(--ink)}
 [data-theme=pixel] :is(#hero-cta,#get-csv){border-image-source:var(--btn-gold);color:var(--button-ink);font:600 20px/1 var(--display);letter-spacing:.02em;text-transform:none}
 [data-theme=pixel] #get-csv{font-size:17px;padding:13px 20px}
-[data-theme=pixel] :is(#make-own,#album-link,#reset-settings,#hero-own),[data-theme=pixel] #theme-panel #reset-edit{font:400 13px/1 var(--label);letter-spacing:.04em;padding:12px 16px}
+[data-theme=pixel] :is(#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#hero-own),[data-theme=pixel] #theme-panel #reset-edit{font:400 13px/1 var(--label);letter-spacing:.04em;padding:12px 16px}
 [data-theme=pixel] #home{font:700 20px/1 var(--display);padding:10px 16px}
-[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#close-album,#close-make,#home,#hero-own):hover,[data-theme=pixel] #theme-panel #reset-edit:hover{filter:drop-shadow(0 6px 0 #0e0c20);translate:0 -2px}
-[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#close-album,#close-make,#home,#hero-own):active,[data-theme=pixel] #theme-panel #reset-edit:active{filter:none;translate:0 4px;scale:1}
+[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#close-album,#close-make,#home,#hero-own):hover,[data-theme=pixel] #theme-panel #reset-edit:hover{filter:drop-shadow(0 6px 0 #0e0c20);translate:0 -2px}
+[data-theme=pixel] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#close-album,#close-make,#home,#hero-own):active,[data-theme=pixel] #theme-panel #reset-edit:active{filter:none;translate:0 4px;scale:1}
 [data-theme=pixel] :is(#close-album,#close-make){display:grid;place-items:center;width:36px;height:36px;font-size:0}
 [data-theme=pixel] :is(#close-album,#close-make):before{content:"";width:14px;height:14px;background:currentColor;
   -webkit-mask:var(--icon-close) center/contain no-repeat;
@@ -1094,7 +1094,7 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] :is(#album-title,#make-title){--fit:.38;font-weight:800;text-transform:uppercase;letter-spacing:0;line-height:.88}
 [data-theme=vinyl] :is(#album-artist,.make-lede){font-family:var(--body);font-size:clamp(18px,2vw,23px);color:var(--soft)}
 /* Small labels are catalogue print: condensed capitals; the year sits in a stamped box. */
-[data-theme=vinyl] :is(#album-year,.track-heading h2,#track-count,#matches small,#drop-zone span,#hero-own,#make-own,#album-link,#reset-settings),[data-theme=vinyl] #theme-panel #reset-edit{font:700 15px/1.1 var(--label);letter-spacing:.14em;text-transform:uppercase}
+[data-theme=vinyl] :is(#album-year,.track-heading h2,#track-count,#matches small,#drop-zone span,#hero-own,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link)),[data-theme=vinyl] #theme-panel #reset-edit{font:700 15px/1.1 var(--label);letter-spacing:.14em;text-transform:uppercase}
 [data-theme=vinyl] #album-year{display:inline-block;padding:4px 8px 3px;border:1.5px solid var(--ink);color:var(--ink)}
 [data-theme=vinyl] #album-year:empty{display:none}
 [data-theme=vinyl] .track-heading{border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);padding:9px 0 8px}
@@ -1109,8 +1109,8 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] .album-art:before{content:"";position:absolute;left:3%;top:0;width:94%;aspect-ratio:1;border-radius:50%;z-index:0;translate:13% 0;animation:vinyl-peek .9s .25s cubic-bezier(.2,.7,.2,1) backwards;
   background:radial-gradient(circle closest-side,var(--panel) 0 3%,var(--mustard) 3.6% 33%,#0000 33.6%),var(--sheen),var(--grooves),var(--vinyl);box-shadow:0 6px 16px #24160c59}
 @keyframes vinyl-peek{from{translate:0 0;rotate:-60deg}}
-[data-theme=vinyl] :is(#album-link,#reset-settings),[data-theme=vinyl] #theme-panel #reset-edit{margin-top:24px;padding:10px 18px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink)}
-[data-theme=vinyl] :is(#album-link,#reset-settings,#make-own):hover,[data-theme=vinyl] #theme-panel #reset-edit:hover{background:var(--raised)}
+[data-theme=vinyl] :is(#album-link,:is(#reset-settings,#save-wall,#copy-link)),[data-theme=vinyl] #theme-panel #reset-edit{margin-top:24px;padding:10px 18px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink)}
+[data-theme=vinyl] :is(#album-link,:is(#reset-settings,#save-wall,#copy-link),#make-own):hover,[data-theme=vinyl] #theme-panel #reset-edit:hover{background:var(--raised)}
 /* Close buttons are small black records; the cross turns with them. */
 [data-theme=vinyl] :is(#close-album,#close-make){border:0;background:radial-gradient(circle closest-side,#0000 0 30%,#ffffff14 31% 33%,#0000 34%),var(--grooves),var(--vinyl);color:var(--panel);transition:rotate .45s cubic-bezier(.2,.7,.2,1),scale .1s}
 [data-theme=vinyl] :is(#close-album,#close-make):hover{rotate:90deg}
@@ -1121,7 +1121,7 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] :is(#hero-cta,#get-csv):hover{filter:none}
 [data-theme=vinyl] :is(#hero-cta,#get-csv):hover:before{animation:vinyl-spin 1.8s linear infinite}
 @keyframes vinyl-spin{to{rotate:1turn}}
-[data-theme=vinyl] :is(#hero-cta,#get-csv,#album-link,#reset-settings,#make-own,#close-album,#close-make,#theme-dots button):active,[data-theme=vinyl] #theme-panel #reset-edit:active{scale:.97;translate:0 1px}
+[data-theme=vinyl] :is(#hero-cta,#get-csv,#album-link,:is(#reset-settings,#save-wall,#copy-link),#make-own,#close-album,#close-make,#theme-dots button):active,[data-theme=vinyl] #theme-panel #reset-edit:active{scale:.97;translate:0 1px}
 [data-theme=vinyl] #make-own{color:var(--ink);padding:11px 18px}
 [data-theme=vinyl] #home{font:italic 400 18px/1 var(--body);padding:10px 16px}
 /* Search: an italic serif on a printed double rule. */
@@ -1271,7 +1271,7 @@ body[data-edit~=ink][data-theme=material]{--on-primary-container:var(--ink);--on
 body[data-edit~=ink][data-theme=glass] #wall-switch button{color:var(--soft)}
 body[data-edit~=ink][data-theme=glass] #wall-switch button[aria-pressed=true]{color:var(--ink)}
 /* Pixel's buttons and drop zone are dark plates, so their letters stay light. */
-body[data-edit~=ink][data-theme=pixel] :is(#make-own,#album-link,#reset-settings,#close-album,#close-make,#home,#wall-switch button[aria-pressed=true],#drop-zone :is(strong,span)),body[data-edit~=ink][data-theme=pixel] #theme-panel #reset-edit{color:#f6f1e3}
+body[data-edit~=ink][data-theme=pixel] :is(#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link),#close-album,#close-make,#home,#wall-switch button[aria-pressed=true],#drop-zone :is(strong,span)),body[data-edit~=ink][data-theme=pixel] #theme-panel #reset-edit{color:#f6f1e3}
 body[data-edit~=ink][data-theme=terminal]{--line:color-mix(in srgb,var(--ink) 35%,#0000);--line-faint:color-mix(in srgb,var(--ink) 15%,#0000);--raised-line:var(--ink);--hover-line:var(--ink);
   --glow:0 0 6px color-mix(in srgb,var(--ink) 60%,#0000),0 0 18px color-mix(in srgb,var(--ink) 25%,#0000)}
 /* Accent: each theme's own highlight colour, and the main button, whose text turns black or white to read on it. */

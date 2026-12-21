@@ -29,7 +29,8 @@
   viewport.append(canvas);
 
   let contextLost = false;
-  const on = () => !contextLost && window.wallTheme?.renderer === 'sheet';
+  // items is app.js's collection, which a shared wall (/w/<id>) only gets after the page loads.
+  const on = () => !contextLost && window.wallTheme?.renderer === 'sheet' && !!items;
   const flatMode = () => window.wallTheme?.sheet !== 'chrome';   // no bending, lens or bunching
 
   // ---------- tuning (lengths in px at a 64px tile, scaled to the real tile) ----------

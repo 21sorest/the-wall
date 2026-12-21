@@ -20,7 +20,9 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
   - Without WebGL2, the site shows a flat wall with per-cover hover instead of the bending sheet.
 - `scripts/refresh_artist_images.py` fetches artist images for the Artists view and writes them into `site/albums.js`. `scripts/artist-images.json` caches past lookups so a rerun skips artists it already found.
 - `wrangler.jsonc` serves `site/` as a Cloudflare Worker at https://wall.your-wall.workers.dev. Deploy with `npx --yes wrangler@4 deploy`.
-- `tests/import.test.js` checks the CSV importer. Run `node --test` from the repo root (Node 18 or newer, no install).
+- `worker.js` runs for any request no file in `site/` matches. It saves walls to the D1 database `wall` and serves them back (`/api/walls`), and serves `wall.html` for a share link `/w/<id>`. Save is at the top of the wall page's settings panel. A share link opens the wall look-only, in its owner's theme, unless this browser saved it and holds its edit key (`thewall:keys` in localStorage).
+- `migrations/` holds the D1 schema. Apply a new migration with `npx --yes wrangler@4 d1 migrations apply wall --local`, then with `--remote` before deploying.
+- `tests/import.test.js` checks the CSV importer and `tests/api.test.js` checks the wall API through `wrangler dev` (`tests/dev-server.js`). Run `node --test` from the repo root (Node 18 or newer; the API tests fetch Wrangler through npx).
 
 ## Rebuilding the sample wall
 

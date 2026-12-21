@@ -7,6 +7,13 @@ const coarsePointer = matchMedia('(pointer: coarse)');
 // index.html is the landing page (sample wall, cycling themes); wall.html shows a wall.
 const page = document.body.dataset.page || 'wall';
 const landing = page === 'landing';
+// /w/<id> shows a saved wall (worker.js). It is look-only, with no theme picker, theme editor or Save,
+// unless this browser saved it: it holds the wall's edit key and has the wall as its own.
+const shareId = /^\/w\/([^/]+)$/.exec(location.pathname)?.[1];
+let editKeys = {}, ownId = null;
+try { editKeys = JSON.parse(localStorage.getItem('thewall:keys')) || {}; ownId = JSON.parse(localStorage.getItem('thewall:collection'))?.id; } catch {}
+const guest = shareId && !(editKeys[shareId] && ownId === shareId) ? shareId : null;
+if (guest) document.querySelectorAll('#theme-button,#theme-panel,.share').forEach(part => part.remove());
 function shuffle(list, random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -20,7 +27,8 @@ let collections, mode = 'albums', items;
 // Exportify escapes a comma inside an artist name as "\,".
 const unescapeNames = text => text.replaceAll('\\,', ',');
 function prepareCollection(data) {
-  const albums = shuffle(data.albums.map(album => ({...album, artist: unescapeNames(album.artist)})));
+  // The Spotify link is rebuilt from the id, since a shared wall comes from someone else.
+  const albums = shuffle(data.albums.map(album => ({...album, artist: unescapeNames(album.artist), spotify_url: 'https://open.spotify.com/album/' + encodeURIComponent(album.id)})));
   const albumsById = new Map(albums.map(album => [album.id,album]));
   const artists = shuffle(data.artists.map(artist => {
     const releases = artist.album_ids.map(id => albumsById.get(id)).filter(Boolean);
@@ -714,6 +722,7 @@ function useWall(saved) {
   sampleButton.hidden = !saved || landing;
   showCollection(saved || window.ALBUM_COLLECTION);
   if (saved) lookUpArtistPhotos(saved);
+  showShare();
 }
 function saveWall(saved) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); return true; }
@@ -846,12 +855,54 @@ async function importFile(file) {
   // The new wall opens in the theme on screen, on the landing page too.
   const saved = {name, savedAt: new Date().toISOString(), theme: window.wallThemeName, albums: collection.albums, artists: collection.artists};
   const kept = saveWall(saved);
-  if (landing && kept) { location.href = 'wall.html#new'; return; }
+  // A guest's new wall is their own, on the wall page, and never touches the shared one.
+  if ((landing || guest) && kept) { location.href = 'wall.html#new'; return; }
   makeDialog.close();
   useWall(saved);
   showToast(builtMessage(saved) + (kept ? '' : " This browser won't keep it after a reload."));
 }
-const builtMessage = saved => 'Built your wall: ' + count(saved.albums.length, 'album') + '.' + (landing ? '' : ' Change its theme from the dock.');
+const builtMessage = saved => 'Built your wall: ' + count(saved.albums.length, 'album') + '.' + (landing ? '' : ' Change its theme or save it to a link from the dock.');
+
+// ---------- Save to a link (wall page) ----------
+// Save sends the wall with its theme edits and settings to worker.js. The first save gets a
+// short id and an edit key. This browser keeps the key, so later saves replace the same wall.
+const saveButton = document.querySelector('#save-wall'), copyButton = document.querySelector('#copy-link'), shareNote = document.querySelector('#share-note');
+const shareLink = () => location.origin + '/w/' + ownWall.id;
+function showShare(error) {
+  for (const part of document.querySelectorAll('.share')) part.hidden = !ownWall;   // the sample wall isn't the visitor's to save
+  if (!saveButton || !ownWall) return;
+  saveButton.textContent = ownWall.id ? 'Save changes' : 'Save and get a link';
+  copyButton.hidden = !ownWall.id;
+  copyButton.textContent = 'Copy link';
+  if (error || !ownWall.id) { shareNote.textContent = error || 'Save this wall to get a link anyone can open.'; return; }
+  const link = Object.assign(document.createElement('a'), {href: shareLink(), textContent: shareLink().replace(/^https?:\/\//, ''), target: '_blank'});
+  shareNote.replaceChildren('Anyone with this link can look at your wall: ', link);
+}
+saveButton?.addEventListener('click', async () => {
+  const saved = ownWall, key = editKeys[saved.id];
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving…';
+  let error = '';
+  try {
+    const response = await fetch(key ? '/api/walls/' + saved.id : '/api/walls', {method: key ? 'PUT' : 'POST', headers: key ? {authorization: 'Bearer ' + key} : {}, body: JSON.stringify({...saved, settings})});
+    const reply = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(reply.error || "TheWall couldn't save your wall. Try again in a minute.");
+    if (!key) {
+      saved.id = reply.id;
+      editKeys[reply.id] = reply.key;
+      try { localStorage.setItem('thewall:keys', JSON.stringify(editKeys)); } catch {}
+      saveWall(saved);
+    }
+  } catch (problem) { error = problem instanceof TypeError ? "Couldn't reach TheWall, so your wall isn't saved. Try again in a minute." : problem.message; }
+  saveButton.disabled = false;
+  if (saved !== ownWall) return;
+  showShare(error);
+  if (error) return;
+  saveButton.textContent = 'Saved';
+  setTimeout(() => { if (saveButton.textContent === 'Saved') saveButton.textContent = 'Save changes'; }, 3000);
+});
+copyButton?.addEventListener('click', () => Promise.resolve().then(() => navigator.clipboard.writeText(shareLink())).then(
+  () => { copyButton.textContent = 'Copied'; }, () => { copyButton.textContent = 'Select the link to copy it'; }));
 
 makeButton?.addEventListener('click', () => openMake(makeButton));
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
@@ -1179,7 +1230,7 @@ function showSettings() {
 // Changes show on the next frame. Only density and offsets rebuild the grid, as a resize does.
 let settingsFrame = 0;
 function applySettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}
+  if (!guest) try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}   // a guest's changes last until they leave
   if (settingsFrame) return;
   settingsFrame = requestAnimationFrame(() => {
     settingsFrame = 0;
@@ -1424,7 +1475,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
@@ -1463,6 +1514,29 @@ if (landing) {
     history.replaceState(null, '', location.pathname);
     openMake(document.querySelector('#hero-cta'));
   }
+} else if (guest) {
+  // The shared wall arrives after the page. Until then the page shows the loading ring, as the landing page does.
+  document.body.dataset.waking = '';
+  const missing = () => {
+    delete document.body.dataset.waking;
+    viewport.style.display = dock.style.display = 'none';
+    toast.classList.add('missing');
+    showToast("This wall isn't here. The link may be wrong, or the wall was deleted.");
+    clearTimeout(showToast.timer);   // it stays
+  };
+  fetch('/api/walls/' + encodeURIComponent(guest)).then(response => response.ok ? response.json() : null).then(shared => {
+    if (!shared?.albums?.length) return missing();
+    // The owner's theme, theme edits and settings.
+    settings = shared.settings?.constructor === Object ? shared.settings : {};
+    if (settings.first === 'artists') mode = 'artists';
+    for (const name of window.THEME_ORDER) setEdit(name, shared.edits?.[name]);
+    window.applyEdit(edits[shared.theme]);
+    window.setWallTheme(shared.theme);
+    if (shared.name) document.title = shared.name + ' · TheWall';
+    showCollection(shared);
+    layout();
+    delete document.body.dataset.waking;
+  }).catch(missing);
 } else {
   const saved = readSaved();
   if (settings.first === 'artists') mode = 'artists';
