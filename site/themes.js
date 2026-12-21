@@ -43,6 +43,11 @@ window.setWallTheme = function (name) {
   if (!window.THEMES[name]) name = 'chrome';
   window.wallThemeName = name;
   window.wallTheme = window.THEMES[name];
+  // The new theme lands at once. Without .swap every cover would start a transition
+  // for each property the theme changes, hundreds of them running for half a second.
+  document.body.classList.add('swap');
   document.body.dataset.theme = name;
   document.dispatchEvent(new Event('themechange'));
+  void document.body.offsetWidth;   // style the new theme while .swap holds
+  document.body.classList.remove('swap');
 };
