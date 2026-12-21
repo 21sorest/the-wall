@@ -19,7 +19,7 @@ window.THEMES = {
     hover: {scale: 1.24}, swatch: ['#f1ead8', '#ffd23f']},
   neon: {label: 'Neon', renderer: 'dom', gap: 18, stagger: 0, density: 175,
     hover: {scale: 1.34}, swatch: ['#05030a', '#ff3df2']},
-  riso: {label: 'Riso poster', renderer: 'dom', gap: 16, stagger: 0, density: 175, lean: true,
+  riso: {label: 'Riso poster', renderer: 'dom', gap: 16, stagger: 0, density: 175,
     hover: {scale: 1.3}, swatch: ['#f4ede1', '#ff5e3a']},
   glass: {label: 'Liquid glass', renderer: 'dom', gap: 20, stagger: 0, density: 160,
     hover: {scale: 1.2}, swatch: ['#1a1d29', '#dfe8ff']},
@@ -44,5 +44,5 @@ window.setWallTheme = function (name) {
   window.wallThemeName = name;
   window.wallTheme = window.THEMES[name];
   document.body.dataset.theme = name;
-  document.dispatchEvent(new CustomEvent('themechange', {detail: name}));
+  document.dispatchEvent(new Event('themechange'));
 };

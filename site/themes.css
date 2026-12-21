@@ -931,7 +931,7 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] #theme-panel button:hover,[data-theme=pixel] #theme-panel button[aria-pressed=true]{background:var(--raised)}
 /* This theme's row in every picker: its name in Pixelify Sans on a chip of the dusk sky. */
 [data-theme-pick=pixel]{--face:700 20px/1.1 'Pixelify Sans',monospace}
-:is(#theme-panel,#settings-panel,#theme-dots) [data-theme-pick=pixel] i{border-radius:0;background:linear-gradient(#17142e 0 55%,#5d2b6e 55% 70%,#e06a55 70% 85%,#ffcd5a 85%)}
+:is(#theme-panel,#theme-dots) [data-theme-pick=pixel] i{border-radius:0;background:linear-gradient(#17142e 0 55%,#5d2b6e 55% 70%,#e06a55 70% 85%,#ffcd5a 85%)}
 #theme-panel [data-theme-pick=pixel] i:after{color:#f6f1e3}
 /* Settings: a gold bar in a night outline with a gold block handle; switch knobs are raised buttons
    that turn gold when on, and the gold pointer marks the picked choice. */
@@ -1311,7 +1311,7 @@ body[data-edit~=label] #settings-panel .slider small{white-space:normal;line-hei
 body[data-edit~=label] #settings-panel .slider small:last-child{text-align:end}
 
 @media(prefers-reduced-motion:reduce){
-  body[data-theme=neon]:before,[data-theme=comic] #wall:before,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
+  body[data-theme=neon]:before,[data-theme=terminal] #viewport:after,#hero-title,#hero-title:after,#hero-title .ch,#hero-title .w:before{animation:none!important}
   [data-theme=material] :is(.cover>img,.artist-collage),[data-theme=riso] .cover>:is(img,.artist-collage),.cover:before,:is(#hero-cta,#get-csv,#make-own):after{transition:none!important}
   .cover:before,.cover:after,#drop-zone,#viewport:before,#cover-caption:after,:is(#finder,#theme-panel,#settings-panel,#toast){animation:none!important}
 }
