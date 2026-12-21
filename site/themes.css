@@ -163,8 +163,9 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
     radial-gradient(50% 40% at 70% 92%,#ff7a2f38,#0000 70%),radial-gradient(40% 40% at 20% 85%,#8a3dff38,#0000 70%);
   animation:neon-hum 3.2s ease-in-out infinite alternate}
 [data-theme=neon] #viewport{z-index:1}
-/* The wall itself: dark horizontal slats, moving with the covers. */
-[data-theme=neon] #wall:before{content:"";position:absolute;inset:calc(var(--pitch) * -3);z-index:-1;pointer-events:none;
+/* The wall itself: dark horizontal slats, moving with the covers. Like Vinyl's
+   pegboard, it gets a layer of its own, so Chromium never redraws it with the wall. */
+[data-theme=neon] #wall:before{content:"";position:absolute;inset:calc(var(--pitch) * -3);z-index:-1;pointer-events:none;will-change:transform;
   background:repeating-linear-gradient(180deg,#ffffff0d 0 1px,#0000 1px 3px,#00000080 3px 4px,#0000 4px 11px)}
 @keyframes neon-hum{from{opacity:.72}to{opacity:1}}
 [data-theme=neon] .cover{background:#000;border-radius:3px;transition:transform 220ms cubic-bezier(.2,.7,.2,1),box-shadow .2s}
@@ -1050,9 +1051,11 @@ body[data-theme=pixel] #hero-title{font-size-adjust:cap-height .64;font-weight:7
 }
 body[data-theme=vinyl]{background:var(--ground)}
 /* Tempered hardboard pegboard. Its holes repeat four times per pitch, so a column
-   and a row of them run down the middle of every gap, and they move with the covers. */
+   and a row of them run down the middle of every gap, and they move with the covers.
+   will-change gives it a layer of its own; drawn with the wall's layer, it doubled
+   the GPU's work per frame in Chromium. */
 [data-theme=vinyl] #wall:before{--hole:calc(var(--pitch) / 4);--at:calc(var(--tile) + var(--gap) / 2 - var(--hole) / 2);
-  content:"";position:absolute;inset:calc(var(--pitch) * -3);z-index:-1;pointer-events:none;
+  content:"";position:absolute;inset:calc(var(--pitch) * -3);z-index:-1;pointer-events:none;will-change:transform;
   background:
     radial-gradient(circle,#26180e 0 2.6px,#0000 3.2px) var(--at) var(--at)/var(--hole) var(--hole),
     radial-gradient(circle at 50% 62%,#b58f69 0 3px,#0000 3.6px) var(--at) var(--at)/var(--hole) var(--hole),
