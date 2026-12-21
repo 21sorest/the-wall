@@ -240,7 +240,7 @@
   // yet. stash maps a slot to the picture it holds: {key, level, shown}. A
   // picture's key is its URL, or the cover URLs of an artist collage.
   const stash = new Map();
-  const pictureKey = item => item.kind === 'artist' && !item.image_url && item.covers.length > 1 ? item.covers.join() : item.cover_url || '';
+  const pictureKey = item => collage(item) ? item.covers.join() : item.cover_url || '';
   function resetAtlas() {
     if (atlasItems) for (let s = 0; s < nextFree; s++) {
       const old = owner[s];
@@ -307,7 +307,7 @@
     if (!shown[index]) since[index] = performance.now();
     let level = full ? 2 : 1;
     try {
-      if (item.kind === 'artist' && !item.image_url && item.covers.length > 1) {
+      if (collage(item)) {
         const imgs = await Promise.all([0, 1, 2, 3].map(i => loadImage(picture(item.covers[i % item.covers.length], false))));
         if (myGen !== gen) return;
         sctx.fillStyle = '#08090b'; sctx.fillRect(0, 0, SLOT, SLOT);

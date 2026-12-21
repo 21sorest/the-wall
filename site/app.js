@@ -40,9 +40,9 @@ function showCollection(data) {
   moveIndicator();
   items = collections[mode];
   if (!wall.childElementCount) return;   // first load: the call to layout() at the end builds the wall
-  cancelAnimationFrame(frame); frame = 0; previousTime = 0;
+  previousTime = 0;   // layout() stops the loop and clears hover
   if (albumDialog.open) albumDialog.close();
-  clearHover(); closeFinder();
+  closeFinder();
   wall.replaceChildren(); cells.length = 0;
   layout();
 }
@@ -92,6 +92,8 @@ function assignItems(count) {
 const picture = (url, sharp) => url.replace('ab67616d0000b273',sharp ? 'ab67616d00001e02' : 'ab67616d00004851').replace('ab6761610000e5eb',sharp ? 'ab67616100005174' : 'ab6761610000f178');
 // Bigger covers (a small wall, or a sharp screen) need the sharper picture from the start.
 const needSharp = () => tile * devicePixelRatio > 124;
+// An artist with no photo and two or more covers shows them as a collage (sheet.js too).
+const collage = item => item.kind === 'artist' && !item.image_url && item.covers.length > 1;
 // Only one cover is in the tab order; arrow keys move between covers.
 let rover = 0;
 function createCell(index) {
@@ -119,7 +121,7 @@ function createCell(index) {
   };
   if (index >= items.length) cell.setAttribute('aria-hidden','true');   // a repeat
   if (album.kind === 'artist' && album.image_url) cell.classList.add('artist-photo');
-  if (album.kind === 'artist' && !album.image_url && album.covers.length > 1) {
+  if (collage(album)) {
     cell.classList.add('artist-tile');
     const art = document.createElement('span'); art.className = 'artist-collage'; art.setAttribute('aria-hidden','true');
     for (let i=0;i<4;i++) {
@@ -575,8 +577,7 @@ function openAlbum(album,origin) {
 }
 document.querySelector('#close-album').addEventListener('click',() => closeWindow(albumDialog));
 document.querySelectorAll('#wall-switch [data-mode]').forEach(button => button.addEventListener('click',() => {
-  cancelAnimationFrame(frame); frame = 0; previousTime = 0;
-  clearHover();
+  previousTime = 0;   // layout() stops the loop and clears hover
   closeFinder();
   mode = button.dataset.mode;
   items = collections[mode];
@@ -989,6 +990,11 @@ function cleanEdit(edit) {
 }
 const editor = document.querySelector('#theme-editor');
 let edits = {}, themeOwn = {};
+// A theme keeps only its valid edits, and no entry when none are left.
+function setEdit(name, edit) {
+  edits[name] = cleanEdit(edit);
+  if (!edits[name]) delete edits[name];
+}
 function saveEdits() {
   try { localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); } catch {}
   if (ownWall) { ownWall.edits = edits; saveWall(ownWall); }
@@ -1018,7 +1024,7 @@ function showEditor() {
 if (editor) {
   try {
     const stored = readSaved()?.edits || JSON.parse(localStorage.getItem(EDITS_KEY));
-    for (const name of window.THEME_ORDER) { edits[name] = cleanEdit(stored?.[name]); if (!edits[name]) delete edits[name]; }
+    for (const name of window.THEME_ORDER) setEdit(name, stored?.[name]);
   } catch {}
   for (const select of editor.querySelectorAll('select')) select.append(new Option("Theme's own", ''), ...FONTS.map(font => {
     const option = new Option(font);
@@ -1050,8 +1056,7 @@ if (editor) {
     // A panel colour keeps the theme's see-through (Liquid glass), and the theme's own value is no edit.
     const value = target.type !== 'color' ? target.value : target.value === own.slice(0, 7) ? '' : target.value + own.slice(7);
     if (value) edit[target.name] = value; else delete edit[target.name];
-    edits[name] = cleanEdit(edit);
-    if (!edits[name]) delete edits[name];
+    setEdit(name, edit);
     showEdit();
   });
   editor.addEventListener('change', ({target}) => { if (target.name) saveEdits(); });
@@ -1080,8 +1085,7 @@ if (editor) {
     note.hidden = false;
     if (!window.THEME_ORDER.includes(name)) { note.textContent = "This file isn't a theme file from TheWall."; return; }
     note.textContent = 'Loaded the theme file for ' + window.THEMES[name].label + '.';
-    edits[name] = cleanEdit(data);
-    if (!edits[name]) delete edits[name];
+    setEdit(name, data);
     saveEdits();
     if (name === window.wallThemeName) showEditor();
     else themePanel.querySelector('[data-theme-pick=' + name + ']').click();
@@ -1304,6 +1308,8 @@ function scribble(s) {
   });
   return 'polygon(-10% -10%,' + points + ')';
 }
+// Pixel: big pixels resolve in four held frames (the mosaic filters in lettering.js), for covers and windows.
+const MOSAIC = [...[24,12,6,3].map(n => ({filter:'url(#mosaic-' + n + ')',easing:'steps(1)'})),{filter:'none'}];
 let smallCookie = '';   // Material's turning shape at the size of the placeholder (themes.css)
 function arrivalMotion(cell) {
   switch (window.wallThemeName) {
@@ -1331,8 +1337,7 @@ function arrivalMotion(cell) {
       // The dust sheet lifts: the picture shows from the bottom of its mat up.
       return {keyframes:[{clipPath:'inset(100% -4px -4px)'},{clipPath:'inset(-4px)'}],duration:900,easing:'cubic-bezier(.45,0,.2,1)'};
     case 'pixel':
-      // Big pixels resolve into the cover in held frames (the mosaic filters in lettering.js).
-      return {keyframes:[...[24,12,6,3].map(n => ({filter:'url(#mosaic-' + n + ')',easing:'steps(1)'})),{filter:'none'}],duration:400};
+      return {keyframes:MOSAIC,duration:400};
     case 'vinyl':
       // The sleeve slides down into its bag.
       return {keyframes:[{translate:'0 -24%',opacity:0,offset:0},{opacity:1,offset:.25}],duration:560,easing:'cubic-bezier(.2,.7,.2,1)'};
@@ -1380,8 +1385,7 @@ function windowMotion(dialog, from) {
       // Hung on the wall: it lowers into place from just above and settles on its wire.
       return {keyframes:[{transform:'translateY(-28px) rotate(-1.2deg)',opacity:0},{transform:'translateY(3px) rotate(.35deg)',opacity:1,offset:.62},{transform:'none',opacity:1}],duration:640,easing:'cubic-bezier(.3,.6,.35,1)'};
     case 'pixel':
-      // Big pixels resolve into the window in four held frames, like a 16-bit mosaic fade (filters in lettering.js).
-      return {keyframes:[...[24,12,6,3].map(n => ({filter:'url(#mosaic-' + n + ')',easing:'steps(1)'})),{filter:'none'}],duration:320};
+      return {keyframes:MOSAIC,duration:320};   // like a 16-bit mosaic fade
     case 'vinyl': {
       // A gatefold sleeve: the window swings open on its left spine, then lies flat.
       const fold = (turn, opacity, offset) => ({transformOrigin:'0 50%',transform:'perspective(1600px) rotateY(' + turn + 'deg)',opacity,offset});
