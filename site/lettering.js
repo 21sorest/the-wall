@@ -9,7 +9,6 @@
 // - Comic: the boiling line filter and the hand-drawn doodles for the gutters;
 // - Pixel: the mosaic filters its windows open through.
 (() => {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const svgNS = 'http://www.w3.org/2000/svg';
 
   // ---------- SVG filters ----------
@@ -37,9 +36,9 @@
       <feFlood x="${n / 2}" y="${n / 2}" width="1" height="1"/><feComposite width="${n}" height="${n}"/><feTile result="grid"/>
       <feComposite in="SourceGraphic" in2="grid" operator="in"/><feMorphology operator="dilate" radius="${n / 2}"/></filter>`).join('');
   document.body.prepend(defs);
-  const syncBoil = () => reduced.matches ? defs.pauseAnimations() : defs.unpauseAnimations();
+  const syncBoil = () => reducedMotion.matches ? defs.pauseAnimations() : defs.unpauseAnimations();
   syncBoil();
-  reduced.addEventListener('change', syncBoil);
+  reducedMotion.addEventListener('change', syncBoil);
 
   // ---------- Comic doodles ----------
   // Small ink drawings for the horizontal gutters, on three sheets that repeat
@@ -87,7 +86,7 @@
   }
   // The doodle sheets jig side to side four times a second (themes.css), and hold still with reduced motion.
   const wall = document.querySelector('#wall');
-  setInterval(() => document.body.dataset.theme === 'comic' && !reduced.matches && wall?.classList.toggle('jig'), 250);
+  setInterval(() => document.body.dataset.theme === 'comic' && !reducedMotion.matches && wall?.classList.toggle('jig'), 250);
 
   // ---------- Liquid glass wallpaper ----------
   // Two blurred colour wheels turn in opposite directions, the second one mixed in as light (screen). They are
@@ -125,16 +124,16 @@
       wheels = [wheel(side, 95 * vmin, 95 * vmin, 0, ['#ff5f8f', '#ffb347', '#ffe26a', '#4fe3c1', '#3d8bff', '#9b5cff', '#ff5f8f'], 70, 1.2),
         wheel(side, 60 * vmin, 80 * vmin, .5, ['#3d8bff', '#ff5f8f', '#ffe26a', '#3d8bff'], 60, 1)];
     }
-    const t = reduced.matches ? 0 : now / 1000;
+    const t = reducedMotion.matches ? 0 : now / 1000;
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 512, 512);
     turn(wheels[0], t / 40 * 2 * Math.PI, .75, 'source-over');
     turn(wheels[1], -t / 26 * 2 * Math.PI, .55, 'screen');
-    if (!reduced.matches) paperFrame = requestAnimationFrame(drawPaper);
+    if (!reducedMotion.matches) paperFrame = requestAnimationFrame(drawPaper);
   };
   const wakePaper = () => { if (!paperFrame) paperFrame = requestAnimationFrame(drawPaper); };
   document.addEventListener('themechange', wakePaper);
   addEventListener('resize', wakePaper);
-  reduced.addEventListener('change', wakePaper);
+  reducedMotion.addEventListener('change', wakePaper);
   wakePaper();
 
   const title = document.querySelector('#hero-title');
@@ -398,14 +397,14 @@
     const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
     last = now;
     // The metal flows faster while the wall behind it moves.
-    if (!reduced.matches) time += dt * (1 + 1.5 * (window.wallSheet?.motion?.() || 0));
+    if (!reducedMotion.matches) time += dt * (1 + 1.5 * (window.wallSheet?.motion?.() || 0));
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(U.uSize, w, h);
     gl.uniform1f(U.uTime, time);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // The headline is hidden behind an open window, so it stops until the window closes.
-    if (!reduced.matches && !document.querySelector('dialog[open]')) raf = requestAnimationFrame(frame);
+    if (!reducedMotion.matches && !document.querySelector('dialog[open]')) raf = requestAnimationFrame(frame);
     else last = 0;
   }
   const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
@@ -418,7 +417,7 @@
   document.addEventListener('themechange', rebake);
   document.addEventListener('visibilitychange', wake);
   document.addEventListener('close', wake, true);   // a window closed ('close' does not bubble)
-  reduced.addEventListener('change', wake);
+  reducedMotion.addEventListener('change', wake);
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); U = null; title.classList.remove('liquid'); });
   wake();
 })();

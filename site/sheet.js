@@ -46,7 +46,7 @@
 
   // ---------- atlas tier ----------
   const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  const big = maxTex >= 4096 && (navigator.deviceMemory ?? 8) >= 4 && !matchMedia('(pointer: coarse)').matches;
+  const big = maxTex >= 4096 && (navigator.deviceMemory ?? 8) >= 4 && !coarsePointer.matches;
   const ATLAS = big ? 4096 : 2048, SLOT = big ? 128 : 64, PAD = 2, INNER = SLOT - 2 * PAD;
   const PER_ROW = ATLAS / SLOT, CAPACITY = PER_ROW * PER_ROW;
 
@@ -482,13 +482,12 @@
   const ptr = {x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, inside: false, seen: false};
   const lens = {x: 0, y: 0, vx: 0, vy: 0, amt: 0};
   const bunch = {x: 0, y: 0, vx: 0, vy: 0};
-  const motionOff = () => reducedMotion.matches;
   // A finger dragging the Chrome sheet bends it as the mouse does.
   const engaged = () => ptr.inside && !albumDialog.open && (!drag || window.wallTheme?.sheet === 'chrome');
 
   function simulate(dt) {
     const kN = K.neighbour * (8 / spacing) ** 2;
-    const grip = engaged() && !motionOff();
+    const grip = engaged() && !reducedMotion.matches;
     const rvx = clamp(ptr.vx + cam.vx * K.sheetDrag, -1600, 1600);
     const rvy = clamp(ptr.vy + cam.vy * K.sheetDrag, -1600, 1600);
     const lift = K.lift * look.ripple * Math.min(1.4, Math.hypot(rvx, rvy) / K.liftSpeed), gripK = K.grip * look.ripple;
@@ -653,7 +652,7 @@
     const dt = Math.max(.001, Math.min(.05, raw));
     const wasRunning = !!last;
     last = now;
-    const off = motionOff();
+    const off = reducedMotion.matches;
     const isFlat = flatMode();
 
     if (raw >= .004) {
@@ -736,7 +735,7 @@
       gl.generateMipmap(gl.TEXTURE_2D); mipDirty = false; lastMip = now;
       for (const index of unmipped) if (slotOf[index] >= 0 && levels[index]) {
         shown[index] = 1; lookupDirty = true;
-        if (onScreen.has(index) && !motionOff() && now - since[index] > 300) arriveAt[index] = now;
+        if (onScreen.has(index) && !reducedMotion.matches && now - since[index] > 300) arriveAt[index] = now;
       }
       unmipped = [];
     }
@@ -749,10 +748,10 @@
     // text colour when that is light; a dark one would turn the tapes black.
     const edited = key => document.body.dataset.edit?.split(' ').includes(key) && [1, 3, 5].map(i => parseInt(document.body.style.getPropertyValue('--' + key).trim().slice(i, i + 2), 16) / 255);
     const ink = edited('ink');
-    const ground = edited('ground');
-    if (ground) gl.clearColor(...ground, 1); else if (flatMode()) gl.clearColor(.004, .02, .008, 1); else gl.clearColor(.012, .014, .02, 1);
+    const ground = edited('ground') || (flatMode() ? [.004, .02, .008] : [.012, .014, .018]);
+    gl.clearColor(...ground, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform3fv(U.uGround, ground || (flatMode() ? [.004, .02, .008] : [.012, .014, .018]));
+    gl.uniform3fv(U.uGround, ground);
     gl.uniform3fv(U.uPhosphor, edited('accent') || ink && Math.max(...ink) > .5 && ink || [.25, 1, .45]);
     gl.uniform2f(U.uSize, W, H);
     gl.uniform2f(U.uCam, wrap(cameraX, columns * pitch), wrap(cameraY, rows * pitch));
@@ -765,7 +764,7 @@
     gl.uniform1f(U.uMode, window.wallTheme?.sheet === 'terminal' ? 1 : 0);
     gl.uniform1f(U.uRowShift, rowShift);
     gl.uniform1f(U.uColumnShift, columnShift);
-    gl.uniform1f(U.uDecode, motionOff() ? 1 : Math.min(1, (now - decodeStart) / DECODE_MS));
+    gl.uniform1f(U.uDecode, reducedMotion.matches ? 1 : Math.min(1, (now - decodeStart) / DECODE_MS));
     gl.uniform1f(U.uLoad, waitStart ? Math.min(now - waitStart, LOAD_MS) / 1000 : 0);
     gl.drawElements(gl.TRIANGLES, (gcols - 1) * (grows - 1) * 6, gl.UNSIGNED_INT, 0);
   }

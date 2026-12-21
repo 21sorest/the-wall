@@ -140,7 +140,6 @@
     outColor = vec4(col * alpha, alpha + shadow);
   }`;
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const rings = [];
   let time = 0, last = 0, raf = 0, built = false;
 
@@ -227,7 +226,7 @@
     if (document.hidden || !window.wallTheme?.rings) { last = 0; return; }
     const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
     last = now;
-    const still = reduced.matches;
+    const still = reducedMotion.matches;
     // Metal flows faster while the wall is moving.
     if (!still) time += dt * (1 + 2.5 * (window.wallSheet?.motion?.() || 0));
     let animating = false;
@@ -256,7 +255,7 @@
     ring(document.querySelector('#album-dialog'), 5);
     ring(document.querySelector('#make-dialog'), 5);
     // Android Chrome keeps 8 WebGL contexts a page and drops the oldest (the wall's sheet), so phones get only these.
-    if (matchMedia('(pointer: coarse)').matches) return;
+    if (coarsePointer.matches) return;
     const corner = document.querySelector('#make-own');
     if (corner) ring(corner, 3.2);
     const home = document.querySelector('#home');
@@ -275,7 +274,7 @@
   new MutationObserver(() => { for (const r of rings) r.dirty = true; wake(); })
     .observe(document.body, {subtree: true, attributes: true, attributeFilter: ['hidden', 'open']});
   document.addEventListener('visibilitychange', wake);
-  reduced.addEventListener('change', () => { for (const r of rings) r.dirty = true; wake(); });
+  reducedMotion.addEventListener('change', () => { for (const r of rings) r.dirty = true; wake(); });
   addEventListener('resize', () => { for (const r of rings) r.dirty = true; wake(); });
   wake();
 })();
