@@ -36,6 +36,8 @@ applyEdit((own&&own.edits||JSON.parse(localStorage.getItem('thewall:edits'))||{}
   <p class="settings-note share" id="share-note" hidden></p>
   <button type="button" class="share" id="save-wall" hidden>Save and get a link</button>
   <button type="button" class="share" id="copy-link" hidden>Copy link</button>
+  <p class="settings-note share" id="edit-note" hidden></p>
+  <button type="button" class="share" id="copy-edit" hidden>Copy edit link</button>
   <div class="choice views"><small class="group">Views</small><small><label id="albums-name" for="show-albums">Albums</label></small><small><label id="artists-name" for="show-artists">Artists</label></small></div>
   <div class="choice" role="group" aria-labelledby="show-label"><span id="show-label">Show</span><input type="checkbox" id="show-albums" name="albums" aria-labelledby="albums-name"><input type="checkbox" id="show-artists" name="artists" aria-labelledby="artists-name"></div>
   <div class="choice" role="radiogroup" aria-labelledby="first-label"><span id="first-label">Start on</span><input type="radio" name="first" value="albums" aria-labelledby="albums-name"><input type="radio" name="first" value="artists" aria-labelledby="artists-name"></div>

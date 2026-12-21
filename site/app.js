@@ -10,6 +10,11 @@ const landing = page === 'landing';
 // /w/<id> shows a saved wall (worker.js). It is look-only, with no theme picker, theme editor or Save,
 // unless this browser saved it: it holds the wall's edit key and has the wall as its own.
 const shareId = /^\/w\/([^/]+)$/.exec(location.pathname)?.[1];
+// The edit link is /w/<id>#key=<key>. The key leaves the address bar at once. A guest checks it with the server
+// below; if it fits, this browser keeps it, takes the wall as its own and reloads into edit mode.
+const linkKey = shareId && /^#key=(\w+)$/.exec(location.hash)?.[1];
+if (linkKey) history.replaceState(null, '', location.pathname);
+if (shareId) addEventListener('hashchange', () => { if (location.hash.startsWith('#key=')) location.reload(); });   // pasted into a tab already on the wall
 let editKeys = {}, ownId = null;
 try { editKeys = JSON.parse(localStorage.getItem('thewall:keys')) || {}; ownId = JSON.parse(localStorage.getItem('thewall:collection'))?.id; } catch {}
 const guest = shareId && !(editKeys[shareId] && ownId === shareId) ? shareId : null;
@@ -867,13 +872,17 @@ const builtMessage = saved => 'Built your wall: ' + count(saved.albums.length, '
 // Save sends the wall with its theme edits and settings to worker.js. The first save gets a
 // short id and an edit key. This browser keeps the key, so later saves replace the same wall.
 const saveButton = document.querySelector('#save-wall'), copyButton = document.querySelector('#copy-link'), shareNote = document.querySelector('#share-note');
+const copyEdit = document.querySelector('#copy-edit'), editNote = document.querySelector('#edit-note');
 const shareLink = () => location.origin + '/w/' + ownWall.id;
+const editLink = () => shareLink() + '#key=' + editKeys[ownWall.id];
 function showShare(error) {
   for (const part of document.querySelectorAll('.share')) part.hidden = !ownWall;   // the sample wall isn't the visitor's to save
   if (!saveButton || !ownWall) return;
   saveButton.textContent = ownWall.id ? 'Save changes' : 'Save and get a link';
-  copyButton.hidden = !ownWall.id;
+  copyButton.hidden = editNote.hidden = copyEdit.hidden = !ownWall.id;
   copyButton.textContent = 'Copy link';
+  copyEdit.textContent = 'Copy edit link';
+  editNote.textContent = 'Keep the edit link private. It lets anyone change this wall, on any device.';
   if (error || !ownWall.id) { shareNote.textContent = error || 'Save this wall to get a link anyone can open.'; return; }
   const link = Object.assign(document.createElement('a'), {href: shareLink(), textContent: shareLink().replace(/^https?:\/\//, ''), target: '_blank'});
   shareNote.replaceChildren('Anyone with this link can look at your wall: ', link);
@@ -903,6 +912,9 @@ saveButton?.addEventListener('click', async () => {
 });
 copyButton?.addEventListener('click', () => Promise.resolve().then(() => navigator.clipboard.writeText(shareLink())).then(
   () => { copyButton.textContent = 'Copied'; }, () => { copyButton.textContent = 'Select the link to copy it'; }));
+// The edit link isn't on screen unless copying fails, so nobody reads the key over a shoulder.
+copyEdit?.addEventListener('click', () => Promise.resolve().then(() => navigator.clipboard.writeText(editLink())).then(
+  () => { copyEdit.textContent = 'Copied'; }, () => { copyEdit.textContent = 'Select the link to copy it'; editNote.textContent = editLink(); }));
 
 makeButton?.addEventListener('click', () => openMake(makeButton));
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
@@ -1475,7 +1487,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
@@ -1524,8 +1536,29 @@ if (landing) {
     showToast("This wall isn't here. The link may be wrong, or the wall was deleted.");
     clearTimeout(showToast.timer);   // it stays
   };
-  fetch('/api/walls/' + encodeURIComponent(guest)).then(response => response.ok ? response.json() : null).then(shared => {
+  const read = key => fetch('/api/walls/' + encodeURIComponent(guest), key ? {headers: {authorization: 'Bearer ' + key}} : {});
+  let notice = '';
+  read(linkKey).then(response => {
+    if (response.status !== 403) return response;
+    notice = "This edit link doesn't fit this wall, so it opened look-only.";
+    return read();
+  }).then(response => response.ok ? response.json() : null).then(shared => {
     if (!shared?.albums?.length) return missing();
+    if (linkKey && !notice) {
+      // A wall this browser never saved to a link would be lost, so it stays and this one opens look-only.
+      const current = readSaved();
+      if (current && !current.id) notice = "This browser has a wall that isn't saved to a link. Save it, then open the edit link again.";
+      else {
+        const {settings: ownerSettings, ...wall} = shared;
+        editKeys[guest] = linkKey;
+        try {
+          localStorage.setItem('thewall:keys', JSON.stringify(editKeys));
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(ownerSettings?.constructor === Object ? ownerSettings : {}));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({...wall, id: guest}));
+          return location.reload();
+        } catch { notice = "This browser can't keep the edit key, so the wall opened look-only."; }
+      }
+    }
     // The owner's theme, theme edits and settings.
     settings = shared.settings?.constructor === Object ? shared.settings : {};
     if (settings.first === 'artists') mode = 'artists';
@@ -1536,6 +1569,7 @@ if (landing) {
     showCollection(shared);
     layout();
     delete document.body.dataset.waking;
+    if (notice) showToast(notice);
   }).catch(missing);
 } else {
   const saved = readSaved();

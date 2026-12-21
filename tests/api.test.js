@@ -33,6 +33,16 @@ test('replace needs the right key', async () => {
   assert.strictEqual(await (await call('/api/walls/' + id)).text(), wall('After'));
 });
 
+test('a read with a key checks it, for the edit link', async () => {
+  const {id, key} = await (await create(wall('Keyed'))).json();
+  const right = await call('/api/walls/' + id, {key});
+  assert.strictEqual(right.status, 200);
+  assert.strictEqual(await right.text(), wall('Keyed'));
+  const wrong = await call('/api/walls/' + id, {key: 'f'.repeat(64)});
+  assert.strictEqual(wrong.status, 403);
+  assert.match((await wrong.json()).error, /edit key/);
+});
+
 test('a missing wall is a plain not-found', async () => {
   const response = await call('/api/walls/nosuchid');
   assert.strictEqual(response.status, 404);
