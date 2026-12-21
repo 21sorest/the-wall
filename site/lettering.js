@@ -139,6 +139,14 @@
   const title = document.querySelector('#hero-title');
   if (!title) return;
 
+  // Gallery: the headline's shadow swings slowly as the light moves, 14 s each way (themes.css).
+  // A timer moves it, because an animated filter is redrawn on the GPU every frame.
+  setInterval(() => {
+    if (document.body.dataset.theme !== 'gallery' || reducedMotion.matches) return;
+    const k = (1 - Math.cos(performance.now() / 14000 * Math.PI)) / 2;
+    title.style.setProperty('--light-x', (-.035 + .07 * k).toFixed(4) + 'em');
+  }, 250);
+
   // ---------- split the headline into words and letters ----------
   const text = title.textContent.trim();
   title.setAttribute('aria-label', text);

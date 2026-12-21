@@ -808,11 +808,10 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
    do, and their shadows swing slowly as the light moves. */
 [data-theme=gallery] #hero:before{background:radial-gradient(closest-side,#7a2a2c 0,#641f22f5 55%,#561a1c00)}
 [data-theme=gallery] #hero-title{font-family:var(--caps);font-weight:600;text-transform:uppercase;letter-spacing:.03em;line-height:1.04;color:#e3c77e;
-  filter:drop-shadow(.02em .05em .02em #12040599);animation:gallery-light 14s ease-in-out infinite alternate}
+  filter:drop-shadow(var(--light-x,.02em) .05em .02em #12040599)}
 body[data-theme=gallery] #hero-title{font-size-adjust:cap-height .52}
 [data-theme=gallery] #hero-title .ch{background:linear-gradient(172deg,#fbecb8,#dcb763 38%,#a97e2f 60%,#e8cb82 78%,#8d6626);-webkit-background-clip:text;background-clip:text;color:transparent;
-  animation:gallery-on 1.4s calc(var(--i) * 45ms) ease-out both}
-@keyframes gallery-light{from{filter:drop-shadow(-.035em .05em .02em #12040599)}to{filter:drop-shadow(.035em .05em .02em #12040599)}}
+  animation:gallery-on 1.4s calc(var(--i) * 45ms) ease-out backwards}
 @keyframes gallery-on{from{opacity:.15}}
 [data-theme=gallery] #hero-own{background:var(--panel);color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 0 0 1px #c9a557,0 8px 20px #0c020380}
 [data-theme=gallery] #hero-own:hover{color:var(--red)}
