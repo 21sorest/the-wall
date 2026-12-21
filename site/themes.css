@@ -75,7 +75,6 @@ body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
 /* Dock icons in the same heavy ink as the panel outlines. */
 [data-theme=comic] :is(#theme-button,#settings-button) svg{stroke-width:2.3}
 [data-theme=comic] #find i{border-width:2.2px}
-[data-theme=comic] #theme-panel button[aria-pressed=true],[data-theme=comic] #theme-panel button:hover{background:var(--raised)}
 /* Settings: labels in Bangers, sliders are yellow-filled inked bars with a panel handle, switches are inked boxes. */
 [data-theme=comic] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{font:400 21px/1 var(--comic);letter-spacing:.04em}
 [data-theme=comic] :is(#settings-panel small,#editor-title){font:400 15px/1 var(--label);letter-spacing:.02em;text-transform:none}
@@ -507,7 +506,6 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 [data-theme=material] #hero-cta:hover{border-radius:16px;filter:none;box-shadow:0 6px 10px 4px #00000026,0 2px 3px #0000004d}
 [data-theme=material] #album-cover{border-radius:28px;box-shadow:0 4px 8px 3px #00000026}
 [data-theme=material] :is(#close-album,#close-make){border:0;background:var(--raised);color:var(--on-secondary-container)}
-[data-theme=material] #theme-panel button[aria-pressed=true],[data-theme=material] #theme-panel button:hover{background:var(--raised)}
 [data-theme=material] #hero:before{background:radial-gradient(closest-side,#f8fafdf7 55%,#f8fafd00)}
 /* A wide, heavy Roboto Flex headline with its last word on a tonal shape. */
 [data-theme=material] #hero-title{font-weight:720;font-variation-settings:'wdth' 118;letter-spacing:-.03em;color:var(--ink)}
@@ -612,7 +610,6 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] #hero-cta:before{content:"> "}
 [data-theme=terminal] #album-cover{border-radius:0;outline:1px solid var(--ink);outline-offset:6px}
 [data-theme=terminal] :is(#close-album,#close-make){border:1px solid var(--ink);border-radius:0;background:var(--ground);color:var(--ink)}
-[data-theme=terminal] #theme-panel button[aria-pressed=true],[data-theme=terminal] #theme-panel button:hover{background:var(--raised)}
 [data-theme=terminal] #hero:before{background:radial-gradient(closest-side,#020a04f2,#020a0400)}
 /* Panels are drawn top to bottom and the toast types out, a few lines at a time; nothing slides. */
 [data-theme=terminal]{--pop-scale:1;--pop-y:0 0;--pop-clip:inset(100% 0 0 0);--pop-ease:steps(6)}
@@ -779,7 +776,6 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 [data-theme=gallery] .no-match{font-style:italic}
 
 /* The theme picker: rows on the label card, the current one marked with a red dot. */
-[data-theme=gallery] #theme-panel button:hover,[data-theme=gallery] #theme-panel button[aria-pressed=true]{background:var(--raised)}
 [data-theme=gallery] #theme-panel button[aria-pressed=true]:before{background:var(--red)}
 [data-theme-pick=gallery]{--face:600 18px/1.1 Cinzel,Georgia,serif}
 [data-theme-pick=gallery] span{letter-spacing:.06em}
@@ -927,7 +923,6 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] #theme-panel button{border-radius:0}
 [data-theme=pixel] #theme-panel button:before{width:14px;height:18px;border-radius:0}
 [data-theme=pixel] #theme-panel button[aria-pressed=true]:before{background:var(--pointer) center/contain no-repeat}
-[data-theme=pixel] #theme-panel button:hover,[data-theme=pixel] #theme-panel button[aria-pressed=true]{background:var(--raised)}
 /* This theme's row in every picker: its name in Pixelify Sans on a chip of the dusk sky. */
 [data-theme-pick=pixel]{--face:700 20px/1.1 'Pixelify Sans',monospace}
 :is(#theme-panel,#theme-dots) [data-theme-pick=pixel] i{border-radius:0;background:linear-gradient(#17142e 0 55%,#5d2b6e 55% 70%,#e06a55 70% 85%,#ffcd5a 85%)}
@@ -1140,7 +1135,6 @@ body[data-theme=vinyl]{background:var(--ground)}
 /* The picker: rows set in each theme's face, the current one marked with a small record. */
 [data-theme-pick=vinyl]{--face:800 23px/1.1 'Sofia Sans Extra Condensed','Arial Narrow',sans-serif}
 [data-theme-pick=vinyl] span{text-transform:uppercase;letter-spacing:.06em}
-[data-theme=vinyl] #theme-panel button:hover,[data-theme=vinyl] #theme-panel button[aria-pressed=true]{background:var(--raised)}
 [data-theme=vinyl] #theme-panel button:before{width:10px;height:10px}
 [data-theme=vinyl] #theme-panel button[aria-pressed=true]:before{background:radial-gradient(circle,var(--vinyl) 0 12%,var(--mustard) 16% 38%,var(--vinyl) 42%)}
 /* Vinyl's own swatch is a tiny record wherever it appears. */
