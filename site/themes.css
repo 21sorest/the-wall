@@ -103,9 +103,9 @@ body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
    --lag (app.js) keeps neighbours out of step. */
 [data-theme=comic] .cover.loading{background:var(--panel);outline:3px solid var(--ink);box-shadow:inset 0 0 0 4px #fff,5px 6px 0 var(--ink)}
 [data-theme=comic] .cover.loading:not(.arriving,.active,.lit,:focus-visible):after{inset:4px;z-index:0;opacity:1;transform:none;transition:none;background:repeating-linear-gradient(-50deg,#1c1a1738 0 1.2px,#0000 1.2px 5px)}
-[data-theme=comic] .cover.loading:not(.off,.arriving,.active,.lit,:focus-visible):after{animation:comic-shade .9s calc(.3s + var(--lag)) steps(3) backwards,comic-boil 1.2s calc(1.2s + var(--lag)) steps(1) infinite}
+[data-theme=comic] .cover.loading:not(.off,.arriving,.active,.lit,:focus-visible):after{animation:comic-shade .9s calc(.3s + var(--lag)) steps(3) backwards,comic-hatch 1.2s calc(1.2s + var(--lag)) steps(1) infinite}
 @keyframes comic-shade{from{opacity:0}}
-@keyframes comic-boil{50%{translate:1px -1px}}
+@keyframes comic-hatch{50%{translate:1px -1px}}
 [data-theme=comic] #wall:empty:before{animation-timing-function:ease,steps(6)}
 /* Small labels are lettered in Bangers; the year and the track heading sit in yellow caption boxes. */
 [data-theme=comic] :is(#album-year,.track-heading h2){display:inline-block;padding:5px 10px 3px;background:var(--button);border:2.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font:400 18px/1 var(--comic);letter-spacing:.06em;color:var(--ink);rotate:-2deg}
