@@ -81,7 +81,8 @@
   vec2 atlasUv(vec2 c, out vec2 f, out vec2 g, out float ready){
     vec2 cell = floor(c / uPitch);
     f = c - cell * uPitch;
-    g = mod(cell, uGrid);
+    // Not mod(): on some GPUs mod(28., 28.) is 28, which left a whole row of covers blank.
+    g = cell - uGrid * floor((cell + .5) / uGrid);
     vec4 L = texelFetch(uLookup, ivec2(g), 0);
     ready = L.b;
     float slot = floor(L.r * 255. + .5) + floor(L.g * 255. + .5) * 256.;
