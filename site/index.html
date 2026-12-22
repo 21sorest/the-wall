@@ -7,6 +7,7 @@
   <h1 id="hero-title">Your music,<br> your wall.</h1>
 </section>
 <div id="hero-actions"><button id="hero-cta" type="button" aria-haspopup="dialog" aria-controls="make-dialog" onclick="window.openMake || (location.hash = 'make')">Make your own wall</button><a id="hero-explore" href="wall.html?sample" onclick="this.href = 'wall.html?sample=' + (window.wallThemeName || '')">Explore</a><a id="hero-own" href="wall.html" hidden>Open my wall</a></div>
+<p id="browser-note">Runs smoothest in Chrome, Edge and other Chromium browsers</p>
 <main id="viewport" aria-label="A sample album cover wall drifting in the background."><div id="wall"></div></main>
 <nav id="wall-switch" aria-label="Choose wall"><button type="button" data-mode="albums" aria-pressed="true">Albums</button><button type="button" data-mode="artists" aria-pressed="false">Artists</button><button id="find" aria-label="Search collection" title="Search" aria-expanded="false" aria-controls="finder"><i aria-hidden="true"></i></button></nav>
 <aside hidden id="finder"><input type="search" id="query" aria-label="Search albums or artists"><div id="matches"></div></aside>

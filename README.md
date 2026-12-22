@@ -4,7 +4,7 @@ A wall of album covers built from a Spotify playlist. Move the pointer and the w
 
 ## Layout
 
-- `site/` is the static site. `index.html` is the landing page and `wall.html` shows a wall. Explore on the landing page opens `wall.html?sample=<theme>` in the landing page's current theme: the sample wall with only the dock, a theme dropdown and a link back. It never reads or writes the visitor's own wall, theme, settings, edits or keys. Open `site/index.html` in a browser, or serve the folder with any static server (for example `npx serve site`).
+- `site/` is the static site. `index.html` is the landing page and `wall.html` shows a wall. Explore on the landing page opens `wall.html?sample=<theme>` in the landing page's current theme: the sample wall with only the dock, the landing page's theme dropdown and a Home button. It never reads or writes the visitor's own wall, theme, settings, edits or keys. Open `site/index.html` in a browser, or serve the folder with any static server (for example `npx serve site`).
   - `albums.js` holds the sample collection (`window.ALBUM_COLLECTION`).
   - `app.js` handles the grid, camera, panning, search, the album dialog, and the "Make your own" import screen. An imported wall is saved in the browser's localStorage and replaces the sample wall until the visitor goes back to it. After an import it looks up artist photos through Spotify's oEmbed endpoint and saves them with the wall.
   - `import.js` turns an Exportify CSV into the collection shape `app.js` draws. The sample in `albums.js` is built with it too (see below).

@@ -1426,21 +1426,27 @@ function scheduleCycle() {
     scheduleCycle();
   }, CYCLE_MS);
 }
-if (landing) {
+// The theme dropdown on the landing page and on the sample wall.
+function themeDots(onPick) {
   const dots = document.querySelector('#theme-dots');
-  // Picking a theme stops the cycle so the visitor can look at it. It is saved,
-  // so a wall built from here opens in it.
   themeButtons(dots, name => {
     if (!dots.classList.contains('open')) { openDots(true); return; }
-    cycleTheme(name); pinned = true; clearTimeout(cycleTimer);
-    dots.classList.add('pinned'); cycleBar(); openDots(false);
-    try { localStorage.setItem(THEME_KEY, name); } catch {}
+    cycleTheme(name); onPick(name); openDots(false);
   });
   openDots(false);
   document.addEventListener('pointerdown', ({target}) => { if (!dots.contains(target)) openDots(false); });
   dots.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !dots.classList.contains('open')) return;
     openDots(false); dots.querySelector('[aria-pressed=true]').focus();
+  });
+}
+if (landing) {
+  // Picking a theme stops the cycle so the visitor can look at it. It is saved,
+  // so a wall built from here opens in it.
+  themeDots(name => {
+    pinned = true; clearTimeout(cycleTimer);
+    document.querySelector('#theme-dots').classList.add('pinned'); cycleBar();
+    try { localStorage.setItem(THEME_KEY, name); } catch {}
   });
   document.querySelector('#hero-cta').addEventListener('click', event => openMake(event.currentTarget));
   const ownLink = document.querySelector('#hero-own');
@@ -1616,7 +1622,7 @@ if (landing) {
   headline.then(function wait() {
     if (loaded() < .8 && performance.now() - begun < 10000) { setTimeout(wait, 100); return; }
     delete document.body.dataset.waking;
-    if (!reducedMotion.matches) for (const part of document.querySelectorAll('#viewport,#hero,#hero-actions,#theme-dots,#wall-switch')) part.animate({opacity:[0,1]},{duration:700,easing:'ease-out'});
+    if (!reducedMotion.matches) for (const part of document.querySelectorAll('#viewport,#hero,#hero-actions,#browser-note,#theme-dots,#wall-switch')) part.animate({opacity:[0,1]},{duration:700,easing:'ease-out'});
     scheduleCycle();
   });
   // "Make your own wall" pressed before this script loaded (index.html) comes here.
@@ -1677,14 +1683,13 @@ if (landing) {
     if (notice) showToast(notice);
   }).catch(missing);
 } else if (sample) {
-  // Only the dock, a theme dropdown in plain sight, and the link back to the landing page.
+  // Only the dock, the landing page's theme dropdown in the same corner, and Home in the other.
   window.setWallTheme(new URLSearchParams(location.search).get('sample'));
-  const picker = document.querySelector('#theme-select'), select = picker.querySelector('select'), home = document.querySelector('#home');
-  select.append(...window.THEME_ORDER.map(name => new Option(window.THEMES[name].label, name)));
-  select.value = window.wallThemeName;
-  select.addEventListener('change', () => { window.setWallTheme(select.value); history.replaceState(null, '', '?sample=' + select.value); });
-  picker.hidden = false;
-  home.textContent = '‹ TheWall';
+  const dots = document.createElement('nav'), home = document.querySelector('#home');
+  dots.id = 'theme-dots'; dots.setAttribute('aria-label', 'Themes');
+  home.before(dots);
+  home.textContent = 'Home';
+  themeDots(name => history.replaceState(null, '', '?sample=' + name));
   useWall(null);
   layout();
 } else {
