@@ -419,6 +419,10 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
   /* A darker scrim keeps Chrome's liquid letters clear of the covers. */
   [data-theme=chrome] #hero:before{background:radial-gradient(closest-side,#08090cfa 60%,#08090c00)}
 }
+/* Narrow enough for a dock panel to reach the corner buttons: a full panel stops at least 12px below them (Pixel's thick frame is the tightest). */
+@media(max-width:800px){
+  :is(#theme-panel .rows,#settings-panel .settings){max-height:calc(100svh - 172px)}
+}
 @media(prefers-reduced-motion:reduce){
   .cover,.cover:after,#liked-tracks a,#liked-tracks a *,body,#cover-caption,:is(#finder,#theme-panel,#settings-panel,#toast),#wall-switch.sliding:before{transition:none!important}
   :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button),#theme-panel #reset-edit{transition:none!important;animation:none!important}
