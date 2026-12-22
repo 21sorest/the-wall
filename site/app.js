@@ -498,8 +498,8 @@ viewport.addEventListener('wheel',event => {
   wake();
 },{passive:false});
 viewport.addEventListener('pointerdown', event => {
-  // A press that closes an open panel only closes it; it opens no album.
-  const dismiss = !finder.hidden || dockPanels.some(panel => !panel.hidden);
+  // A press that closes an open panel or the theme list only closes it; it opens no album.
+  const dismiss = !finder.hidden || dockPanels.some(panel => !panel.hidden) || !!document.querySelector('#theme-dots.open');
   suppressClick = dismiss; fling = tapped = null;
   if (event.pointerType === 'mouse') {
     // Hold the selected cover still between mouse-down and click.
@@ -533,6 +533,16 @@ viewport.addEventListener('click', event => {
   // would be under the finger when that click lands, and it could press the Spotify link or close the window.
   const cell = tapped; tapped = null;
   if (cell) {event.stopPropagation(); event.preventDefault(); cell.click();}
+},true);
+// A second quick tap on the same spot does nothing. The first one may have opened or closed something there, so the
+// second would press a button the visitor has not seen yet. A label's click repeats at once on its input, and that one counts.
+// A switch hides nothing, so it can go on and off again at once.
+let lastClick = {time: -Infinity};
+document.addEventListener('click', event => {
+  if (!event.isTrusted || !event.detail || event.target.type === 'checkbox') return;   // not trusted: a script; no detail: the keyboard
+  const gap = event.timeStamp - lastClick.time;
+  if (gap > 40 && gap < 500 && Math.hypot(event.clientX - lastClick.x,event.clientY - lastClick.y) < 30) {event.preventDefault(); event.stopPropagation(); return;}
+  lastClick = {time:event.timeStamp,x:event.clientX,y:event.clientY};
 },true);
 // Arrow keys move focus between covers, over each item's first copy. Past an
 // edge, focus wraps to the other side, as the wall does.
@@ -627,11 +637,6 @@ function moveIndicator(slide) {
   for (const [name,value] of [['x',tab.offsetLeft],['y',tab.offsetTop],['w',tab.offsetWidth],['h',tab.offsetHeight]]) dock.style.setProperty('--ind-' + name,value + 'px');
 }
 new ResizeObserver(() => moveIndicator()).observe(dock);
-albumDialog.addEventListener('click',event => {
-  if (event.target !== albumDialog) return;
-  const rect = albumDialog.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeWindow(albumDialog);
-});
 
 const finder = document.querySelector('#finder');
 const findButton = document.querySelector('#find');
@@ -1031,10 +1036,15 @@ makeButton?.addEventListener('click', () => openMake(makeButton));
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
 for (const dialog of [albumDialog, makeDialog]) {
   dialog.addEventListener('close', wake);
+  // A press outside the window closes it; one on its own padding does not.
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeWindow(dialog);
+  });
   // Escape plays the closing motion too, when the browser lets the window stay open for it.
   dialog.addEventListener('cancel', event => { if (event.cancelable) { event.preventDefault(); closeWindow(dialog); } });
 }
-makeDialog.addEventListener('click', event => { if (event.target === makeDialog) closeWindow(makeDialog); });
 fileInput.addEventListener('change', () => { importFile(fileInput.files[0]); fileInput.value = ''; });
 sampleButton.addEventListener('click', () => {
   // The first press only asks; the second deletes the saved wall.

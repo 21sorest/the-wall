@@ -21,6 +21,7 @@
 </dialog>
 <dialog id="make-dialog" class="tint" aria-labelledby="make-title">
   <button id="close-make" aria-label="Close">×</button>
+  <div class="make-layout">
   <h1 id="make-title">Make your own wall</h1>
   <p class="make-lede">Turn a Spotify playlist into a wall of album covers. Export the playlist as a CSV with Exportify, then drop the file here.</p>
   <ol class="make-steps">
@@ -32,6 +33,7 @@
   <label id="drop-zone"><input type="file" id="csv-file" accept=".csv,text/csv"><strong>Drop your CSV here</strong><span>or click to choose the file</span></label>
   <p id="make-status" role="status" aria-live="polite"></p>
   <button id="show-sample" type="button" hidden>Delete my wall and show the sample</button>
+  </div>
 </dialog>
 <p id="cover-caption" aria-hidden="true"><b></b><span></span></p>
 <p id="toast" role="status" aria-live="polite" hidden><span></span></p>

@@ -282,7 +282,7 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 @property --fade-top{syntax:'<length>';inherits:false;initial-value:0px}
 @property --fade-bottom{syntax:'<length>';inherits:false;initial-value:0px}
 @keyframes scroll-edges{0%{--fade-top:0px;--fade-bottom:28px}10%{--fade-top:28px}90%{--fade-bottom:28px}100%{--fade-top:28px;--fade-bottom:0px}}
-:is(.album-layout,#matches,#settings-panel .settings,#theme-panel .rows){-webkit-mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);animation:scroll-edges linear both;animation-timeline:scroll(self)}
+:is(.album-layout,.make-layout,#matches,#settings-panel .settings,#theme-panel .rows){-webkit-mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);mask:linear-gradient(#0000,#000 var(--fade-top),#000 calc(100% - var(--fade-bottom)),#0000);animation:scroll-edges linear both;animation-timeline:scroll(self)}
 
 /* Album window. The chrome ring must not be clipped, so the window stays unclipped and its content scrolls. */
 #album-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(900px,94vw);max-height:86svh;padding:38px 30px 30px 38px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body);overscroll-behavior:contain}
@@ -322,6 +322,8 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #make-own{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:302;padding:10px 16px;border-radius:var(--pill);color:var(--ink);cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 34px #000c}
 #home{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:302;padding:8px 16px 9px;border-radius:var(--pill);color:var(--ink);text-decoration:none;font:400 20px/1 var(--display);box-shadow:0 10px 34px #000c}
 #make-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(560px,92vw);max-height:none;padding:42px 40px 34px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body)}
+/* On a short phone its content scrolls, so the close button stays on screen. The padding is room for offset prints, as in .album-layout. */
+.make-layout{max-height:calc(100svh - 106px);overflow:auto;overscroll-behavior:contain;margin:-14px;padding:14px}
 #make-title{margin:0 0 14px;padding-bottom:.06em;font:400 clamp(40px,7vw,64px)/.92 var(--display);letter-spacing:-.025em;text-wrap:balance}
 .make-lede{margin:0 0 22px;color:var(--soft);font:italic 400 20px/1.3 var(--display)}
 .make-steps{margin:0 0 24px;padding:0;list-style:none;counter-reset:step}

@@ -697,7 +697,7 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 /* Pressed buttons flip to inverse video at once. */
 [data-theme=terminal] :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button):active,[data-theme=terminal] #theme-panel #reset-edit:active{scale:1;transition:none;background:var(--ink);color:var(--ground);text-shadow:none}
 /* Lists end in a hard cut with a pager prompt while more is below. */
-[data-theme=terminal] :is(.album-layout,#matches){-webkit-mask:none;mask:none}
+[data-theme=terminal] :is(.album-layout,.make-layout,#matches){-webkit-mask:none;mask:none}
 [data-theme=terminal] .album-layout:after{content:"-- MORE --";order:3;grid-column:1/-1;position:sticky;bottom:0;padding:6px 0 4px;background:var(--panel);font:500 13px/1 var(--label);letter-spacing:.1em;color:var(--muted);opacity:0;animation:more-below linear both;animation-timeline:scroll(nearest)}
 @keyframes more-below{0%,96%{opacity:1}100%{opacity:0}}
 /* The caption is a status line above the dock, and the hovered tape shows PLAY in its corner. */
