@@ -24,7 +24,7 @@ window.THEMES = {
   glass: {label: 'Liquid glass', renderer: 'dom', gap: 20, stagger: 0, density: 160,
     hover: {scale: 1.2}, swatch: ['#1a1d29', '#dfe8ff']},
   material: {label: 'Material', renderer: 'dom', gap: 14, stagger: 0, density: 155,
-    hover: {scale: 1.04}, swatch: ['#f8fafd', '#0b57d0']},
+    hover: {scale: 1.3, ripple: 1.5}, swatch: ['#f8fafd', '#0b57d0']},
   terminal: {label: 'Terminal', renderer: 'sheet', sheet: 'terminal', gap: 14, stagger: 0, density: 150,
     hover: {scale: 1}, swatch: ['#020a04', '#3dff6e']},
   gallery: {label: 'Gallery', renderer: 'dom', gap: 30, stagger: 0, density: 120,

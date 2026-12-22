@@ -173,6 +173,7 @@ function createCell(index) {
       rover = index; cell.tabIndex = 0;
     }
     if (!cell.matches(':focus-visible')) return;
+    wear(cell);
     pointer = null;
     centreOn(index);
   });
@@ -188,8 +189,9 @@ function renewCell(index) {
   cells[index] = fresh;
   if (focused) fresh.focus({preventScroll: true});
 }
-let hoverIndex = -1, hoverShift = {x: 0, y: 0};
+let hoverIndex = -1, hoverShift = {x: 0, y: 0}, roomTimer = 0, makeRoom = false;
 function clearHover() {
+  clearTimeout(roomTimer); makeRoom = false;
   hoverIndex = -1; hoverShift = {x: 0, y: 0};
   for (const cell of active) {
     for (const property of ['--scale','--dx','--dy','--z','--tilt-x','--tilt-y','--sheen-x','--sheen-y']) cell.style.removeProperty(property);
@@ -231,6 +233,7 @@ function light(index) {
   cells[lit]?.classList.remove('lit');
   lit = index;
   cells[lit]?.classList.add('lit');
+  wear(cells[lit]);
   window.wallSheet?.wake();
 }
 // Pan so a cover sits in the middle of the screen, the short way round the wrap.
@@ -296,6 +299,7 @@ function layout(resize) {
     cameraY = targetY = (maxY + 4) / 2;
   }
   paint();
+  tintX = NaN; tintSoon();
   if (landing) wake();
 }
 function screenPosition(index) {
@@ -358,17 +362,23 @@ function paint() {
   }
   const index = row * columns + col;
   const changed = index !== hoverIndex;
-  if (changed) clearHover();
+  if (changed) {
+    clearHover();
+    // The neighbours make room once the pointer stays a moment. Moving 20 covers for each one
+    // a quick sweep crosses cost a fifth of the frame rate.
+    if (!still && hover.radius) roomTimer = setTimeout(() => { makeRoom = true; wake(); },70);
+  }
   hoverIndex = index;
   const center = screenPosition(index);
   const centerX = center.x + tile / 2, centerY = center.y + tile / 2;
-  const radius = still ? 0 : hover.radius;
+  const opening = makeRoom, radius = opening ? hover.radius : 0;
+  makeRoom = false;
   for (let r = row - radius; r <= row + radius; r++) {
     for (let c = col - radius; c <= col + radius; c++) {
       const dx = (c - col + (wrap(r,2) - wrap(row,2)) * rowShift) * pitch, dy = (r - row + (wrap(c,2) - wrap(col,2)) * columnShift) * pitch;
       const strength = Math.max(0,1 - Math.hypot(dx,dy) / (pitch * (radius + .5)));
       const selected = r === row && c === col;
-      if (!strength || (!changed && !selected)) continue;
+      if (!strength || (!changed && !opening && !selected)) continue;
       const scale = still ? 1 : selected ? hover.scale : 1 + strength * hover.spread;
       const cell = cells[wrap(r,rows) * columns + wrap(c,columns)];
       let shiftX = dx * strength * hover.push, shiftY = dy * strength * hover.push;
@@ -384,6 +394,7 @@ function paint() {
       cell.style.setProperty('--z',selected ? 100 : Math.round(strength * 40));
       if (selected) {
         cell.classList.add('active');
+        if (changed) { wear(cell); if (!landing) tintSoon(); }
         const image = cell.querySelector('img');
         if (image?.dataset.full) {
           image.src = image.dataset.full;
@@ -400,7 +411,7 @@ function paint() {
         }
         setCaption(index,scale,shiftX,shiftY);
       }
-      if (changed) active.push(cell);
+      if (changed || opening && !selected) active.push(cell);
     }
   }
 }
@@ -447,7 +458,7 @@ function tick(time) {
   paint();
   if (window.wallSheet?.on()) window.wallSheet.wake();
   if (moving || cameraX !== targetX || cameraY !== targetY) frame = requestAnimationFrame(tick);
-  else previousTime = 0;
+  else { previousTime = 0; tintSoon(); }
 }
 function wake() {if (!frame) frame = requestAnimationFrame(tick);}
 viewport.addEventListener('pointermove', event => {
@@ -546,6 +557,7 @@ reducedMotion.addEventListener('change',() => {pointer = null; clearHover(); wak
 // origin: the cover (or a rect) the window grows out of.
 function openAlbum(album,origin) {
   closePanels();
+  tintFrom(album);
   window.wallSheet?.relayout();
   const from = origin instanceof Element ? origin.getBoundingClientRect() : origin;
   cancelAnimationFrame(frame); frame = 0; previousTime = 0;
@@ -1160,15 +1172,22 @@ function saveEdits() {
   try { localStorage.setItem(EDITS_KEY, JSON.stringify(edits)); } catch {}
   if (ownWall) { ownWall.edits = edits; saveWall(ownWall); }
 }
+// Any CSS colour as red, green, blue and alpha, 0 to 255. Material's palette computes to oklab().
+const pixel = Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true});
+function rgba(colour) {
+  pixel.clearRect(0,0,1,1); pixel.fillStyle = colour; pixel.fillRect(0,0,1,1);
+  return [...pixel.getImageData(0,0,1,1).data];
+}
+const linear = c => (c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
 function showEdit() {
   window.applyEdit(edits[window.wallThemeName]);
   window.wallSheet?.wake();
   document.querySelector('#reset-edit').disabled = document.querySelector('#export-edit').disabled = !edits[window.wallThemeName];
   // Text below 4.5:1 on the panels (a see-through panel counted over the background) gets a warning.
-  const css = getComputedStyle(editor.probe), rgba = value => value.match(/[\d.]+/g).map(Number);
-  const [r, g, b, alpha = 1] = rgba(css.backgroundColor), ground = rgba(css.borderTopColor);
-  const light = rgb => rgb.reduce((sum, c, i) => sum + [.2126, .7152, .0722][i] * ((c /= 255) <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4), 0);
-  const [high, low] = [light(rgba(css.color).slice(0, 3)), light([r, g, b].map((c, i) => c * alpha + ground[i] * (1 - alpha)))].sort((x, y) => y - x);
+  const css = getComputedStyle(editor.probe);
+  const [r, g, b, alpha] = rgba(css.backgroundColor), ground = rgba(css.borderTopColor);
+  const light = rgb => rgb.reduce((sum, c, i) => sum + [.2126, .7152, .0722][i] * linear(c), 0);
+  const [high, low] = [light(rgba(css.color).slice(0, 3)), light([r, g, b].map((c, i) => c + (ground[i] - c) * (1 - alpha / 255)))].sort((x, y) => y - x);
   document.querySelector('#contrast-note').hidden = (high + .05) / (low + .05) >= 4.5;
 }
 function showEditor() {
@@ -1603,6 +1622,89 @@ document.addEventListener('pointerdown', event => {
   ripple.animate({scale:[0,1],opacity:[.12,0]},{duration:450,easing:'cubic-bezier(.2,0,0,1)'}).finished.then(() => ripple.remove());
 });
 
+// ---------- Material You: the Material theme takes its palette from a cover ----------
+// On a wall that is the cover the pointer rests on. With no pointer (a phone, the keyboard, the wheel) it is the
+// cover in the middle once the wall stops, and on the landing page the one in the middle every 4 s. Opening an
+// album takes its cover at once. themes.css builds the colours from the seed on the .tint parts.
+let seed = null, tintSrc = '', tintTimer = 0, tintX = NaN, tintY = NaN;
+const seeds = new Map();
+// The most colourful hue in some pixels (RGBA bytes): a direction in OKLab, .35 to 1.15 long by how vivid it is.
+// Too little colour gives a pale blue, so a grey or black cover makes a quiet page.
+function seedFrom(data) {
+  const bins = Array.from({length:36},() => ({pixels:0,weight:0,a:0,b:0}));
+  for (let i = 0; i < data.length; i += 4) {
+    const red = linear(data[i]), green = linear(data[i + 1]), blue = linear(data[i + 2]);
+    const l = Math.cbrt(.4122214708 * red + .5363325363 * green + .0514459929 * blue);
+    const m = Math.cbrt(.2119034982 * red + .6806995451 * green + .1073969566 * blue);
+    const s = Math.cbrt(.0883024619 * red + .2817188376 * green + .6299787005 * blue);
+    const a = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, b = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    const weight = a * a + b * b;
+    if (.2104542553 * l + .793617785 * m - .0040720468 * s < .25 || weight < .0004) continue;   // near black or grey
+    const bin = bins[Math.floor((Math.atan2(b,a) / Math.PI + 1) * 18) % 36];
+    bin.pixels++; bin.weight += weight; bin.a += a * weight; bin.b += b * weight;
+  }
+  const near = (k, key) => bins.at(k - 1)[key] + bins[k][key] + bins[(k + 1) % 36][key];
+  let best = 0;
+  for (let k = 1; k < 36; k++) if (near(k,'weight') > near(best,'weight')) best = k;
+  if (near(best,'pixels') < data.length / 4 * .02) return [-.035,-.248];
+  const a = near(best,'a') / near(best,'weight'), b = near(best,'b') / near(best,'weight'), chroma = Math.hypot(a,b);
+  const length = clamp(chroma / .12,.35,1.15) / chroma;
+  return [a * length,b * length];
+}
+// Resolves to the seed of a picture, or null when it can't be read. Only Spotify's image server is known to let a page read its pixels.
+async function seedOf(src) {
+  if (seeds.has(src)) return seeds.get(src);
+  if (!src.startsWith('https://i.scdn.co/')) return null;
+  const image = new Image();
+  image.crossOrigin = 'anonymous'; image.src = src;
+  try { await image.decode(); } catch { return null; }
+  const pen = Object.assign(document.createElement('canvas'),{width:24,height:24}).getContext('2d',{willReadFrequently:true});
+  pen.drawImage(image,0,0,24,24);
+  seeds.set(src,seedFrom(pen.getImageData(0,0,24,24).data));
+  return seeds.get(src);
+}
+function wear(part) {
+  if (seed && part) ['--seed-a','--seed-b'].forEach((name,i) => part.style.setProperty(name,seed[i].toFixed(3)));
+}
+async function tintFrom(item) {
+  if (window.wallThemeName !== 'material' || !item?.cover_url) return;
+  tintX = cameraX; tintY = cameraY;
+  const src = picture(item.cover_url,false);
+  if (src === tintSrc) return;
+  tintSrc = src;
+  const found = await seedOf(src);
+  if (src !== tintSrc) return;   // a newer cover, or another theme
+  if (!found) { tintSrc = ''; return; }
+  seed = found;
+  const parts = document.querySelectorAll('.tint'), now = getComputedStyle(parts[0]);
+  const from = {'--seed-a':now.getPropertyValue('--seed-a'),'--seed-b':now.getPropertyValue('--seed-b'),offset:0};
+  parts.forEach(wear);
+  wear(cells[hoverIndex]);
+  // 30 steps a second. Repainting the ground on every frame took a slow sweep from 160 fps to 143.
+  if (!reducedMotion.matches) for (const part of parts) if (part.checkVisibility()) part.animate([from],{duration:800,easing:'steps(24)'});
+}
+function tintSoon(ms = 250) {
+  clearTimeout(tintTimer);
+  if (window.wallThemeName === 'material') tintTimer = setTimeout(tintFromWall,ms);
+}
+function tintFromWall() {
+  if (landing && !reducedMotion.matches) tintSoon(4000);
+  if (albumDialog.open || makeDialog.open) return;
+  // Still under a finger, or panning too fast to rest on a cover: look again shortly.
+  if (drag || Math.hypot(targetX - cameraX,targetY - cameraY) > 8) { tintSoon(); return; }
+  if (pointer && !landing) { tintFrom(items[cellItems[hoverIndex]]); return; }
+  if (Math.hypot(cameraX - tintX,cameraY - tintY) < tile / 2) return;   // the wall hasn't moved on since
+  const at = cellAt((cameraX + viewWidth / 2) / pitch,(cameraY + viewHeight / 2) / pitch);
+  tintFrom(items[cellItems[wrap(at.row,rows) * columns + wrap(at.col,columns)]]);
+}
+// Another theme drops the palette, so Material starts from its own blue next time.
+document.addEventListener('themechange',() => {
+  if (window.wallThemeName === 'material') return;
+  clearTimeout(tintTimer);
+  seed = null; tintSrc = '';
+  for (const part of document.querySelectorAll('.tint,.cover[style*="--seed"]')) for (const name of ['--seed-a','--seed-b']) part.style.removeProperty(name);
+});
+
 // ---------- Start ----------
 if (landing) {
   window.setWallTheme('chrome');
@@ -1686,7 +1788,7 @@ if (landing) {
   // Only the dock, the landing page's theme dropdown in the same corner, and Home in the other.
   window.setWallTheme(new URLSearchParams(location.search).get('sample'));
   const dots = document.createElement('nav'), home = document.querySelector('#home');
-  dots.id = 'theme-dots'; dots.setAttribute('aria-label', 'Themes');
+  dots.id = 'theme-dots'; dots.className = 'tint'; dots.setAttribute('aria-label', 'Themes');
   home.before(dots);
   home.textContent = 'Home';
   themeDots(name => history.replaceState(null, '', '?sample=' + name));

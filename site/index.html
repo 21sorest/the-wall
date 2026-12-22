@@ -1,24 +1,25 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#08090c"><meta name="description" content="A moving wall of album covers built from a Spotify playlist."><title>TheWall · Your music, your wall</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2308090c'/%3E%3Cg fill='%23e7eaf5'%3E%3Crect x='6' y='6' width='9' height='9' rx='1'/%3E%3Crect x='17' y='6' width='9' height='9' rx='1' opacity='.55'/%3E%3Crect x='6' y='17' width='9' height='9' rx='1' opacity='.55'/%3E%3Crect x='17' y='17' width='9' height='9' rx='1'/%3E%3C/g%3E%3C/svg%3E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Bangers&family=Patrick+Hand&family=Space+Mono:wght@400;700&family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Tilt+Neon&family=Neonderthaw&family=Monoton&family=Inter:wght@400;500;600;800&family=Roboto+Flex:opsz,wdth,wght,GRAD@8..144,25..151,100..1000,-200..150&family=VT323&family=IBM+Plex+Mono:wght@400;500;600&family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pixelify+Sans:wght@400..700&family=Silkscreen&family=Sofia+Sans+Extra+Condensed:wght@400..900&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=add,close,palette,search&display=block"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="themes.css"></head>
 <body data-page="landing" data-theme="chrome" data-waking>
-<nav id="theme-dots" aria-label="Themes"></nav>
+<div id="tonal" class="tint"></div>
+<nav id="theme-dots" class="tint" aria-label="Themes"></nav>
 
-<section id="hero" aria-labelledby="hero-title">
+<section id="hero" class="tint" aria-labelledby="hero-title">
   <h1 id="hero-title">Your music,<br> your wall.</h1>
 </section>
-<div id="hero-actions"><button id="hero-cta" type="button" aria-haspopup="dialog" aria-controls="make-dialog" onclick="window.openMake || (location.hash = 'make')">Make your own wall</button><a id="hero-explore" href="wall.html?sample" onclick="this.href = 'wall.html?sample=' + (window.wallThemeName || '')">Explore</a><a id="hero-own" href="wall.html" hidden>Open my wall</a></div>
-<p id="browser-note">Runs smoothest in Chrome, Edge and other Chromium browsers</p>
+<div id="hero-actions" class="tint"><button id="hero-cta" type="button" aria-haspopup="dialog" aria-controls="make-dialog" onclick="window.openMake || (location.hash = 'make')">Make your own wall</button><a id="hero-explore" href="wall.html?sample" onclick="this.href = 'wall.html?sample=' + (window.wallThemeName || '')">Explore</a><a id="hero-own" href="wall.html" hidden>Open my wall</a></div>
+<p id="browser-note" class="tint">Runs smoothest in Chrome, Edge and other Chromium browsers</p>
 <main id="viewport" aria-label="A sample album cover wall drifting in the background."><div id="wall"></div></main>
-<nav id="wall-switch" aria-label="Choose wall"><button type="button" data-mode="albums" aria-pressed="true">Albums</button><button type="button" data-mode="artists" aria-pressed="false">Artists</button><button id="find" aria-label="Search collection" title="Search" aria-expanded="false" aria-controls="finder"><i aria-hidden="true"></i></button></nav>
-<aside hidden id="finder"><input type="search" id="query" aria-label="Search albums or artists"><div id="matches"></div></aside>
-<dialog id="album-dialog" aria-labelledby="album-title" aria-describedby="album-artist">
+<nav id="wall-switch" class="tint" aria-label="Choose wall"><button type="button" data-mode="albums" aria-pressed="true">Albums</button><button type="button" data-mode="artists" aria-pressed="false">Artists</button><button id="find" aria-label="Search collection" title="Search" aria-expanded="false" aria-controls="finder"><i aria-hidden="true"></i></button></nav>
+<aside hidden id="finder" class="tint"><input type="search" id="query" aria-label="Search albums or artists"><div id="matches"></div></aside>
+<dialog id="album-dialog" class="tint" aria-labelledby="album-title" aria-describedby="album-artist">
   <button id="close-album" aria-label="Close album details" autofocus>×</button>
   <div class="album-layout">
     <div class="album-art"><img id="album-cover" alt=""><a id="album-link" target="_blank" rel="noopener">Open album on Spotify</a></div>
     <section class="album-info"><p id="album-year"></p><h1 id="album-title"></h1><p id="album-artist"></p><div class="track-heading"><h2>Your liked tracks</h2><span id="track-count"></span></div><ol id="liked-tracks"></ol></section>
   </div>
 </dialog>
-<dialog id="make-dialog" aria-labelledby="make-title">
+<dialog id="make-dialog" class="tint" aria-labelledby="make-title">
   <button id="close-make" aria-label="Close">×</button>
   <h1 id="make-title">Make your own wall</h1>
   <p class="make-lede">Turn a Spotify playlist into a wall of album covers. Export the playlist as a CSV with Exportify, then drop the file here.</p>

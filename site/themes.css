@@ -477,48 +477,77 @@ body[data-theme=glass]{background:#0b0d16}
   --ground:#f8fafd;--ink:#1f1f1f;--soft:#444746;--muted:#747775;
   --line:#c4c7c5;--line-faint:#e1e3e1;--panel:#f0f4f9;--raised:#c2e7ff;--raised-line:#c4c7c5;--hover-line:#0b57d0;
   --button:#0b57d0;--button-ink:#fff;--backdrop:#1f1f1f52;
-  --focus:#0b57d0;--focus-width:3px;--error:#b3261e;--empty:#e9eef6;
+  --focus:#0b57d0;--focus-width:3px;--error:#b3261e;--empty:#e9eef6;--window:#f8fafd;
   --panel-radius:28px;--pill:999px;
   --panel-shadow:0 1px 3px #0000004d,0 4px 8px 3px #00000026;
   --display:'Roboto Flex',Roboto,system-ui,sans-serif;--label:'Roboto Flex',Roboto,system-ui,sans-serif;--body:'Roboto Flex',Roboto,system-ui,sans-serif;
   --primary:#0b57d0;--primary-container:#d3e3fd;--on-primary-container:#041e49;--on-secondary-container:#001d35;
 }
+/* Material You: the palette comes from a cover (app.js, tintFrom). --seed-a and --seed-b are the cover's colour as an
+   OKLab direction, about 1 long, blue until a cover is read. app.js sets them on the .tint parts and the lit cover only:
+   on body each change restyles every cover, over 100 ms. The lightness is fixed, so text reads on any seed.
+   A colour set in the theme editor drops the tokens it stands for here, so the visitor's own (end of this file) shows. */
+@property --seed-a{syntax:'<number>';inherits:true;initial-value:-.14}
+@property --seed-b{syntax:'<number>';inherits:true;initial-value:-.99}
+[data-theme=material] .tint{--window:oklab(.97 calc(.022*var(--seed-a)) calc(.022*var(--seed-b)))}
+[data-theme=material]:not([data-edit~=ground]) .tint{--ground:var(--window)}
+[data-theme=material]:not([data-edit~=panel]) .tint{
+  --panel:oklab(.935 calc(.05*var(--seed-a)) calc(.05*var(--seed-b)));
+  --empty:oklab(.91 calc(.06*var(--seed-a)) calc(.06*var(--seed-b)));
+  --line:oklab(.8 calc(.03*var(--seed-a)) calc(.03*var(--seed-b)))}
+[data-theme=material]:not([data-edit~=ink]) .tint{
+  --soft:oklab(.4 calc(.02*var(--seed-a)) calc(.02*var(--seed-b)));
+  --muted:oklab(.44 calc(.02*var(--seed-a)) calc(.02*var(--seed-b)))}
+[data-theme=material]:not([data-edit~=accent]) :is(.tint,.cover:is(.active,.lit,:focus-visible)){
+  --primary:oklab(.46 calc(.16*var(--seed-a)) calc(.16*var(--seed-b)));
+  --button:var(--primary);--focus:var(--primary);--hover-line:var(--primary);
+  --primary-container:oklab(.88 calc(.09*var(--seed-a)) calc(.09*var(--seed-b)))}
+[data-theme=material]:not([data-edit~=ink],[data-edit~=accent]) .tint{
+  --on-primary-container:oklab(.27 calc(.1*var(--seed-a)) calc(.1*var(--seed-b)));
+  --on-secondary-container:oklab(.27 calc(.06*var(--seed-a)) calc(.06*var(--seed-b)))}
+[data-theme=material]:not([data-edit~=panel],[data-edit~=ink],[data-edit~=accent]) .tint{
+  --raised:oklab(.87 calc(.09*var(--seed-a)) calc(.09*var(--seed-b)))}
 /* Behind the grid, a few large Material 3 shapes (cookie, clover, pill, soft
-   triangle) in tonal colours, so the gaps are not a flat colour. They stay put. */
-body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' viewBox='0 0 1200 900'%3E%3Cpath transform='translate(170 170) scale(2.6)' fill='%237cacf8' d='M0-60C10-60 14-50 22-47S40-52 46-44 44-25 50-18 63-9 60 0 50 14 50 18 52 38 46 44 30 44 22 47 10 60 0 60-14 50-22 47-40 52-46 44-44 25-50 18-63 9-60 0-50-14-50-18-52-38-46-44-30-44-22-47-10-60 0-60z'/%3E%3Cg transform='translate(1030 300) rotate(20)' fill='%2373c7f5'%3E%3Ccircle cx='-70' cy='0' r='95'/%3E%3Ccircle cx='70' cy='0' r='95'/%3E%3Ccircle cx='0' cy='-70' r='95'/%3E%3Ccircle cx='0' cy='70' r='95'/%3E%3C/g%3E%3Crect x='80' y='640' width='520' height='190' rx='95' transform='rotate(-14 340 735)' fill='%23b69df8'/%3E%3Cpath d='M900 600Q960 500 1020 600L1110 760Q1150 840 1060 840H880Q790 840 830 760Z' fill='%23a8c7fa'/%3E%3C/svg%3E") center/cover no-repeat}
+   triangle) run from the seed colour to the one 60 degrees round the wheel, so the gaps
+   are not a flat colour. They stay put, on a layer of their own under the wall. */
+[data-theme=material] #tonal{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--ground)}
+[data-theme=material] #tonal:before{content:"";position:absolute;inset:0;
+  background:linear-gradient(135deg,oklab(.78 calc(.15*var(--seed-a)) calc(.15*var(--seed-b))),oklab(.82 calc(.06*var(--seed-a) - .104*var(--seed-b)) calc(.104*var(--seed-a) + .06*var(--seed-b))));
+  --shapes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='900' viewBox='0 0 1200 900'%3E%3Cpath transform='translate(170 170) scale(2.6)' d='M0-60C10-60 14-50 22-47S40-52 46-44 44-25 50-18 63-9 60 0 50 14 50 18 52 38 46 44 30 44 22 47 10 60 0 60-14 50-22 47-40 52-46 44-44 25-50 18-63 9-60 0-50-14-50-18-52-38-46-44-30-44-22-47-10-60 0-60z'/%3E%3Cg transform='translate(1030 300) rotate(20)'%3E%3Ccircle cx='-70' cy='0' r='95'/%3E%3Ccircle cx='70' cy='0' r='95'/%3E%3Ccircle cx='0' cy='-70' r='95'/%3E%3Ccircle cx='0' cy='70' r='95'/%3E%3C/g%3E%3Crect x='80' y='640' width='520' height='190' rx='95' transform='rotate(-14 340 735)'/%3E%3Cpath d='M900 600Q960 500 1020 600L1110 760Q1150 840 1060 840H880Q790 840 830 760Z'/%3E%3C/svg%3E");
+  -webkit-mask:var(--shapes) center/cover no-repeat;mask:var(--shapes) center/cover no-repeat}
 [data-theme=material] #viewport{z-index:1}
 /* Covers are cards on a tonal surface, the art in a thin inset with its own
    corners. On hover the card's corners open up and the art morphs into a
    scalloped cookie, one of the Material 3 Expressive shapes. The two clip-path
-   polygons have the same points, so the browser can morph one into the other. */
+   polygons have the same points, so the browser can morph one into the other.
+   Covers grow and make room on a Material 3 Expressive spring, which overshoots once. */
 [data-theme=material] .cover{background:#e9eef6;border-radius:16px;box-shadow:0 1px 3px #0000004d;
-  transition:transform .35s cubic-bezier(.2,0,0,1),border-radius .4s cubic-bezier(.2,0,0,1),box-shadow .3s,background-color .3s}
+  transition:transform .7s linear(0,0.056,0.189,0.361,0.538,0.701,0.838,0.944,1.019,1.065,1.089,1.095,1.089,1.076,1.06,1.043,1.027,1.015,1.005,0.998,0.994,0.992,0.991,0.992,0.993,0.994,0.996,0.997,1),border-radius .4s cubic-bezier(.2,0,0,1),box-shadow .3s,background-color .3s}
 [data-theme=material] :is(.cover>img,.artist-collage){inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);
   clip-path:polygon(50% 0%,53.3% 0%,56.6% 0%,59.9% 0%,63.4% 0%,67% 0%,70.7% 0%,74.7% 0%,78.9% 0%,83.4% 0%,88.1% 0.3%,92.2% 1.9%,95.6% 4.4%,98.1% 7.8%,99.7% 11.9%,100% 16.6%,100% 21.1%,100% 25.3%,100% 29.3%,100% 33%,100% 36.6%,100% 40.1%,100% 43.4%,100% 46.7%,100% 50%,100% 53.3%,100% 56.6%,100% 59.9%,100% 63.4%,100% 67%,100% 70.7%,100% 74.7%,100% 78.9%,100% 83.4%,99.7% 88.1%,98.1% 92.2%,95.6% 95.6%,92.2% 98.1%,88.1% 99.7%,83.4% 100%,78.9% 100%,74.7% 100%,70.7% 100%,67% 100%,63.4% 100%,59.9% 100%,56.6% 100%,53.3% 100%,50% 100%,46.7% 100%,43.4% 100%,40.1% 100%,36.6% 100%,33% 100%,29.3% 100%,25.3% 100%,21.1% 100%,16.6% 100%,11.9% 99.7%,7.8% 98.1%,4.4% 95.6%,1.9% 92.2%,0.3% 88.1%,0% 83.4%,0% 78.9%,0% 74.7%,0% 70.7%,0% 67%,0% 63.4%,0% 59.9%,0% 56.6%,0% 53.3%,0% 50%,0% 46.7%,0% 43.4%,0% 40.1%,0% 36.6%,0% 33%,0% 29.3%,0% 25.3%,0% 21.1%,0% 16.6%,0.3% 11.9%,1.9% 7.8%,4.4% 4.4%,7.8% 1.9%,11.9% 0.3%,16.6% 0%,21.1% 0%,25.3% 0%,29.3% 0%,33% 0%,36.6% 0%,40.1% 0%,43.4% 0%,46.7% 0%);
   transition:clip-path .4s cubic-bezier(.2,0,0,1)}
-[data-theme=material] .cover:is(.active,.lit,:focus-visible){border-radius:28px;background:var(--primary-container);box-shadow:0 3px 8px #00000038}
+[data-theme=material] .cover:is(.active,.lit,:focus-visible){border-radius:28px;background:var(--primary-container);box-shadow:0 0 0 3px var(--primary-container),0 8px 20px color-mix(in oklab,var(--primary) 40%,#0000)}
 [data-theme=material] .cover:is(.active,.lit,:focus-visible)>:is(img,.artist-collage){clip-path:var(--cookie)}
 [data-theme=material] :is(#wall-switch,#finder,#theme-panel,#settings-panel,#make-own,#home){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
-[data-theme=material] :is(#album-dialog,#make-dialog){border:0;background:#f8fafd;box-shadow:0 8px 12px 6px #00000026,0 4px 4px #0000004d}
+[data-theme=material] :is(#album-dialog,#make-dialog){border:0;background:var(--window);box-shadow:0 8px 12px 6px #00000026,0 4px 4px #0000004d}
 [data-theme=material] #wall-switch{border-radius:999px;padding:8px}
 [data-theme=material] #wall-switch button{font:500 14px/1 var(--label);letter-spacing:.01em;text-transform:none;color:var(--soft);border-radius:999px;transition:background .2s}
 [data-theme=material] #wall-switch button[aria-pressed=true]{color:var(--on-secondary-container)}
 [data-theme=material] #wall-switch:before{background:var(--raised);border-color:transparent;box-shadow:none;border-radius:999px}
 [data-theme=material] #wall-switch button:hover{background:#1f1f1f14}
 /* An open panel's icon button is a selected M3 toggle: primary icon on a faint primary layer. */
-body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--primary);background:#0b57d01f}
+body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--primary);background:color-mix(in oklab,var(--primary) 12%,#0000)}
 [data-theme=material] :is(#album-title,#make-title){--fit:.6;font-weight:700;font-variation-settings:'wdth' 110;letter-spacing:-.02em}
 [data-theme=material] :is(#album-artist,.make-lede){font-style:normal;color:var(--soft)}
 [data-theme=material] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong){font-weight:400;font-size:18px}
-[data-theme=material] #liked-tracks a:hover{background:#0b57d014;border-radius:12px}
+[data-theme=material] #liked-tracks a:hover{background:color-mix(in oklab,var(--primary) 8%,#0000);border-radius:12px}
 [data-theme=material] :is(#hero-cta,#get-csv){border:0;font:500 16px/1 var(--label);letter-spacing:.01em;text-transform:none}
 /* The landing call to action is a large extended FAB. */
 [data-theme=material] #hero-cta{padding:22px 30px;border-radius:28px;background:var(--primary-container);color:var(--on-primary-container);box-shadow:0 4px 8px 3px #00000026,0 1px 3px #0000004d;transition:border-radius .3s,box-shadow .2s}
 [data-theme=material] #hero-cta:hover{border-radius:16px;filter:none;box-shadow:0 6px 10px 4px #00000026,0 2px 3px #0000004d}
 [data-theme=material] #album-cover{border-radius:28px;box-shadow:0 4px 8px 3px #00000026}
 [data-theme=material] :is(#close-album,#close-make){border:0;background:var(--raised);color:var(--on-secondary-container)}
-[data-theme=material] #hero:before{background:radial-gradient(closest-side,#f8fafdf7 55%,#f8fafd00)}
+[data-theme=material] #hero:before{background:radial-gradient(closest-side,color-mix(in oklab,var(--window) 97%,#0000) 55%,#0000)}
 /* A wide, heavy Roboto Flex headline with its last word on a tonal shape. */
 [data-theme=material] #hero-title{font-weight:720;font-variation-settings:'wdth' 118;letter-spacing:-.03em;color:var(--ink)}
 /* "Make your own" and the Spotify link are tonal buttons. */
@@ -538,7 +567,7 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 @keyframes m3-turn{to{rotate:1turn}}
 [data-theme=material] .sleeve{font:500 clamp(10px,calc(var(--tile) * .11),15px)/1.15 var(--label);color:var(--soft)}
 /* The search field is an M3 search bar. */
-[data-theme=material] #query{background:#e9eef6;border:0;border-radius:28px;padding:12px 18px;font:400 18px/1.2 var(--label)}
+[data-theme=material] #query{background:var(--empty);border:0;border-radius:28px;padding:12px 18px;font:400 18px/1.2 var(--label)}
 [data-theme=material] #query:focus{box-shadow:inset 0 0 0 2px var(--primary)}
 /* Material Symbols for the icons (the font is loaded in the page head). */
 [data-theme=material] :is(#hero-cta,#close-album,#close-make,#find,#theme-button,#settings-button):before{font:400 24px/1 'Material Symbols Rounded';font-feature-settings:'liga';letter-spacing:0;text-transform:none}
@@ -1266,7 +1295,7 @@ body[data-edit~=ground][data-theme=gallery]:before{background-color:var(--ground
 /* Pixel's dusk sky keeps its bands, in the picked colour. */
 body[data-edit~=ground][data-theme=pixel]:before{background-color:var(--ground);background-blend-mode:normal,overlay}
 /* Material's tonal shapes and Liquid glass's wallpaper fade so the picked colour shows; Material's covers wait on a mix of it and the panel. */
-body[data-edit~=ground][data-theme=material]:before{opacity:.3}
+body[data-edit~=ground][data-theme=material] #tonal:before{opacity:.3}
 body[data-edit~=ground][data-theme=material] .cover{background:color-mix(in oklab,var(--ground),var(--panel))}
 body[data-edit~=ground] #glass-wall{opacity:.46}
 body[data-edit~=ground][data-theme=vinyl] #wall:before{background-blend-mode:normal,normal,soft-light,soft-light}
