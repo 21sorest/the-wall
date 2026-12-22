@@ -3,6 +3,7 @@
 const {test, before, after} = require('node:test');
 const assert = require('node:assert');
 const {startWorker, fakeUser, sessionCookie: cookie} = require('./dev-server.js');
+// The Worker allows 5 new walls a minute from one visitor, and this file makes 5.
 
 const ada = cookie('ada-token'), bo = cookie('bo-token');
 let worker;
@@ -15,9 +16,10 @@ const wall = name => JSON.stringify({name, theme: 'comic', albums: [{id: 'a1', n
 const create = async as => (await call('/api/walls', {method: 'POST', body: wall('New'), as})).json();
 const replace = (id, options) => call('/api/walls/' + id, {method: 'PUT', body: wall('Replaced'), ...options});
 const me = (as, keys = {}) => call('/api/me', {method: 'POST', body: JSON.stringify(keys), as}).then(response => response.json());
+const name = async (as, keys) => (await me(as, keys)).name;
 
 test('a session cookie signs the visitor in, and no cookie or a forged one does not', async () => {
-  assert.deepStrictEqual(await me(ada), {name: 'Ada'});
+  assert.strictEqual(await name(ada), 'Ada');
   assert.deepStrictEqual(await me(undefined), {name: null});
   assert.deepStrictEqual(await me(cookie('made-up-token')), {name: null});
   assert.deepStrictEqual(await me('better-auth.session_token=ada-token.' + 'A'.repeat(43) + '%3D'), {name: null});
@@ -45,6 +47,29 @@ test('a wall saved while signed in belongs to that account', async () => {
   assert.strictEqual((await replace(id, {})).status, 403);
 });
 
+test("the account lists its own walls with their names and sizes, and not other accounts' walls", async () => {
+  const {id} = await create(ada);
+  const walls = (await me(ada)).walls;
+  const listed = walls.find(item => item.id === id);
+  assert.strictEqual(listed.name, 'New');
+  assert.strictEqual(listed.albums, 1);
+  assert.ok(Math.abs(listed.saved - Date.now() / 1000) < 600, 'saved ' + listed.saved);
+  assert.ok(!(await me(bo)).walls.some(item => item.id === id));
+});
+
+test('only the signed-in owner can delete a wall, and its link then finds nothing', async () => {
+  const {id, key} = await create(ada);
+  const remove = options => call('/api/walls/' + id, {method: 'DELETE', ...options});
+  assert.strictEqual((await remove({as: bo})).status, 403);
+  assert.strictEqual((await remove({key})).status, 403);
+  assert.strictEqual((await remove({})).status, 403);
+  assert.strictEqual((await call('/api/walls/' + id)).status, 200);
+  assert.strictEqual((await remove({as: ada})).status, 200);
+  assert.strictEqual((await call('/api/walls/' + id)).status, 404);
+  assert.ok(!(await me(ada)).walls.some(item => item.id === id));
+  assert.strictEqual((await remove({as: ada})).status, 403);
+});
+
 test('sign-in sends the visitor to Google with this client and callback', async () => {
   const response = await call('/api/auth/sign-in/social', {method: 'POST', body: JSON.stringify({provider: 'google', callbackURL: '/wall'})});
   assert.strictEqual(response.status, 200);
@@ -56,8 +81,8 @@ test('sign-in sends the visitor to Google with this client and callback', async 
 
 test('sign out ends the session', async () => {
   const other = cookie('ada-other');
-  assert.deepStrictEqual(await me(other), {name: 'Ada'});
+  assert.strictEqual(await name(other), 'Ada');
   assert.strictEqual((await call('/api/auth/sign-out', {method: 'POST', as: other})).status, 200);
   assert.deepStrictEqual(await me(other), {name: null});
-  assert.deepStrictEqual(await me(ada), {name: 'Ada'});
+  assert.strictEqual(await name(ada), 'Ada');
 });

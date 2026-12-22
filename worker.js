@@ -3,7 +3,8 @@
 //   POST /api/walls        save a new wall, returns {id, key}
 //   GET  /api/walls/<id>   read a wall, open to anyone; with a key, 403 unless it is the wall's (the edit link)
 //   PUT  /api/walls/<id>   replace a wall, with "Authorization: Bearer <key>" or as its signed-in owner
-//   POST /api/me           {id: key, ...} -> {name}: who is signed in; they become the owner of each unowned wall whose key fits
+//   DELETE /api/walls/<id> delete a wall, as its signed-in owner only
+//   POST /api/me           {id: key, ...} -> {name, walls}: who is signed in and their walls; they become the owner of each unowned wall whose key fits
 //   /api/auth/*            Better Auth: Google sign-in, the session cookie, sign out
 //   GET  /w/<id>           the wall page; app.js loads the wall through the API
 // A wall is stored and served as text, never parsed here, to stay inside the free plan's CPU time.
@@ -56,7 +57,9 @@ export default {
       const keys = Object.entries(await request.json().catch(() => ({})) || {}).slice(0, 100);   // shortcut: claims the first 100 walls a browser holds, raise it if anyone saves more
       if (keys.length) await env.DB.batch(await Promise.all(keys.map(async ([wall, key]) =>
         env.DB.prepare('UPDATE walls SET owner_id = ? WHERE id = ? AND key_hash = ? AND owner_id IS NULL').bind(user.id, wall, await sha256(String(key))))));
-      return json({name: user.name});
+      // SQLite reads each wall's name and size, so the Worker never parses a wall.
+      const {results: walls} = await env.DB.prepare("SELECT id, json_extract(data, '$.name') AS name, json_array_length(data, '$.albums') AS albums, updated_at AS saved FROM walls WHERE owner_id = ? ORDER BY updated_at DESC").bind(user.id).all();
+      return json({name: user.name, walls});
     }
     const api = /^\/api\/walls(?:\/([^/]+))?$/.exec(pathname);
     if (!api) return pathname.startsWith('/api/') ? json({error: 'Not found.'}, 404) : env.ASSETS.fetch(request);
@@ -84,6 +87,10 @@ export default {
       const {meta} = await env.DB.prepare('UPDATE walls SET data = ?, updated_at = unixepoch() WHERE id = ? AND (key_hash = ? OR owner_id = ?)')
         .bind(data, id, await sha256(bearer(request)), await userId(request)).run();
       return meta.changes ? json({id}) : json({error: "This browser can't change that wall."}, 403);
+    }
+    if (id && request.method === 'DELETE') {
+      const {meta} = await env.DB.prepare('DELETE FROM walls WHERE id = ? AND owner_id = ?').bind(id, await userId(request)).run();
+      return meta.changes ? json({id}) : json({error: "Only this wall's signed-in owner can delete it."}, 403);
     }
     return json({error: 'Not found.'}, 404);
   },

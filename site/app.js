@@ -8,16 +8,16 @@ const coarsePointer = matchMedia('(pointer: coarse)');
 const page = document.body.dataset.page || 'wall';
 const landing = page === 'landing';
 // /w/<id> shows a saved wall (worker.js). It is look-only, with no theme picker, theme editor or Save,
-// unless this browser saved it: it holds the wall's edit key and has the wall as its own.
+// unless it is this browser's current wall. A browser that may edit the wall (it holds the wall's edit key,
+// or its signed-in owner holds the wall) makes it the current wall below and reloads into edit mode.
 const shareId = /^\/w\/([^/]+)$/.exec(location.pathname)?.[1];
-// The edit link is /w/<id>#key=<key>. The key leaves the address bar at once. A guest checks it with the server
-// below; if it fits, this browser keeps it, takes the wall as its own and reloads into edit mode.
+// The edit link is /w/<id>#key=<key>. The key leaves the address bar at once, and the server checks it below.
 const linkKey = shareId && /^#key=(\w+)$/.exec(location.hash)?.[1];
 if (linkKey) history.replaceState(null, '', location.pathname);
 if (shareId) addEventListener('hashchange', () => { if (location.hash.startsWith('#key=')) location.reload(); });   // pasted into a tab already on the wall
 let editKeys = {}, ownId = null;
 try { editKeys = JSON.parse(localStorage.getItem('thewall:keys')) || {}; ownId = JSON.parse(localStorage.getItem('thewall:collection'))?.id; } catch {}
-const guest = shareId && !(editKeys[shareId] && ownId === shareId) ? shareId : null;
+const guest = shareId && ownId !== shareId ? shareId : null;
 if (guest) document.querySelectorAll('#theme-button,#theme-panel,.share').forEach(part => part.remove());
 function shuffle(list, random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
@@ -728,6 +728,7 @@ function useWall(saved) {
   showCollection(saved || window.ALBUM_COLLECTION);
   if (saved) lookUpArtistPhotos(saved);
   showShare();
+  if (account) refreshAccount();   // moves "open now" in the list of walls
 }
 function saveWall(saved) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); return true; }
@@ -859,6 +860,8 @@ async function importFile(file) {
   const name = file.name.replace(/\.csv$/i, '').replace(/_+/g, ' ').trim() || 'My wall';
   // The new wall opens in the theme on screen, on the landing page too.
   const saved = {name, savedAt: new Date().toISOString(), theme: window.wallThemeName, albums: collection.albums, artists: collection.artists};
+  const unkept = await keepCurrent();
+  if (unkept) { setStatus(unkept + " Your current wall's changes would be lost, so the new wall wasn't built.", true); return; }
   const kept = saveWall(saved);
   // A guest's new wall is their own, on the wall page, and never touches the shared one.
   if ((landing || guest) && kept) { location.href = 'wall.html#new'; return; }
@@ -887,22 +890,49 @@ function showShare(error) {
   const link = Object.assign(document.createElement('a'), {href: shareLink(), textContent: shareLink().replace(/^https?:\/\//, ''), target: '_blank'});
   shareNote.replaceChildren('Anyone with this link can look at your wall: ', link);
 }
-saveButton?.addEventListener('click', async () => {
-  const saved = ownWall, key = editKeys[saved.id];
-  saveButton.disabled = true;
-  saveButton.textContent = 'Saving…';
-  let error = '';
+// What a save sends, and a short fingerprint of it. thewall:synced holds the fingerprint of the current wall
+// as last saved or opened, so the page can tell whether it has changes the server doesn't have.
+const wallText = (saved, own = settings) => JSON.stringify({...saved, settings: own});
+const fingerprint = text => { let hash = 2166136261; for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619); return String(hash >>> 0); };
+const markSynced = text => { try { localStorage.setItem('thewall:synced', fingerprint(text)); } catch {} };
+// Sends a wall to its link, or to a new link if it has none. A wall without its key here is saved as its signed-in owner.
+// Returns the error to show, or '', and the server's status.
+async function pushWall(saved, own = settings) {
+  const key = editKeys[saved.id];
+  let status = 0;
   try {
-    const response = await fetch(key ? '/api/walls/' + saved.id : '/api/walls', {method: key ? 'PUT' : 'POST', headers: key ? {authorization: 'Bearer ' + key} : {}, body: JSON.stringify({...saved, settings})});
+    const body = wallText(saved, own);
+    const response = await fetch(saved.id ? '/api/walls/' + saved.id : '/api/walls', {method: saved.id ? 'PUT' : 'POST', headers: key ? {authorization: 'Bearer ' + key} : {}, body});
     const reply = await response.json().catch(() => ({}));
+    status = response.status;
     if (!response.ok) throw new Error(reply.error || "TheWall couldn't save your wall. Try again in a minute.");
-    if (!key) {
+    if (!saved.id) {
       saved.id = reply.id;
       editKeys[reply.id] = reply.key;
       try { localStorage.setItem('thewall:keys', JSON.stringify(editKeys)); } catch {}
       saveWall(saved);
     }
-  } catch (problem) { error = problem instanceof TypeError ? "Couldn't reach TheWall, so your wall isn't saved. Try again in a minute." : problem.message; }
+    markSynced(wallText(saved, own));
+    if (account) refreshAccount();
+    return {error: '', status};
+  } catch (problem) { return {error: problem instanceof TypeError ? "Couldn't reach TheWall, so your wall isn't saved. Try again in a minute." : problem.message, status}; }
+}
+// Before another wall replaces the current one, a saved current wall's changes go to its link. Returns the error, or ''.
+// A wall the server will never take (deleted elsewhere, not this browser's to change, too big) doesn't hold up the new one.
+// The landing page and a guest page hold other settings than the current wall's, so those read the wall's from storage.
+async function keepCurrent() {
+  const current = ownWall || readSaved();
+  let synced = null, own = settings;
+  try { synced = localStorage.getItem('thewall:synced'); if (landing || guest) own = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch {}
+  if (!current?.id || fingerprint(wallText(current, own)) === synced) return '';
+  const {error, status} = await pushWall(current, own);
+  return status === 403 || status === 413 ? '' : error;
+}
+saveButton?.addEventListener('click', async () => {
+  const saved = ownWall;
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving…';
+  const {error} = await pushWall(saved);
   saveButton.disabled = false;
   if (saved !== ownWall) return;
   showShare(error);
@@ -917,19 +947,50 @@ copyEdit?.addEventListener('click', () => Promise.resolve().then(() => navigator
   () => { copyEdit.textContent = 'Copied'; }, () => { copyEdit.textContent = 'Select the link to copy it'; editNote.textContent = editLink(); }));
 
 // ---------- Sign in with Google (wall page, optional) ----------
-// /api/me says who is signed in, and gives the account every wall this browser holds an edit key for (worker.js).
-// Only a browser that pressed Sign in asks, so other visits to the wall page cost the Worker nothing.
+// /api/me says who is signed in and lists their walls, and gives the account every wall this browser holds
+// an edit key for (worker.js). Only a browser that pressed Sign in asks, so other visits cost the Worker nothing.
 const signButton = document.querySelector('#sign-in'), accountNote = document.querySelector('#account-note');
+const wallList = document.querySelector('#my-walls'), newWall = document.querySelector('#new-wall');
 let account = null, askedToSignIn = false;
 try { askedToSignIn = !!localStorage.getItem('thewall:signed-in'); } catch {}
 const rememberSignIn = on => { try { on ? localStorage.setItem('thewall:signed-in', '1') : localStorage.removeItem('thewall:signed-in'); } catch {} };
-function showAccount(name, error) {
+function showAccount(name, error, walls = []) {
   account = name;
   if (!error) rememberSignIn(name);
   signButton.textContent = name ? 'Sign out' : 'Sign in with Google';
   accountNote.textContent = error || (name ? 'Signed in as ' + name + '. Walls you save join this account.' : 'Sign in to keep the walls you save in one account.');
+  wallList.hidden = newWall.hidden = !name;
+  if (!error) wallList.replaceChildren(...walls.map(wallRow));
 }
-if (signButton && askedToSignIn) fetch('/api/me', {method: 'POST', body: JSON.stringify(editKeys)}).then(response => response.json()).then(({name}) => showAccount(name), () => {});
+// One of the account's walls: its name, size and last save, a link that opens it for editing, and Delete.
+function wallRow(item) {
+  const row = Object.assign(document.createElement('p'), {className: 'settings-note'}), open = item.id === ownWall?.id;
+  const title = Object.assign(document.createElement(open ? 'b' : 'a'), {textContent: item.name || 'Untitled wall'});
+  if (!open) title.href = '/w/' + item.id;
+  const when = new Date(item.saved * 1000).toLocaleDateString(undefined, {day: 'numeric', month: 'short'});
+  const about = Object.assign(document.createElement('span'), {textContent: count(item.albums || 0, 'album') + ', saved ' + when + (open ? ', open now' : '')});
+  const remove = Object.assign(document.createElement('button'), {type: 'button', textContent: 'Delete'});
+  remove.addEventListener('click', async () => {
+    // The first press only asks; the second deletes the wall and its link.
+    if (remove.textContent !== 'Press again to delete') { remove.textContent = 'Press again to delete'; return; }
+    remove.disabled = true;
+    if (!await fetch('/api/walls/' + item.id, {method: 'DELETE'}).then(response => response.ok, () => false)) {
+      remove.disabled = false;
+      remove.textContent = "Couldn't delete it. Try again";
+      return;
+    }
+    if (readSaved()?.id === item.id) try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    if (open) location.href = 'wall.html';
+    else row.remove();
+  });
+  row.append(title, about, remove);
+  return row;
+}
+// Resolves to the account's walls, or [] when nobody is signed in.
+const refreshAccount = () => fetch('/api/me', {method: 'POST', body: JSON.stringify(editKeys)}).then(response => response.json())
+  .then(({name, walls}) => { showAccount(name, '', walls); return walls || []; }, () => []);
+const myWalls = signButton && askedToSignIn ? refreshAccount() : Promise.resolve([]);
+newWall?.addEventListener('click', () => openMake(newWall));
 signButton?.addEventListener('click', async () => {
   signButton.disabled = true;
   try {
@@ -1521,7 +1582,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
@@ -1571,26 +1632,33 @@ if (landing) {
     clearTimeout(showToast.timer);   // it stays
   };
   const read = key => fetch('/api/walls/' + encodeURIComponent(guest), key ? {headers: {authorization: 'Bearer ' + key}} : {});
-  let notice = '';
-  read(linkKey).then(response => {
+  const heldKey = linkKey || editKeys[guest];
+  let notice = '', keyFits = !!heldKey;
+  const answer = read(heldKey).then(response => {
     if (response.status !== 403) return response;
-    notice = "This edit link doesn't fit this wall, so it opened look-only.";
+    keyFits = false;
+    if (linkKey) notice = "This edit link doesn't fit this wall, so it opened look-only.";
     return read();
-  }).then(response => response.ok ? response.json() : null).then(shared => {
+  });
+  Promise.all([answer, myWalls]).then(async ([response, walls]) => {
+    const shared = response.ok ? await response.json() : null;
     if (!shared?.albums?.length) return missing();
-    if (linkKey && !notice) {
-      // A wall this browser never saved to a link would be lost, so it stays and this one opens look-only.
+    if (keyFits || walls.some(item => item.id === guest)) {
+      // This browser may edit the wall, so it becomes the current wall. The current one must not lose anything first:
+      // a wall never saved to a link stays, and this one opens look-only. A saved one's changes go to its link.
       const current = readSaved();
-      if (current && !current.id) notice = "This browser has a wall that isn't saved to a link. Save it, then open the edit link again.";
+      if (current && !current.id) notice = "This browser has a wall that isn't saved to a link. Save it, then open this link again.";
+      else if (await keepCurrent()) notice = "Your other wall's changes couldn't be saved, so this wall opened look-only. Try again in a minute.";
       else {
-        const {settings: ownerSettings, ...wall} = shared;
-        editKeys[guest] = linkKey;
+        const {settings: ownerSettings, ...wall} = shared, ownSettings = ownerSettings?.constructor === Object ? ownerSettings : {}, copy = {...wall, id: guest};
+        if (keyFits) editKeys[guest] = heldKey;
         try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));   // first, since it is the write most likely to fail
           localStorage.setItem('thewall:keys', JSON.stringify(editKeys));
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(ownerSettings?.constructor === Object ? ownerSettings : {}));
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({...wall, id: guest}));
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(ownSettings));
+          markSynced(wallText(copy, ownSettings));
           return location.reload();
-        } catch { notice = "This browser can't keep the edit key, so the wall opened look-only."; }
+        } catch { notice = "This browser can't keep the wall, so it opened look-only."; }
       }
     }
     // The owner's theme, theme edits and settings.

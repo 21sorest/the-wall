@@ -58,6 +58,8 @@ applyEdit((own&&own.edits||JSON.parse(localStorage.getItem('thewall:edits'))||{}
   <button type="button" id="reset-settings">Reset all settings</button>
   <small class="group">Account</small>
   <p class="settings-note" id="account-note">Sign in to keep the walls you save in one account.</p>
+  <div id="my-walls" hidden></div>
+  <button type="button" id="new-wall" hidden>New wall</button>
   <button type="button" id="sign-in">Sign in with Google</button>
 </div></aside>
 <aside hidden id="finder"><input type="search" id="query" aria-label="Search albums or artists"><div id="matches"></div></aside>
