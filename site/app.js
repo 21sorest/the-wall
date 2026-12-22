@@ -63,7 +63,7 @@ function showCollection(data) {
   layout();
 }
 let columns, rows, tile, pitch, maxX, maxY, cameraX, cameraY, targetX, targetY;
-let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, fling = null, suppressClick = false;
+let frame = 0, previousTime = 0, active = [], pointer = null, drag = null, fling = null, suppressClick = false, tapped = null;
 // rowShift: share of a tile odd rows move right. columnShift: share odd columns move down.
 // A grid uses one or the other (both would overlap covers).
 let anchorX, anchorY, viewWidth = 0, viewHeight = 0, rowShift = 0, columnShift = 0;
@@ -500,7 +500,7 @@ viewport.addEventListener('wheel',event => {
 viewport.addEventListener('pointerdown', event => {
   // A press that closes an open panel only closes it; it opens no album.
   const dismiss = !finder.hidden || dockPanels.some(panel => !panel.hidden);
-  suppressClick = dismiss; fling = null;
+  suppressClick = dismiss; fling = tapped = null;
   if (event.pointerType === 'mouse') {
     // Hold the selected cover still between mouse-down and click.
     cancelAnimationFrame(frame); frame = 0; previousTime = 0;
@@ -516,6 +516,7 @@ viewport.addEventListener('pointerup', event => {
   if (!drag || drag.id !== event.pointerId) return;
   const finished = drag;
   suppressClick = finished.moved || finished.dismiss;
+  if (!suppressClick) tapped = finished.cell;
   drag = null;
   clearTimeout(finished.press); light(-1);
   // A flick keeps the wall moving; a finger that stopped before lifting does not.
@@ -524,15 +525,15 @@ viewport.addEventListener('pointerup', event => {
     wake();
   }
   if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
-  // Handle touch taps directly, including after a captured drag gesture.
-  if (!finished.moved && finished.cell && !finished.dismiss) {
-    finished.cell.click();
-    suppressClick = true;
-    event.preventDefault();
-  }
 });
 viewport.addEventListener('pointercancel', () => {if (drag) {clearTimeout(drag.press); light(-1);} drag = null; suppressClick = false;});
-viewport.addEventListener('click', event => {if (suppressClick) {event.preventDefault(); suppressClick = false;}},true);
+viewport.addEventListener('click', event => {
+  if (suppressClick) {event.preventDefault(); suppressClick = false; return;}
+  // A finger's tap opens the cover it went down on, from the browser's own click. Opened any sooner, the window
+  // would be under the finger when that click lands, and it could press the Spotify link or close the window.
+  const cell = tapped; tapped = null;
+  if (cell) {event.stopPropagation(); event.preventDefault(); cell.click();}
+},true);
 // Arrow keys move focus between covers, over each item's first copy. Past an
 // edge, focus wraps to the other side, as the wall does.
 wall.addEventListener('keydown', event => {
