@@ -15,10 +15,13 @@ const shareId = /^\/w\/([^/]+)$/.exec(location.pathname)?.[1];
 const linkKey = shareId && /^#key=(\w+)$/.exec(location.hash)?.[1];
 if (linkKey) history.replaceState(null, '', location.pathname);
 if (shareId) addEventListener('hashchange', () => { if (location.hash.startsWith('#key=')) location.reload(); });   // pasted into a tab already on the wall
+// wall.html?sample=<theme> (explore.html) shows the sample wall in that theme. It never reads or writes the visitor's
+// own wall, theme, settings, edits or keys, and hides what only their own wall has, as a guest page does.
+const sample = page === 'wall' && !shareId && new URLSearchParams(location.search).has('sample');
 let editKeys = {}, ownId = null;
-try { editKeys = JSON.parse(localStorage.getItem('thewall:keys')) || {}; ownId = JSON.parse(localStorage.getItem('thewall:collection'))?.id; } catch {}
+if (!sample) try { editKeys = JSON.parse(localStorage.getItem('thewall:keys')) || {}; ownId = JSON.parse(localStorage.getItem('thewall:collection'))?.id; } catch {}
 const guest = shareId && ownId !== shareId ? shareId : null;
-if (guest) document.querySelectorAll('#theme-button,#theme-panel,.share').forEach(part => part.remove());
+if (guest || sample) document.querySelectorAll('#theme-button,#theme-panel,.share' + (sample ? ',.account,#account-note,#my-walls,#new-wall,#sign-in' : '')).forEach(part => part.remove());
 function shuffle(list, random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -864,7 +867,7 @@ async function importFile(file) {
   if (unkept) { setStatus(unkept + " Your current wall's changes would be lost, so the new wall wasn't built.", true); return; }
   const kept = saveWall(saved);
   // A guest's new wall is their own, on the wall page, and never touches the shared one.
-  if ((landing || guest) && kept) { location.href = 'wall.html#new'; return; }
+  if ((landing || guest || sample) && kept) { location.href = 'wall.html#new'; return; }
   makeDialog.close();
   useWall(saved);
   showToast(builtMessage(saved) + (kept ? '' : " This browser won't keep it after a reload."));
@@ -923,7 +926,7 @@ async function pushWall(saved, own = settings) {
 async function keepCurrent() {
   const current = ownWall || readSaved();
   let synced = null, own = settings;
-  try { synced = localStorage.getItem('thewall:synced'); if (landing || guest) own = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch {}
+  try { synced = localStorage.getItem('thewall:synced'); if (landing || guest || sample) own = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch {}
   if (!current?.id || fingerprint(wallText(current, own)) === synced) return '';
   const {error, status} = await pushWall(current, own);
   return status === 403 || status === 413 ? '' : error;
@@ -952,7 +955,7 @@ copyEdit?.addEventListener('click', () => Promise.resolve().then(() => navigator
 const signButton = document.querySelector('#sign-in'), accountNote = document.querySelector('#account-note');
 const wallList = document.querySelector('#my-walls'), newWall = document.querySelector('#new-wall');
 let account = null, askedToSignIn = false;
-try { askedToSignIn = !!localStorage.getItem('thewall:signed-in'); } catch {}
+if (signButton) try { askedToSignIn = !!localStorage.getItem('thewall:signed-in'); } catch {}
 const rememberSignIn = on => { try { on ? localStorage.setItem('thewall:signed-in', '1') : localStorage.removeItem('thewall:signed-in'); } catch {} };
 function showAccount(name, error, walls = []) {
   account = name;
@@ -1261,7 +1264,7 @@ if (editor) {
 const SETTINGS_KEY = 'thewall:settings';
 const settingsPanel = document.querySelector('#settings-panel');
 let settings = {};
-if (settingsPanel) try { const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (stored?.constructor === Object) settings = stored; } catch {}
+if (settingsPanel && !sample) try { const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (stored?.constructor === Object) settings = stored; } catch {}
 const settingBase = name => ({rowShift: window.wallTheme.stagger || 0, magnify: 1, ripple: window.wallTheme.hover.ripple || 0})[name] || 0;
 // The theme with the settings applied. app.js and sheet.js read this, not the theme, for the values the settings change.
 let look;
@@ -1337,7 +1340,7 @@ function showSettings() {
 // Changes show on the next frame. Only density and offsets rebuild the grid, as a resize does.
 let settingsFrame = 0;
 function applySettings() {
-  if (!guest) try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}   // a guest's changes last until they leave
+  if (!guest && !sample) try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}   // a guest's changes last until they leave
   if (settingsFrame) return;
   settingsFrame = requestAnimationFrame(() => {
     settingsFrame = 0;
@@ -1673,6 +1676,18 @@ if (landing) {
     delete document.body.dataset.waking;
     if (notice) showToast(notice);
   }).catch(missing);
+} else if (sample) {
+  // A theme dropdown in plain sight, and TheWall link goes back to the explore page.
+  window.setWallTheme(new URLSearchParams(location.search).get('sample'));
+  const picker = document.querySelector('#theme-select'), select = picker.querySelector('select'), home = document.querySelector('#home');
+  select.append(...window.THEME_ORDER.map(name => new Option(window.THEMES[name].label, name)));
+  select.value = window.wallThemeName;
+  select.addEventListener('change', () => { window.setWallTheme(select.value); history.replaceState(null, '', '?sample=' + select.value); });
+  picker.hidden = false;
+  home.href = 'explore.html';
+  home.textContent = '‹ Explore';
+  useWall(null);
+  layout();
 } else {
   const saved = readSaved();
   if (settings.first === 'artists') mode = 'artists';

@@ -89,22 +89,22 @@ body.sheet-on #wall{opacity:0}
 @property --chrome{syntax:'<angle>';initial-value:0deg;inherits:false}
 @property --chrome2{syntax:'<angle>';initial-value:0deg;inherits:false}
 @keyframes chrome-flow{to{--chrome:360deg;--chrome2:-720deg}}
-:is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel){border:2px solid transparent;background:var(--panel)}
+:is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel){border:2px solid transparent;background:var(--panel)}
 [data-theme=chrome] :is(#hero-cta,#toast){border:2px solid transparent}
 [data-theme=chrome] #hero-cta{--panel:var(--button)}
-[data-theme=chrome] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel,#hero-cta,#toast){
+[data-theme=chrome] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#hero-cta,#toast){
   background:
     linear-gradient(var(--panel),var(--panel)) padding-box,
     conic-gradient(from var(--chrome2) at 72% 64%,transparent 0 18%,#ffffffd9 23%,transparent 29% 61%,#ffffffa6 66%,transparent 72%) border-box,
     conic-gradient(from var(--chrome) at 32% 38%,#16181d,#f6f8fe 9%,#7b7f8b 17%,#202329 28%,#e0e4ef 39%,#989dab 47%,#121418 58%,#eff2f9 70%,#5c606b 82%,#16181d) border-box;
   animation:chrome-flow 11s linear infinite;
 }
-[data-theme=chrome] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel,#hero-cta,#toast).has-liquid{background:var(--panel) padding-box;animation:none}
+[data-theme=chrome] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#hero-cta,#toast).has-liquid{background:var(--panel) padding-box;animation:none}
 .liquid-ring{position:absolute;pointer-events:none;z-index:2;display:none}
 [data-theme=chrome] .liquid-ring{display:block}
 [data-theme=chrome] #wall-switch{--panel:#050608}
-[data-theme=chrome] :is(#make-own,#home){--panel:#050608}
-[data-theme=chrome] :is(#album-title,#make-title,#hero-title){
+[data-theme=chrome] :is(:is(#make-own,#theme-select),#home){--panel:#050608}
+[data-theme=chrome] :is(#album-title,:is(#make-title,#explore-title),#hero-title){
   background:linear-gradient(var(--chrome),#8f94a0,#fbfcff 22%,#757a86 38%,#eceff6 55%,#9ea3b0 72%,#ffffff 88%,#81868f);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   animation:chrome-flow 10s linear infinite;
@@ -319,10 +319,32 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #liked-tracks a:is(:hover,:focus-visible) .track-icon{opacity:.8;translate:0}
 
 /* Make your own: the corner button on a wall and the import screen */
-#make-own{position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:302;padding:10px 16px;border-radius:var(--pill);color:var(--ink);cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 34px #000c}
+:is(#make-own,#theme-select){position:fixed;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:302;padding:10px 16px;border-radius:var(--pill);color:var(--ink);cursor:pointer;font:500 12px/1 var(--label);letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 34px #000c}
 #home{position:fixed;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));z-index:302;padding:8px 16px 9px;border-radius:var(--pill);color:var(--ink);text-decoration:none;font:400 20px/1 var(--display);box-shadow:0 10px 34px #000c}
 #make-dialog{color:var(--ink);isolation:isolate;border-radius:var(--panel-radius);width:min(560px,92vw);max-height:none;padding:42px 40px 34px;overflow:visible;box-shadow:var(--panel-shadow);font:16px/1.5 var(--body)}
-#make-title{margin:0 0 14px;padding-bottom:.06em;font:400 clamp(40px,7vw,64px)/.92 var(--display);letter-spacing:-.025em;text-wrap:balance}
+/* The theme dropdown on the explore page and on the sample wall (wall.html?sample=<theme>). It wears the theme's
+   Make your own pill; on the sample wall it sits under the Explore link. */
+#theme-select{display:inline-flex;align-items:center;gap:8px}
+#theme-select[hidden]{display:none}
+#theme-select select{-webkit-appearance:none;appearance:none;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;outline:0}
+#theme-select option{background:var(--ground);color:var(--ink);text-transform:none}
+#theme-select:has(:focus-visible){outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset,2px)}
+[data-page=wall] #theme-select{top:calc(max(16px,env(safe-area-inset-top)) + 56px);right:auto;left:max(16px,env(safe-area-inset-left))}
+/* Explore page (explore.html): the sample wall in every theme. The page scrolls, and its parts borrow the wall
+   page's looks: #home, #theme-select, the dialog's title and lede, and the dock's frame (.framed) for the intro and each card. */
+[data-page=explore]{overflow-y:auto}
+#explore{position:relative;z-index:1;box-sizing:border-box;max-width:1240px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 48px}
+#explore header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+[data-page=explore] :is(#home,#theme-select){position:relative;inset:auto}
+.framed{position:relative;border-radius:min(20px,var(--panel-radius));color:var(--ink)}
+#explore-intro{margin-bottom:24px;padding:22px 24px 4px}
+#explore .make-lede{max-width:40em}
+#theme-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:22px;margin:0;padding:0;list-style:none}
+#theme-cards a{display:block;padding:10px 10px 14px;text-decoration:none;font:400 21px/1.1 var(--display);transition:translate .2s ease-out}
+#theme-cards a:hover{translate:0 -3px}
+#theme-cards img{display:block;width:100%;height:auto;aspect-ratio:8/5;object-fit:cover;border-radius:calc(min(20px,var(--panel-radius)) - 8px);background:var(--empty)}
+#theme-cards span{display:block;margin:12px 4px 0}
+:is(#make-title,#explore-title){margin:0 0 14px;padding-bottom:.06em;font:400 clamp(40px,7vw,64px)/.92 var(--display);letter-spacing:-.025em;text-wrap:balance}
 .make-lede{margin:0 0 22px;color:var(--soft);font:italic 400 20px/1.3 var(--display)}
 .make-steps{margin:0 0 24px;padding:0;list-style:none;counter-reset:step}
 .make-steps li{counter-increment:step;display:flex;gap:16px;align-items:baseline;padding:10px 2px;border-bottom:1px solid var(--line-faint);font:400 19px/1.3 var(--display);color:var(--ink)}
@@ -331,8 +353,8 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #get-csv{margin:0 0 18px;padding:14px 22px;font-size:13px}
 :is(#get-csv,#hero-cta):hover{filter:brightness(1.08)}
 /* Pressed buttons give way a little; themes.css gives each theme its own press. */
-:is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button),#theme-panel #reset-edit{transition:scale .1s,translate .06s,box-shadow .06s}
-:is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button):active,#theme-panel #reset-edit:active{scale:.97}
+:is(#hero-cta,#get-csv,:is(#make-own,#theme-select),#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button),#theme-panel #reset-edit{transition:scale .1s,translate .06s,box-shadow .06s}
+:is(#hero-cta,#get-csv,:is(#make-own,#theme-select),#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button):active,#theme-panel #reset-edit:active{scale:.97}
 /* Material's ripple (app.js). */
 .ripple{position:absolute;z-index:0;border-radius:50%;background:currentColor;opacity:0;pointer-events:none}
 #drop-zone{display:grid;place-items:center;gap:6px;padding:28px 16px;border:1px dashed var(--raised-line);border-radius:min(16px,var(--panel-radius));background:var(--raised);text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
@@ -372,8 +394,8 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
 #hero-actions{position:fixed;left:50%;top:calc(50% + 64px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
 #hero-cta{position:relative;padding:18px 30px;font-size:14px;box-shadow:0 12px 40px #0008}
 /* A pill of the theme's panel colour keeps the link readable over the covers. */
-#hero-own{padding:10px 16px;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--soft);font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
-#hero-own:hover{color:var(--ink)}
+:is(#hero-own,#hero-explore){padding:10px 16px;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--soft);font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
+:is(#hero-own,#hero-explore):hover{color:var(--ink)}
 /* The landing page's theme list. Closed, the names stack in one place and only the
    current one shows, so the pill keeps the longest name's width. Pressing it opens
    the list under it, with the current theme staying on top (app.js). */
@@ -425,8 +447,8 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
 }
 @media(prefers-reduced-motion:reduce){
   .cover,.cover:after,#liked-tracks a,#liked-tracks a *,body,#cover-caption,:is(#finder,#theme-panel,#settings-panel,#toast),#wall-switch.sliding:before{transition:none!important}
-  :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button),#theme-panel #reset-edit{transition:none!important;animation:none!important}
-  :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel,#hero-cta,#toast,#album-title,#make-title,#hero-title){animation:none!important}
+  :is(#hero-cta,#get-csv,:is(#make-own,#theme-select),#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#theme-dots button),#theme-panel #reset-edit{transition:none!important;animation:none!important}
+  :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#hero-cta,#toast,#album-title,:is(#make-title,#explore-title),#hero-title){animation:none!important}
   .cover:focus-visible{--scale:1!important}
   #wall:empty:before,[data-waking]:after{animation:none!important}
   #settings-panel input,#settings-panel input:before{transition:none!important}
