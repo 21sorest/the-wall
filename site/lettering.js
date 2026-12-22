@@ -5,7 +5,8 @@
 //   letters lean, Material letters thicken in a wave);
 // - Chrome: the headline drawn as liquid metal in WebGL, lit like the dock
 //   borders in rings.js, with drips and tendrils growing off the letters;
-// - Liquid glass: the headline as glass letters that refract the wall behind;
+// - Liquid glass: the headline as glass letters that refract the wall behind,
+//   and the drop of glass that follows the pointer over the wall;
 // - Comic: the boiling line filter and the hand-drawn doodles for the gutters;
 // - Pixel: the mosaic filters its windows open through.
 (() => {
@@ -135,6 +136,68 @@
   addEventListener('resize', wakePaper);
   reducedMotion.addEventListener('change', wakePaper);
   wakePaper();
+
+  // ---------- Liquid glass drop ----------
+  // A lens follows the pointer over the wall, or the finger that drags it. It trails on a spring, stretches along
+  // its path and rounds out when it stops, and then its loop stops too. themes.css draws it, last on the page so an
+  // open window can hide it.
+  const R = 86, drop = document.createElement('div');   // R is half its width in themes.css
+  drop.id = 'glass-drop';
+  drop.setAttribute('aria-hidden', 'true');
+  document.body.append(drop);
+  // Only Chromium runs an SVG filter on a backdrop. The others may still say they support the value (CSS.supports
+  // checks only that it parses), so this asks for the engine. Without the filter the drop is clear, never frosted.
+  if (navigator.userAgentData?.brands.some(b => b.brand === 'Chromium')) {
+    // The displacement map: red and green hold how far each pixel looks towards the middle, most at the rim.
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = c.height = 2 * R;
+    const image = g.createImageData(2 * R, 2 * R);
+    for (let i = 0; i < image.data.length; i += 4) {
+      const x = i / 4 % (2 * R) + .5 - R, y = Math.floor(i / 8 / R) + .5 - R, r = Math.hypot(x, y), t = Math.min(1, r / R);
+      const bend = .5 * t + .5 * (1 - Math.sqrt(1 - t * t));
+      image.data.set([128 - x / r * bend * 127, 128 - y / r * bend * 127, 128, 255], i);
+    }
+    g.putImageData(image, 0, 0);
+    // Red bends a little more than green and blue, which leaves a thin red and cyan fringe at the rim. Bending all
+    // three apart gives a rainbow, but costs 2 or 3 more frames a second.
+    const channel = (name, scale, only) => `<feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/>
+      <feColorMatrix values="${only} 0 0 0 1 0" result="${name}"/>`;
+    defs.insertAdjacentHTML('beforeend', `<filter id="glass-lens" x="0" y="0" width="${2 * R}" height="${2 * R}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feImage href="${c.toDataURL()}" x="0" y="0" width="${2 * R}" height="${2 * R}" result="map"/>
+      ${channel('red', 68, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0') + channel('cyan', 60, '0 0 0 0 0 0 1 0 0 0 0 0 1 0 0')}
+      <feBlend in="red" in2="cyan" mode="screen"/></filter>`);
+    drop.classList.add('bends');
+  }
+  let toX = 0, toY = 0, dropX = 0, dropY = 0, speedX = 0, speedY = 0, swell = 1, dropFrame = 0, dropTime = 0;
+  const moveDrop = now => {
+    dropFrame = 0;
+    if (document.body.dataset.theme !== 'glass') return;
+    if (reducedMotion.matches) { drop.style.transform = `translate(${toX}px,${toY}px)`; return; }
+    const dt = dropTime ? Math.min(32, now - dropTime) / 16.67 : 1, damp = .7 ** dt;
+    dropTime = now;
+    speedX = (speedX + (toX - dropX) * .16 * dt) * damp; speedY = (speedY + (toY - dropY) * .16 * dt) * damp;
+    dropX += speedX * dt; dropY += speedY * dt;
+    const size = hoverIndex < 0 ? 1 : 1.14;   // it swells a little over a cover
+    swell += (size - swell) * .15 * dt;
+    const speed = Math.min(40, Math.hypot(speedX, speedY)), stretch = 1 + speed / 70, angle = Math.atan2(speedY, speedX);
+    drop.style.transform = `translate(${dropX}px,${dropY}px) rotate(${angle}rad) scale(${swell * stretch},${swell / Math.sqrt(stretch)}) rotate(${-angle}rad)`;
+    if (Math.abs(toX - dropX) + Math.abs(toY - dropY) + speed > .2 || Math.abs(size - swell) > .002) dropFrame = requestAnimationFrame(moveDrop);
+    else dropTime = 0;
+  };
+  const hideDrop = () => drop.classList.remove('on');
+  addEventListener('pointermove', event => {
+    if (document.body.dataset.theme !== 'glass') return;
+    // Over the wall only: a panel or the dock hides it. A finger shows it once it drags.
+    if (!event.target.closest?.('#viewport') || event.pointerType !== 'mouse' && !drag?.moved) { hideDrop(); return; }
+    toX = event.clientX; toY = event.clientY;
+    // It appears where the pointer is, not where it was last seen.
+    if (!drop.classList.contains('on') && getComputedStyle(drop).opacity === '0') { dropX = toX; dropY = toY; speedX = speedY = 0; }
+    drop.classList.add('on');
+    if (!dropFrame) dropFrame = requestAnimationFrame(moveDrop);
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, event => { if (event.pointerType !== 'mouse') hideDrop(); });
+  document.addEventListener('mouseleave', hideDrop);
+  document.addEventListener('themechange', hideDrop);
 
   const title = document.querySelector('#hero-title');
   if (!title) return;

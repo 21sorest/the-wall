@@ -1552,9 +1552,15 @@ function windowMotion(dialog, from) {
     case 'riso':
       // Pasted down, then the orange plate slides out of register.
       return {keyframes:[{transform:'translateY(14px) rotate(-1.5deg)',boxShadow:'none',easing:'ease-out'},{transform:'none',boxShadow:'none',offset:.57},{transform:'none',boxShadow:getComputedStyle(dialog).boxShadow}],duration:460};
-    case 'glass':
-      return {keyframes:[zoom,{transform:'none',opacity:1}],duration:420,easing:'cubic-bezier(.3,1.25,.5,1)',
-        content:{keyframes:{opacity:[0,1],translate:['0 6px','0 0']},delay:40,duration:380,easing:'cubic-bezier(.3,1.25,.5,1)'}};
+    case 'glass': {
+      // The window leaves the cover as a round drop, stretches as it travels, lands with a squash and settles.
+      const r = from || {width:to.width * .1,height:to.width * .1}, sx = r.width / to.width, sy = r.height / to.height;
+      const at = (offset, k, scaleX, scaleY, easing, more) => ({offset,transform:'translate(' + x * k + 'px,' + y * k + 'px) scale(' + scaleX + ',' + scaleY + ')',easing,...more});
+      return {keyframes:[at(0,1,sx,sy,'cubic-bezier(.4,0,.6,1)',{borderRadius:'50%'}),at(.32,.45,.42,.62,'cubic-bezier(.3,0,.4,1)',{borderRadius:'42%'}),
+        at(.6,0,1.04,.96,'ease-in-out',{borderRadius:'24px'}),at(.78,0,.99,1.01,'ease-in-out'),{transform:'none'}],duration:720,
+        content:{keyframes:{opacity:[0,1],translate:['0 10px','0 0']},delay:300,duration:380,easing:'cubic-bezier(.3,1.25,.5,1)'},
+        close:{keyframes:[{transform:'none',easing:'ease-in'},at(.55,.5,.5,.7,'ease-in',{borderRadius:'44%',opacity:1}),at(1,1,sx,sy,'linear',{borderRadius:'50%',opacity:0})],duration:380,content:{opacity:[1,0]}}};
+    }
     case 'material': {
       // Container transform: the window opens out of the cover's rectangle.
       const r = from || {x:to.x + to.width * .4,y:to.y + to.height * .4,width:to.width * .2,height:to.height * .2};
@@ -1601,7 +1607,8 @@ async function closeWindow(dialog) {
   const token = dialog.closing = {};
   dialog.motions?.forEach(a => a.cancel());
   dialog.motions = [dialog.animate(close.keyframes,{duration:close.duration,easing:close.easing,direction:close.direction,fill:'forwards'}),
-    dialog.animate({opacity:[1,0]},{duration:close.duration,pseudoElement:'::backdrop',fill:'forwards'})];
+    dialog.animate({opacity:[1,0]},{duration:close.duration,pseudoElement:'::backdrop',fill:'forwards'}),
+    ...close.content ? [...dialog.children].map(part => part.animate(close.content,{duration:close.duration * .4,fill:'forwards'})) : []];
   await Promise.all(dialog.motions.map(a => a.finished)).catch(() => {});
   if (dialog.closing !== token) return;
   dialog.closing = null;

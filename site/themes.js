@@ -22,7 +22,7 @@ window.THEMES = {
   riso: {label: 'Riso poster', renderer: 'dom', gap: 16, stagger: 0, density: 175,
     hover: {scale: 1.3}, swatch: ['#f4ede1', '#ff5e3a']},
   glass: {label: 'Liquid glass', renderer: 'dom', gap: 20, stagger: 0, density: 160,
-    hover: {scale: 1.2}, swatch: ['#1a1d29', '#dfe8ff']},
+    hover: {scale: 1.06}, swatch: ['#1a1d29', '#dfe8ff']},
   material: {label: 'Material', renderer: 'dom', gap: 14, stagger: 0, density: 155,
     hover: {scale: 1.3, ripple: 1.5}, swatch: ['#f8fafd', '#0b57d0']},
   terminal: {label: 'Terminal', renderer: 'sheet', sheet: 'terminal', gap: 14, stagger: 0, density: 150,

@@ -392,6 +392,14 @@ body[data-theme=glass]{background:#0b0d16}
   background:radial-gradient(55% 55% at var(--sheen-x,30%) var(--sheen-y,15%),#ffffff45,#fff0 70%),linear-gradient(155deg,#ffffff47,#ffffff0d 32%,#fff0 50%,#ffffff12);
   box-shadow:inset 0 1.5px 0 #ffffffb3,inset 0 0 0 1px #ffffff2e,inset 0 -1px 0 #ffffff1f}
 [data-theme=glass] .cover:is(.active,.lit,:focus-visible){box-shadow:0 22px 50px #000b,0 0 0 1px #ffffff55}
+/* The drop of glass that follows the pointer (lettering.js). Where the browser can't bend what is behind it, only its rim and highlight show. */
+#glass-drop{display:none}
+[data-theme=glass] #glass-drop{display:block;position:fixed;left:-86px;top:-86px;z-index:2;width:172px;height:172px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .35s;
+  background:radial-gradient(40% 26% at 34% 20%,#ffffff70,#fff0 70%),radial-gradient(30% 18% at 70% 86%,#ffffff26,#fff0 70%);
+  box-shadow:inset 0 0 0 1px #ffffff40,inset 2px 3px 2px -1px #ffffffb3,inset -3px -5px 12px -4px #ffffff59,0 14px 34px #0000006b}
+#glass-drop.bends{backdrop-filter:url(#glass-lens) saturate(1.25) brightness(1.06)}
+[data-theme=glass] #glass-drop.on{opacity:1}
+[data-theme=glass] dialog[open]~#glass-drop{opacity:0}
 /* Panels: dark tinted glass that blurs and bends what is behind it, with light on the rims. */
 [data-theme=glass] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#make-own,#home,#theme-panel,#settings-panel,#toast,#hero-cta){
   border:0;box-shadow:var(--panel-shadow);
@@ -425,6 +433,11 @@ body[data-theme=glass]{background:#0b0d16}
 .glass-rim g{fill:none;stroke:url(#glass-rim-light);stroke-width:2px}
 /* Panels grow on a spring; so does the dock's highlight. */
 [data-theme=glass]{--focus-offset:3px;--pop-scale:.92;--pop-ease:cubic-bezier(.3,1.25,.5,1);--pop-time:.4s;--ind-ease:cubic-bezier(.3,1.25,.5,1)}
+/* The dock's highlight stretches as it slides. The close button waits for the window to grow out of its drop (windowMotion in app.js). */
+[data-theme=glass] #wall-switch.sliding:before{animation:glass-stretch .4s ease-out}
+@keyframes glass-stretch{25%{scale:1.35 .8}55%{scale:.95 1.06}78%{scale:1.02 .98}}
+@media(prefers-reduced-motion:no-preference){[data-theme=glass] :is(#close-album,#close-make){animation:glass-appear .3s .3s backwards}}
+@keyframes glass-appear{from{opacity:0}}
 [data-theme=glass] .cover:focus-visible{box-shadow:0 0 0 6px #ffffff22,0 22px 50px #000b}
 [data-theme=glass] .cover.missing{background:#ffffff14}
 /* A cover still loading is frosted glass with a soft light sliding across it; app.js
