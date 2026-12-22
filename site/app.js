@@ -246,6 +246,7 @@ function centreOn(index) {
 // resize: the window's resize event. Only a resize changes the viewport's size,
 // so other calls reuse the last one instead of forcing a style and layout pass.
 function layout(resize) {
+  if (!look) return;   // a resize while a shared wall is still loading
   window.wallSheet?.relayout();
   cancelAnimationFrame(frame); frame = 0;
   clearHover(); light(-1); pointer = null; drag = null; fling = null;
@@ -264,7 +265,7 @@ function layout(resize) {
   // The size limits follow the density setting, so fewer or more covers still works on any screen.
   const perScreen = Math.min(look.density, Math.max(30 * look.density / theme.density, items.length)), size = Math.sqrt(theme.density / look.density);
   tile = Math.round(clamp(Math.sqrt(width * height / perScreen),64 * size,(perScreen < look.density ? 200 : 124) * size));
-  pitch = tile + theme.gap;
+  pitch = tile + look.gap;
   columns = Math.max(Math.ceil(width / pitch) + 5, Math.ceil(Math.sqrt(items.length * width / height)));
   rows = Math.max(Math.ceil(height / pitch) + 5, Math.ceil(items.length / columns));
   // Shifted rows (or columns) alternate, so their count stays even across the wrap.
@@ -274,7 +275,7 @@ function layout(resize) {
   wall.dataset.mode = mode;
   wall.style.setProperty('--columns',columns);
   wall.style.setProperty('--tile',tile + 'px');
-  wall.style.setProperty('--gap',theme.gap + 'px');
+  wall.style.setProperty('--gap',look.gap + 'px');
   wall.style.setProperty('--pitch',pitch + 'px');
   const count = columns * rows;
   if (rover >= items.length) rover = 0;
@@ -1287,7 +1288,8 @@ if (editor) {
 // Each setting is kept as a change from the theme's default, so it carries over
 // to other themes and "Reset all settings" only has to clear them. A setting
 // back at its default is removed.
-// density, accel and glide are powers of two. magnify multiplies how much the
+// density, accel and glide are powers of two. spacing below 1 closes the
+// theme's gap down to its minGap, and above 1 it adds up to 30px, so it also shows in Chrome's 2px gap. magnify multiplies how much the
 // theme's covers grow on hover. rowShift, columnShift and ripple add to the
 // theme's own. albums and artists (false hides that view) and first (the view
 // the wall opens on) are the same in every theme.
@@ -1295,7 +1297,7 @@ const SETTINGS_KEY = 'thewall:settings';
 const settingsPanel = document.querySelector('#settings-panel');
 let settings = {};
 if (settingsPanel && !sample) try { const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY)); if (stored?.constructor === Object) settings = stored; } catch {}
-const settingBase = name => ({rowShift: window.wallTheme.stagger || 0, magnify: 1, ripple: window.wallTheme.hover.ripple || 0})[name] || 0;
+const settingBase = name => ({rowShift: window.wallTheme.stagger || 0, spacing: 1, magnify: 1, ripple: window.wallTheme.hover.ripple || 0})[name] || 0;
 // The theme with the settings applied. app.js and sheet.js read this, not the theme, for the values the settings change.
 let look;
 function readLook() {
@@ -1310,9 +1312,11 @@ function readLook() {
   // A grid offsets rows or columns, not both. Columns win, and the rows slider shows straight.
   const columns = value('columnShift'), rows = columns ? 0 : value('rowShift');
   if (columns && settingsPanel) settingsPanel.querySelector('[name=rowShift]').value = 0;
+  const spacing = value('spacing'), least = theme.minGap || 0;
   const grow = (theme.hover.scale - 1) * value('magnify'), ripple = value('ripple');
   look = {
     density: theme.density * 2 ** -value('density'),   // the slider runs from small covers to big
+    gap: Math.round(spacing < 1 ? least + (theme.gap - least) * spacing : theme.gap + 30 * (spacing - 1)),
     rowShift: rows, columnShift: columns,
     // Time constants in ms (see tick).
     build: 115 / 2 ** value('accel'), settle: 115 * 2 ** value('glide'), fling: 325 * 2 ** value('glide'),
@@ -1367,16 +1371,16 @@ function showSettings() {
     radio.disabled = !viewOn(radio.value);
   }
 }
-// Changes show on the next frame. Only density and offsets rebuild the grid, as a resize does.
+// Changes show on the next frame. Only density, spacing and offsets rebuild the grid, as a resize does.
 let settingsFrame = 0;
 function applySettings() {
   if (!guest && !sample) try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {}   // a guest's changes last until they leave
   if (settingsFrame) return;
   settingsFrame = requestAnimationFrame(() => {
     settingsFrame = 0;
-    const grid = look.density + ',' + look.rowShift + ',' + look.columnShift;
+    const gridKey = () => [look.density,look.gap,look.rowShift,look.columnShift].join(), grid = gridKey();
     readLook();
-    if (grid !== look.density + ',' + look.rowShift + ',' + look.columnShift) layout();
+    if (grid !== gridKey()) layout();
     else clearHover();
     window.wallSheet?.wake();
   });

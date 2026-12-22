@@ -177,8 +177,8 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
    blue, violet, pink, red, orange and yellow. The tubes glow softly and the
    hovered cover's tube burns at full strength. */
 [data-theme=neon] .cover{--tube:hsl(calc(var(--lean,0deg) * 45 + 300deg) 100% 62%)}
-[data-theme=neon] .cover:before{content:"";position:absolute;inset:-7px;border-radius:8px;pointer-events:none;
-  border:2px solid color-mix(in srgb,var(--tube) 45%,#fff);box-shadow:0 0 4px var(--tube),0 0 14px var(--tube),inset 0 0 5px var(--tube);
+[data-theme=neon] .cover:before{content:"";position:absolute;inset:max(-7px,1px - var(--gap) / 2);border-radius:8px;pointer-events:none;
+  border:2px solid color-mix(in srgb,var(--tube) 45%,#fff);box-shadow:0 0 4px var(--tube),0 0 min(14px,var(--gap) * .8) var(--tube),inset 0 0 5px var(--tube);
   opacity:.5;transition:opacity .15s}
 /* The hovered tube catches with a flicker, like a sign switching on. */
 [data-theme=neon] .cover:is(.active,.lit,:focus-visible):before{opacity:1;animation:tube-ignite .32s steps(1)}
@@ -754,9 +754,9 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
    ebony or walnut, as in a salon hang. */
 [data-theme=gallery] .cover{background:linear-gradient(#f7f0df,#e9ddc3);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
 [data-theme=gallery] :is(.cover>img,.artist-collage){inset:10%;width:80%;height:80%;box-shadow:0 0 0 1.5px #fffaf0,0 0 0 2.5px #c8b791;filter:brightness(.9) saturate(.92);transition:filter .45s}
-[data-theme=gallery] .cover:before{content:"";position:absolute;inset:-8px;z-index:-1;pointer-events:none;border:8px solid;border-color:var(--gilt-sides);
+[data-theme=gallery] .cover:before{--frame:min(8px,var(--gap) / 2 - 1.5px);content:"";position:absolute;inset:calc(-1 * var(--frame));z-index:-1;pointer-events:none;border:var(--frame) solid;border-color:var(--gilt-sides);
   box-shadow:inset 0 0 0 1px #f6e3a6,inset 0 3px 6px #2a120873,0 0 0 1px #2a1a0a,0 12px 16px -6px #120405e6,0 3px 4px #12040599;transition:box-shadow .45s;
-  outline:1px solid #3a24104d;outline-offset:-5px}
+  outline:1px solid #3a24104d;outline-offset:calc(var(--frame) * -.625)}
 [data-theme=gallery] .cover:nth-child(7n+3):before{border-color:#4a3e37 #2a221e #0d0a09 #3a302b;box-shadow:inset 0 0 0 2px #c9a24e,inset 0 3px 6px #2a120873,0 0 0 1px #0d0a09,0 12px 16px -6px #120405e6,0 3px 4px #12040599}
 [data-theme=gallery] .cover:nth-child(11n+6):before{border-color:#9a6a42 #6b4226 #4a2c18 #7a4e2e;box-shadow:inset 0 0 0 1px #c49a6c,inset 0 3px 6px #2a120873,0 0 0 1px #2a1608,0 12px 16px -6px #120405e6,0 3px 4px #12040599}
 /* Hovered, the work comes off the wall a little and its picture light comes on. */
