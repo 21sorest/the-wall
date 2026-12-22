@@ -48,8 +48,8 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 @keyframes burst-boil{0%{rotate:0deg}25%{rotate:4deg}50%{rotate:-2deg}75%{rotate:3deg}}
 /* Panels lose their CSS border; a wobbly ink outline with a hard shadow is drawn
    behind the content and boiled by the #boil-line filter from lettering.js. */
-[data-theme=comic] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#hero-cta,#get-csv,#toast){border-color:transparent;box-shadow:none;backdrop-filter:none}
-[data-theme=comic] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#hero-cta,#get-csv,#toast):after{
+[data-theme=comic] :is(#wall-switch,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#hero-cta,#get-csv,#toast){border-color:transparent;box-shadow:none;backdrop-filter:none}
+[data-theme=comic] :is(#wall-switch,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#hero-cta,#get-csv,#toast):after{
   content:"";position:absolute;inset:-2px;z-index:-1;pointer-events:none;border:2.5px solid var(--ink);border-radius:var(--panel-radius);
   box-shadow:5px 6px 0 var(--ink);filter:url(#boil-line)}
 [data-theme=comic] :is(#hero-cta,#get-csv){position:relative;isolation:isolate}
@@ -61,7 +61,7 @@ body[data-theme=comic]:before{content:"";position:fixed;inset:0;z-index:0;pointe
 [data-theme=comic] #album-title{--fit:.5}
 /* Bangers is narrow, so the landing headline gets a taller cap height than the other all-capitals themes. */
 body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
-[data-theme=comic] :is(#album-title,:is(#make-title,#explore-title),#hero-title){font-family:var(--comic);font-weight:400;letter-spacing:.02em;line-height:.95;
+[data-theme=comic] :is(#album-title,#make-title,#hero-title){font-family:var(--comic);font-weight:400;letter-spacing:.02em;line-height:.95;
   color:var(--button);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 5px 0 var(--ink);filter:url(#boil)}
 [data-theme=comic] :is(#album-artist,.make-lede){font-style:normal;font-size:clamp(20px,2vw,26px);color:var(--ink)}
 [data-theme=comic] :is(#hero-cta,#get-csv){font:400 22px/1 var(--comic);letter-spacing:.06em}
@@ -185,13 +185,13 @@ body[data-theme=neon]:before{content:"";position:fixed;inset:0;z-index:0;pointer
 @keyframes tube-ignite{0%{opacity:.5}20%{opacity:1}34%{opacity:.62}52%,100%{opacity:1}}
 [data-theme=neon] .cover:is(.active,.lit,:focus-visible){box-shadow:0 0 40px color-mix(in srgb,var(--tube) 60%,transparent)}
 [data-theme=neon] .cover:is(.active,.lit,:focus-visible)>img{opacity:1}
-[data-theme=neon] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel){border:1px solid var(--pink);box-shadow:var(--panel-shadow)}
+[data-theme=neon] :is(#wall-switch,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel){border:1px solid var(--pink);box-shadow:var(--panel-shadow)}
 [data-theme=neon] #wall-switch button{color:var(--soft)}
 [data-theme=neon] #wall-switch button[aria-pressed=true]{color:var(--cyan);text-shadow:0 0 8px var(--cyan)}
 body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=neon] #wall-switch:before{background:none;border-color:var(--cyan);box-shadow:0 0 10px #29e7ff88,inset 0 0 8px #29e7ff44}
 /* Titles are bent glass tubes: a white-hot core inside a coloured glow. */
-[data-theme=neon] :is(#album-title,:is(#make-title,#explore-title),#hero-title){font-weight:400;letter-spacing:.01em;color:#fff4fd;
+[data-theme=neon] :is(#album-title,#make-title,#hero-title){font-weight:400;letter-spacing:.01em;color:#fff4fd;
   text-shadow:0 0 2px #fff,0 0 6px #ffb3f6,0 0 14px var(--pink),0 0 30px var(--pink),0 0 60px #ff3df2aa,0 0 110px #ff3df266}
 /* The landing sign, after the bent-tube signs on Miami Beach: a thin pink
    script, an orange second phrase, and "wall." in cyan multi-line tubes. Each
@@ -295,7 +295,7 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=riso] .cover:is(.active,.lit,:focus-visible):before{rotate:calc(var(--lean) * -2);mix-blend-mode:normal}
 /* The hovered poster pops out with its two inks slightly out of register. */
 [data-theme=riso] .cover:is(.active,.lit,:focus-visible)>img{mix-blend-mode:normal;box-shadow:6px 5px 0 var(--orange),-5px -4px 0 #2b4bffb3}
-[data-theme=riso] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel){border:2.5px solid var(--ink);box-shadow:var(--panel-shadow)}
+[data-theme=riso] :is(#wall-switch,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel){border:2.5px solid var(--ink);box-shadow:var(--panel-shadow)}
 [data-theme=riso] #wall-switch{background:var(--orange);border-radius:0;backdrop-filter:none}
 [data-theme=riso] #wall-switch button{color:var(--ink);font:700 12px/1 var(--label);letter-spacing:.06em}
 [data-theme=riso] #wall-switch button[aria-pressed=true]{color:var(--orange)}
@@ -303,7 +303,7 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=riso] #find i{border-width:2.2px}
 [data-theme=riso] :is(#make-own,#theme-select){font-weight:700}
 [data-theme=riso] #wall-switch:before{background:var(--ink);border-color:var(--ink);border-radius:0;box-shadow:none}
-[data-theme=riso] :is(#album-title,:is(#make-title,#explore-title),#hero-title){text-transform:uppercase;letter-spacing:-.02em;color:var(--blue);text-shadow:4px 3px 0 #ff5e3acc;mix-blend-mode:multiply}
+[data-theme=riso] :is(#album-title,#make-title,#hero-title){text-transform:uppercase;letter-spacing:-.02em;color:var(--blue);text-shadow:4px 3px 0 #ff5e3acc;mix-blend-mode:multiply}
 [data-theme=riso] #hero-title{line-height:.92}
 [data-theme=riso] #album-title{--title-size:clamp(38px,5.6vw,76px);--fit:.82}
 [data-theme=riso] :is(#album-artist,.make-lede){font-style:normal;font-family:var(--label);font-weight:500;color:var(--ink)}
@@ -393,7 +393,7 @@ body[data-theme=glass]{background:#0b0d16}
   box-shadow:inset 0 1.5px 0 #ffffffb3,inset 0 0 0 1px #ffffff2e,inset 0 -1px 0 #ffffff1f}
 [data-theme=glass] .cover:is(.active,.lit,:focus-visible){box-shadow:0 22px 50px #000b,0 0 0 1px #ffffff55}
 /* Panels: dark tinted glass that blurs and bends what is behind it, with light on the rims. */
-[data-theme=glass] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#toast,#hero-cta){
+[data-theme=glass] :is(#wall-switch,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#toast,#hero-cta){
   border:0;box-shadow:var(--panel-shadow);
   -webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:var(--glass);
   /* The wallpaper's colours tint every panel, over the dark glass. */
@@ -404,7 +404,7 @@ body[data-theme=glass]{background:#0b0d16}
 [data-theme=glass] #wall-switch button{font:600 14px/1 var(--label);letter-spacing:0;text-transform:none;color:#ffffffb3}
 [data-theme=glass] #wall-switch button[aria-pressed=true]{color:#fff}
 [data-theme=glass] #wall-switch:before{background:#ffffff2e;border-color:transparent;box-shadow:inset 1px 1px 0 #ffffff80,inset -1px -1px 0 #ffffff26}
-[data-theme=glass] :is(#album-title,:is(#make-title,#explore-title)){--fit:.6;font-weight:800;letter-spacing:-.045em;line-height:.95}
+[data-theme=glass] :is(#album-title,#make-title){--fit:.6;font-weight:800;letter-spacing:-.045em;line-height:.95}
 [data-theme=glass] :is(#album-artist,.make-lede){font-style:normal;font-weight:500;letter-spacing:-.01em}
 [data-theme=glass] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong,#query){font-weight:500;letter-spacing:-.01em}
 [data-theme=glass] :is(#hero-cta,#get-csv){font:600 15px/1 var(--label);letter-spacing:0;text-transform:none;color:#fff}
@@ -499,7 +499,7 @@ body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;poi
   transition:clip-path .4s cubic-bezier(.2,0,0,1)}
 [data-theme=material] .cover:is(.active,.lit,:focus-visible){border-radius:28px;background:var(--primary-container);box-shadow:0 3px 8px #00000038}
 [data-theme=material] .cover:is(.active,.lit,:focus-visible)>:is(img,.artist-collage){clip-path:var(--cookie)}
-[data-theme=material] :is(#wall-switch,.framed,#finder,#theme-panel,#settings-panel,:is(#make-own,#theme-select),#home){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
+[data-theme=material] :is(#wall-switch,#finder,#theme-panel,#settings-panel,:is(#make-own,#theme-select),#home){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
 [data-theme=material] :is(#album-dialog,#make-dialog){border:0;background:#f8fafd;box-shadow:0 8px 12px 6px #00000026,0 4px 4px #0000004d}
 [data-theme=material] #wall-switch{border-radius:999px;padding:8px}
 [data-theme=material] #wall-switch button{font:500 14px/1 var(--label);letter-spacing:.01em;text-transform:none;color:var(--soft);border-radius:999px;transition:background .2s}
@@ -508,7 +508,7 @@ body[data-theme=material]:before{content:"";position:fixed;inset:0;z-index:0;poi
 [data-theme=material] #wall-switch button:hover{background:#1f1f1f14}
 /* An open panel's icon button is a selected M3 toggle: primary icon on a faint primary layer. */
 body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--primary);background:#0b57d01f}
-[data-theme=material] :is(#album-title,:is(#make-title,#explore-title)){--fit:.6;font-weight:700;font-variation-settings:'wdth' 110;letter-spacing:-.02em}
+[data-theme=material] :is(#album-title,#make-title){--fit:.6;font-weight:700;font-variation-settings:'wdth' 110;letter-spacing:-.02em}
 [data-theme=material] :is(#album-artist,.make-lede){font-style:normal;color:var(--soft)}
 [data-theme=material] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong){font-weight:400;font-size:18px}
 [data-theme=material] #liked-tracks a:hover{background:#0b57d014;border-radius:12px}
@@ -610,13 +610,13 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 /* Without WebGL2: green monochrome covers. */
 [data-theme=terminal] .cover>img{filter:grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(.8)}
 [data-theme=terminal] .cover:is(.active,.lit,:focus-visible)>img{filter:none}
-[data-theme=terminal] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#toast){border:1px solid var(--ink);border-radius:0;box-shadow:var(--panel-shadow);backdrop-filter:none}
+[data-theme=terminal] :is(#wall-switch,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel,#toast){border:1px solid var(--ink);border-radius:0;box-shadow:var(--panel-shadow);backdrop-filter:none}
 [data-theme=terminal] #wall-switch button{font:500 13px/1 var(--label);letter-spacing:.08em;color:var(--soft);border-radius:0}
 [data-theme=terminal] #wall-switch button[aria-pressed=true]{color:var(--ground);text-shadow:none}
 [data-theme=terminal] #wall-switch:before{background:var(--ink);border-color:var(--ink);box-shadow:none}
 [data-theme=terminal] #wall-switch button[aria-pressed=true]:before{content:"> "}
-[data-theme=terminal] :is(#album-title,:is(#make-title,#explore-title),#hero-title){font-weight:400;text-transform:uppercase;letter-spacing:.02em;line-height:.9}
-[data-theme=terminal] :is(#album-title,:is(#make-title,#explore-title)):before{content:"> "}
+[data-theme=terminal] :is(#album-title,#make-title,#hero-title){font-weight:400;text-transform:uppercase;letter-spacing:.02em;line-height:.9}
+[data-theme=terminal] :is(#album-title,#make-title):before{content:"> "}
 [data-theme=terminal] #album-title{--fit:.5}
 [data-theme=terminal] :is(#album-artist,.make-lede){font-style:normal;font-family:var(--label);font-size:17px}
 [data-theme=terminal] :is(#liked-tracks a,.make-steps li,#matches button,#theme-panel button,#drop-zone strong){font-family:var(--label);font-size:16px}
@@ -735,7 +735,7 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
 [data-theme=gallery] #wall:empty:before{--ink:var(--button)}
 
 /* Panels are cream wall labels with a thin gilt fillet. */
-[data-theme=gallery] :is(#wall-switch,.framed,#finder,#theme-panel,#settings-panel,#toast){border:0;border-radius:2px;background:var(--panel);backdrop-filter:none;
+[data-theme=gallery] :is(#wall-switch,#finder,#theme-panel,#settings-panel,#toast){border:0;border-radius:2px;background:var(--panel);backdrop-filter:none;
   box-shadow:inset 0 0 0 1px #c9a557,inset 0 0 0 3px var(--panel),inset 0 0 0 4px #c9a55766,0 14px 34px #0c0203a6,0 2px 4px #12040580}
 [data-theme=gallery] :is(#album-dialog,#make-dialog,#finder,#theme-panel,#settings-panel,#wall-switch,:is(#make-own,#theme-select),#toast,#theme-dots,#hero-actions){--focus:var(--red)}
 [data-theme=gallery] #wall-switch{padding:6px}
@@ -751,7 +751,7 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
   box-shadow:inset 0 0 0 1px #f6e3a6,inset 0 5px 12px #2a120859,0 0 0 1px #2a1a0a,var(--panel-shadow)}
 [data-theme=gallery] :is(#close-album,#close-make){border:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:400 28px/1 var(--display)}
 [data-theme=gallery] :is(#close-album,#close-make):hover{border-color:var(--red);color:var(--red)}
-[data-theme=gallery] :is(#album-title,:is(#make-title,#explore-title)){font-family:var(--caps);font-weight:600;letter-spacing:.02em;line-height:1;color:var(--red)}
+[data-theme=gallery] :is(#album-title,#make-title){font-family:var(--caps);font-weight:600;letter-spacing:.02em;line-height:1;color:var(--red)}
 [data-theme=gallery] #album-title{--fit:.78;--title-size:clamp(36px,5vw,64px)}
 [data-theme=gallery] :is(#album-year,.track-heading h2,#track-count,.track-number,#drop-zone span,#matches small,:is(#hero-own,#hero-explore)){font:500 17px/1.2 var(--label);font-variant-caps:all-small-caps;font-variant-numeric:oldstyle-nums;letter-spacing:.12em;text-transform:none;color:var(--muted)}
 [data-theme=gallery] :is(#album-artist,.make-lede){color:var(--soft)}
@@ -904,8 +904,8 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] #wall:empty:before{animation-timing-function:ease,steps(8)}
 /* Windows, the dock and small panels wear the window skin. The skin paints inside the
    existing border, so nothing moves when the theme changes. */
-[data-theme=pixel] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,#theme-panel,#settings-panel,#toast,#cover-caption){border:2px solid transparent;border-image:var(--skin) 3 fill/9px;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-[data-theme=pixel] :is(#wall-switch,.framed,#finder,#theme-panel,#settings-panel,#toast,#cover-caption){filter:drop-shadow(0 4px 0 #0e0c20aa)}
+[data-theme=pixel] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#theme-panel,#settings-panel,#toast,#cover-caption){border:2px solid transparent;border-image:var(--skin) 3 fill/9px;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+[data-theme=pixel] :is(#wall-switch,#finder,#theme-panel,#settings-panel,#toast,#cover-caption){filter:drop-shadow(0 4px 0 #0e0c20aa)}
 [data-theme=pixel] :is(#toast,#cover-caption){border-image-width:6px}
 [data-theme=pixel] :is(#album-dialog,#make-dialog)::backdrop{background:conic-gradient(#0e0c20 25%,#0000 0 50%,#0e0c20 0 75%,#0000 0) 0 0/4px 4px,var(--backdrop)}
 [data-theme=pixel] #wall-switch{padding:10px;border-radius:0}
@@ -965,8 +965,8 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
 [data-theme=pixel] #settings-panel [type=range]:hover{--thumb-fx:0 5px 0 #0e0c20aa}
 [data-theme=pixel] #settings-panel [type=range]:active{--thumb-fx:none}
 /* Album and import windows. */
-[data-theme=pixel] :is(#album-title,:is(#make-title,#explore-title)){--fit:.56;font-weight:700;letter-spacing:0;line-height:.98;text-shadow:0 4px 0 #5d2b6e}
-[data-theme=pixel] :is(#make-title,#explore-title){color:var(--gold)}
+[data-theme=pixel] :is(#album-title,#make-title){--fit:.56;font-weight:700;letter-spacing:0;line-height:.98;text-shadow:0 4px 0 #5d2b6e}
+[data-theme=pixel] #make-title{color:var(--gold)}
 [data-theme=pixel] #album-year{font:400 14px/1.2 var(--label);letter-spacing:.04em;color:var(--gold)}
 [data-theme=pixel] :is(.track-heading h2,#track-count,.track-number){font:400 13px/1.2 var(--label);letter-spacing:.04em;color:var(--soft)}
 [data-theme=pixel] .track-number{color:var(--muted)}
@@ -1105,7 +1105,7 @@ body[data-theme=vinyl]{background:var(--ground)}
 @keyframes vinyl-sway{25%{rotate:1.6deg}75%{rotate:-1.6deg}}
 
 /* Panels are printed card stock. */
-[data-theme=vinyl] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
+[data-theme=vinyl] :is(#wall-switch,#finder,#album-dialog,#make-dialog,:is(#make-own,#theme-select),#home,#theme-panel,#settings-panel){border:0;background:var(--panel);box-shadow:var(--panel-shadow);backdrop-filter:none}
 /* The big windows are the back of a sleeve, with the ring a record wears into it. */
 [data-theme=vinyl] :is(#album-dialog,#make-dialog){background:radial-gradient(circle closest-side at 74% 46%,#0000 88%,#5a3d200b 92%,#5a3d2012 95%,#0000 98%) 0 0/100% 100% no-repeat,var(--panel);box-shadow:inset 0 0 0 10px var(--panel),inset 0 0 0 11px #1d181433,var(--panel-shadow)}
 [data-theme=vinyl] #wall-switch{padding:6px}
@@ -1114,8 +1114,8 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] #wall-switch button[aria-pressed=true]{color:var(--panel)}
 /* The dock's highlight is a strip of record that slides under the picked tab. */
 [data-theme=vinyl] #wall-switch:before{background:radial-gradient(60% 140% at 30% 0,#ffffff1f,#fff0 70%),var(--groove-strip),var(--vinyl);border-color:#000;box-shadow:0 1px 2px #0006}
-[data-theme=vinyl] :is(#make-title,#explore-title){padding-right:34px}
-[data-theme=vinyl] :is(#album-title,:is(#make-title,#explore-title)){--fit:.38;font-weight:800;text-transform:uppercase;letter-spacing:0;line-height:.88}
+[data-theme=vinyl] #make-title{padding-right:34px}
+[data-theme=vinyl] :is(#album-title,#make-title){--fit:.38;font-weight:800;text-transform:uppercase;letter-spacing:0;line-height:.88}
 [data-theme=vinyl] :is(#album-artist,.make-lede){font-family:var(--body);font-size:clamp(18px,2vw,23px);color:var(--soft)}
 /* Small labels are catalogue print: condensed capitals; the year sits in a stamped box. */
 [data-theme=vinyl] :is(#album-year,.track-heading h2,#track-count,#matches small,#drop-zone span,:is(#hero-own,#hero-explore),:is(#make-own,#theme-select),#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall)),[data-theme=vinyl] #theme-panel #reset-edit{font:700 15px/1.1 var(--label);letter-spacing:.14em;text-transform:uppercase}
@@ -1271,7 +1271,7 @@ body[data-edit~=ground][data-theme=material] .cover{background:color-mix(in okla
 body[data-edit~=ground] #glass-wall{opacity:.46}
 body[data-edit~=ground][data-theme=vinyl] #wall:before{background-blend-mode:normal,normal,soft-light,soft-light}
 /* Panels: the dock and windows that set a shade of their own take the visitor's. */
-body[data-edit~=panel] :is(#wall-switch,.framed,:is(#make-own,#theme-select),#home,#album-dialog,#make-dialog){--panel:inherit}
+body[data-edit~=panel] :is(#wall-switch,:is(#make-own,#theme-select),#home,#album-dialog,#make-dialog){--panel:inherit}
 body[data-edit~=panel]:is([data-theme=material],[data-theme=gallery]) :is(#album-dialog,#make-dialog){background:var(--panel)}
 /* Gallery's and Vinyl's dock letter the picked view in the panel colour on a dark plate; it stays light. */
 body[data-edit~=panel]:is([data-theme=gallery],[data-theme=vinyl]) #wall-switch button[aria-pressed=true]{color:#f3ebd9}
@@ -1282,16 +1282,16 @@ body[data-edit~=panel][data-theme=neon] #theme-editor :is(input,select){backgrou
 /* Small buttons and the picked row are a shade of the panel towards the text. */
 body:is([data-edit~=panel],[data-edit~=ink]){--raised:color-mix(in srgb,var(--ink) 12%,var(--panel))}
 /* Pixel's windows are pictures: the frame stays and the picked colour fills it. */
-body[data-edit~=panel][data-theme=pixel] :is(#wall-switch,.framed,#finder,#album-dialog,#make-dialog,#theme-panel,#settings-panel,#toast,#cover-caption){border-image:var(--skin) 3/9px;
+body[data-edit~=panel][data-theme=pixel] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#theme-panel,#settings-panel,#toast,#cover-caption){border-image:var(--skin) 3/9px;
   background:linear-gradient(var(--panel),var(--panel)) 6px 6px/calc(100% - 12px) calc(100% - 12px) no-repeat border-box}
 /* Text: the softer text follows it, and in Terminal the rules and the glow do too. */
 body[data-edit~=ink]{--soft:color-mix(in srgb,var(--ink) 80%,#0000);--muted:color-mix(in srgb,var(--ink) 60%,#0000)}
 /* Riso poster's blue second ink prints the labels, so it follows too. */
 body[data-edit~=ink][data-theme=riso]{--blue:var(--soft)}
 /* Window titles that keep a colour of their own take the text colour once the panel or text changes. */
-body[data-edit~=ink][data-theme=chrome] :is(#album-title,:is(#make-title,#explore-title)){background:none;color:var(--ink)}
-body:is([data-edit~=panel],[data-edit~=ink])[data-theme=gallery] :is(#album-title,:is(#make-title,#explore-title)){color:var(--ink)}
-body:is([data-edit~=panel],[data-edit~=ink])[data-theme=riso] :is(#album-title,:is(#make-title,#explore-title)){mix-blend-mode:normal}
+body[data-edit~=ink][data-theme=chrome] :is(#album-title,#make-title){background:none;color:var(--ink)}
+body:is([data-edit~=panel],[data-edit~=ink])[data-theme=gallery] :is(#album-title,#make-title){color:var(--ink)}
+body:is([data-edit~=panel],[data-edit~=ink])[data-theme=riso] :is(#album-title,#make-title){mix-blend-mode:normal}
 /* Neon's labels glow in the text colour; Material's chips and Liquid glass's dock letter in it too. */
 body[data-edit~=ink][data-theme=neon] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{color:var(--ink);text-shadow:0 0 8px color-mix(in srgb,var(--pink) 60%,#0000)}
 /* Section headers with a colour of their own (Gallery's red, Pixel's gold, Neon's glow) take the text colour too. */
@@ -1326,7 +1326,7 @@ body[data-edit~=accent][data-theme=gallery] #settings-panel input{--track:linear
 body[data-edit~=accent][data-theme=pixel]{--gold:var(--accent);--hover-line:var(--accent)}
 body[data-edit~=accent][data-theme=vinyl]{--mustard:var(--accent)}
 /* Fonts: the title font sets the window titles and the TheWall link, and the label font the labels and reading text. */
-body[data-edit~=display] :is(#album-title,:is(#make-title,#explore-title),#home){font-family:var(--title)}
+body[data-edit~=display] :is(#album-title,#make-title,#home){font-family:var(--title)}
 body[data-edit~=label]{--body:var(--label)}
 /* A wider label font may need two lines under a slider. */
 body[data-edit~=label] #settings-panel .slider small{white-space:normal;line-height:1.1}

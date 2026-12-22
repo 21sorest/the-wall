@@ -15,13 +15,13 @@ const shareId = /^\/w\/([^/]+)$/.exec(location.pathname)?.[1];
 const linkKey = shareId && /^#key=(\w+)$/.exec(location.hash)?.[1];
 if (linkKey) history.replaceState(null, '', location.pathname);
 if (shareId) addEventListener('hashchange', () => { if (location.hash.startsWith('#key=')) location.reload(); });   // pasted into a tab already on the wall
-// wall.html?sample=<theme> (explore.html) shows the sample wall in that theme. It never reads or writes the visitor's
+// wall.html?sample=<theme> (Explore on the landing page) shows the sample wall in that theme. It never reads or writes the visitor's
 // own wall, theme, settings, edits or keys, and hides what only their own wall has, as a guest page does.
 const sample = page === 'wall' && !shareId && new URLSearchParams(location.search).has('sample');
 let editKeys = {}, ownId = null;
 if (!sample) try { editKeys = JSON.parse(localStorage.getItem('thewall:keys')) || {}; ownId = JSON.parse(localStorage.getItem('thewall:collection'))?.id; } catch {}
 const guest = shareId && ownId !== shareId ? shareId : null;
-if (guest || sample) document.querySelectorAll('#theme-button,#theme-panel,.share' + (sample ? ',.account,#account-note,#my-walls,#new-wall,#sign-in' : '')).forEach(part => part.remove());
+if (guest || sample) document.querySelectorAll('#theme-button,#theme-panel,.share' + (sample ? ',.account,#account-note,#my-walls,#new-wall,#sign-in,#make-own' : '')).forEach(part => part.remove());
 function shuffle(list, random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -1677,15 +1677,14 @@ if (landing) {
     if (notice) showToast(notice);
   }).catch(missing);
 } else if (sample) {
-  // A theme dropdown in plain sight, and TheWall link goes back to the explore page.
+  // Only the dock, a theme dropdown in plain sight, and the link back to the landing page.
   window.setWallTheme(new URLSearchParams(location.search).get('sample'));
   const picker = document.querySelector('#theme-select'), select = picker.querySelector('select'), home = document.querySelector('#home');
   select.append(...window.THEME_ORDER.map(name => new Option(window.THEMES[name].label, name)));
   select.value = window.wallThemeName;
   select.addEventListener('change', () => { window.setWallTheme(select.value); history.replaceState(null, '', '?sample=' + select.value); });
   picker.hidden = false;
-  home.href = 'explore.html';
-  home.textContent = '‹ Explore';
+  home.textContent = '‹ TheWall';
   useWall(null);
   layout();
 } else {
