@@ -86,6 +86,9 @@ body[data-theme=comic] #hero-title{font-size-adjust:cap-height .6}
 [data-theme=comic] #settings-panel input:before{transition:left .16s steps(2)}
 [data-theme=comic] :is(:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),#album-link),[data-theme=comic] #theme-panel #reset-edit{border:2.5px solid var(--ink);border-radius:var(--pill);background:var(--panel);box-shadow:3px 4px 0 var(--ink);font:400 19px/1 var(--comic);letter-spacing:.06em}
 [data-theme=comic] .settings-note{font:400 18px/1.2 var(--label);color:var(--soft)}
+/* Section headers are yellow caption boxes, and the rules are inked lines. */
+[data-theme=comic] #settings-panel{--rule:var(--ink);--rule-h:2.5px}
+[data-theme=comic] #settings-panel .group{padding:3px 7px 2px;border:2px solid var(--ink);background:var(--button);box-shadow:2px 2px 0 var(--ink);color:var(--button-ink);font:400 16px/1 var(--comic);letter-spacing:.06em;text-transform:uppercase}
 /* The slider handle lifts on hover and presses down into its shadow. */
 [data-theme=comic] #settings-panel [type=range]:hover{--thumb-fx:3px 4px 0 var(--ink)}
 [data-theme=comic] #settings-panel [type=range]:active{--thumb-fx:0 0 0 var(--ink)}
@@ -253,6 +256,9 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
 [data-theme=neon] #settings-panel [type=checkbox]:checked:before{box-shadow:0 0 4px #fff,0 0 10px var(--cyan)}
 [data-theme=neon] #settings-panel [type=radio]:checked{filter:drop-shadow(0 0 4px var(--cyan))}
 [data-theme=neon] #settings-panel [type=range]:hover{--thumb-fx:0 0 6px var(--cyan),0 0 18px var(--cyan),inset 0 0 6px var(--cyan)}
+/* Section headers glow cyan, and the rules are thin pink tubes. */
+[data-theme=neon] #settings-panel{--rule:var(--pink);--rule-h:1.5px;--rule-fx:0 0 4px var(--pink),0 0 10px color-mix(in srgb,var(--pink) 50%,#0000)}
+[data-theme=neon] #settings-panel .group{font-size:12px;color:#e6feff;text-shadow:0 0 2px #fff,0 0 8px var(--cyan)}
 /* Close buttons are small cyan tubes, and the home link glows like the signs. */
 [data-theme=neon] :is(#close-album,#close-make){background:#0a0612;border-color:color-mix(in srgb,var(--cyan) 45%,#fff);color:#effdff;box-shadow:0 0 6px var(--cyan)}
 [data-theme=neon] #home{text-shadow:0 0 2px #fff,0 0 8px var(--pink)}
@@ -352,6 +358,9 @@ body[data-theme=neon] #wall-switch button[aria-expanded=true]{color:var(--cyan)}
   --radio:radial-gradient(circle,#0000 0 6px,var(--ink) 6.5px 8.5px,#0000 9px);--radio-on:radial-gradient(circle,var(--orange) 0 4px,#0000 4.5px 6px,var(--ink) 6.5px 8.5px,#0000 9px);--radio-size:18px}
 [data-theme=riso] #settings-panel input:before{transition:none}
 [data-theme=riso] .settings-note{font:500 14px/1.3 var(--label);font-style:normal;color:var(--ink)}
+/* Section headers in the poster type, and the rules printed in black with the orange plate a little off. */
+[data-theme=riso] #settings-panel{--rule:linear-gradient(var(--ink),var(--ink)) 0 0/100% 2.5px no-repeat,linear-gradient(var(--orange),var(--orange)) 3px 3px/100% 2.5px no-repeat;--rule-h:6px}
+[data-theme=riso] #settings-panel .group{font:400 13px/1 var(--display);letter-spacing:.02em}
 [data-theme=riso] #settings-panel [type=range]:hover{--thumb-fx:4px 4px 0 var(--orange)}
 [data-theme=riso] #settings-panel [type=range]:active{--thumb-fx:0 0 0 var(--orange)}
 
@@ -453,6 +462,9 @@ body[data-theme=glass]{background:#0b0d16}
   --radio:radial-gradient(circle,#0000 0 7.5px,#ffffff8c 8px 9.5px,#0000 10px);--radio-on:radial-gradient(circle,#1b1e2a 0 3.5px,#fff 4px 9px,#0000 9.5px);--radio-size:19px}
 [data-theme=glass] #settings-panel input:before{transition:left .4s cubic-bezier(.3,1.25,.5,1)}
 [data-theme=glass] .settings-note{font:400 14px/1.3 var(--label);font-style:normal}
+/* Section headers are bold titles, and the rules are an etched line with light under it. */
+[data-theme=glass] #settings-panel{--rule:linear-gradient(#0000004d,#0000004d) 0 0/100% 1px no-repeat,linear-gradient(#ffffff38,#ffffff38) 0 1px/100% 1px no-repeat;--rule-h:2px}
+[data-theme=glass] #settings-panel .group{font:700 17px/1.1 var(--display);letter-spacing:-.01em}
 /* A held handle stretches into a capsule, as on iOS. */
 [data-theme=glass] #settings-panel [type=range]:active{--thumb-w:34px;--thumb-r:11px}
 
@@ -565,6 +577,9 @@ body[data-theme=material] #wall-switch button[aria-expanded=true]{color:var(--pr
 [data-theme=material] #settings-panel [type=checkbox]:checked{box-shadow:none}
 [data-theme=material] #settings-panel input:before{transition:left .3s cubic-bezier(.2,0,0,1),width .3s cubic-bezier(.2,0,0,1),height .3s cubic-bezier(.2,0,0,1)}
 [data-theme=material] .settings-note{font:400 14px/1.4 var(--label);font-style:normal}
+/* Section headers are primary-coloured subheads, and the rules are outline dividers. */
+[data-theme=material] #settings-panel{--rule:var(--line)}
+[data-theme=material] #settings-panel .group{font:500 14px/1.43 var(--label);letter-spacing:.01em;color:var(--primary)}
 /* Pressed, the slider's handle narrows and the switch's knob grows. */
 [data-theme=material] #settings-panel [type=range]:active{--thumb-w:2px}
 [data-theme=material] #settings-panel [type=checkbox]:active{--knob-size:22px;--knob-on-size:22px}
@@ -665,6 +680,9 @@ body[data-theme=terminal],[data-theme=terminal] :is(#album-dialog,#make-dialog,#
 [data-theme=terminal] :is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall),[data-theme=terminal] #theme-panel #reset-edit{border-radius:0;border-color:var(--ink);background:none}
 [data-theme=terminal] :is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall):before,[data-theme=terminal] #theme-panel #reset-edit:before{content:"> "}
 [data-theme=terminal] .settings-note{font:500 13px/1.4 var(--label);font-style:normal;color:var(--soft)}
+/* Section headers in reverse video, and the rules dashed. */
+[data-theme=terminal] #settings-panel{--rule:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ink) 60%,#0000) 0 6px,#0000 6px 10px);--rule-h:2px}
+[data-theme=terminal] #settings-panel .group{padding:3px 6px 2px;background:var(--ink);color:var(--panel);text-shadow:none;font:600 12px/1 var(--label);letter-spacing:.1em}
 [data-theme=terminal] #settings-panel [type=range]:is(:hover,:active){--thumb:#b8ffc9;--thumb-fx:0 0 8px #3dff6ecc,0 0 22px #3dff6e66}
 [data-theme=terminal] .no-match{font:500 15px/1.4 var(--label);font-style:normal}
 
@@ -792,6 +810,9 @@ body[data-theme=gallery]:before{content:"";position:fixed;inset:0;z-index:0;poin
   --radio:radial-gradient(circle,#0000 0 6px,#b48a3e 6.5px 8px,#0000 8.5px);--radio-on:radial-gradient(circle,var(--red) 0 3.5px,#0000 4px 6px,#b48a3e 6.5px 8px,#0000 8.5px);--radio-size:17px}
 [data-theme=gallery] #settings-panel input:before{transition:left .35s cubic-bezier(.25,.6,.3,1)}
 [data-theme=gallery] .settings-note{font:italic 400 16px/1.3 var(--body)}
+/* Section headers in engraved capitals, and the rules a double gilt line. */
+[data-theme=gallery] #settings-panel{--rule:linear-gradient(#b48a3e,#b48a3e) 0 0/100% 1px no-repeat,linear-gradient(#b48a3e,#b48a3e) 0 3px/100% 1px no-repeat;--rule-h:4px}
+[data-theme=gallery] #settings-panel .group{font:600 13px/1 var(--caps);letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
 [data-theme=gallery] #settings-panel [type=range]:is(:hover,:active){--thumb-fx:0 0 0 1px #5a3d12,0 4px 8px #12040599}
 
 /* The toast is a wall label too; it lowers into place. */
@@ -937,6 +958,9 @@ body[data-theme=pixel]:after{will-change:opacity;-webkit-mask:linear-gradient(#0
   --radio:linear-gradient(var(--panel),var(--panel)) center/10px 10px no-repeat,var(--soft);--radio-on:var(--pointer) center/12px 16px no-repeat;--radio-size:16px;--radio-r:0}
 [data-theme=pixel] #settings-panel input:before{transition:left .15s steps(3)}
 [data-theme=pixel] .settings-note{font:400 16px/1.3 var(--display);font-style:normal}
+/* Section headers in gold, and the rules a groove cut in the window, dark over light. */
+[data-theme=pixel] #settings-panel{--rule:linear-gradient(var(--night),var(--night)) 0 0/100% 2px no-repeat,linear-gradient(var(--muted),var(--muted)) 0 2px/100% 2px no-repeat;--rule-h:4px}
+[data-theme=pixel] #settings-panel .group{font-size:12px;color:var(--gold)}
 /* The handle rises on hover and sinks into its shadow when pressed, like the buttons. */
 [data-theme=pixel] #settings-panel [type=range]:hover{--thumb-fx:0 5px 0 #0e0c20aa}
 [data-theme=pixel] #settings-panel [type=range]:active{--thumb-fx:none}
@@ -1188,6 +1212,9 @@ body[data-theme=vinyl]{background:var(--ground)}
 [data-theme=vinyl] #settings-panel input:before{transition:left .4s cubic-bezier(.2,.7,.2,1),rotate .4s cubic-bezier(.2,.7,.2,1)}
 [data-theme=vinyl] #settings-panel [type=checkbox]:checked:before{rotate:200deg}
 [data-theme=vinyl] .settings-note{font:italic 400 15px/1.3 var(--body)}
+/* Section headers are dark sleeve stickers, and the rules a strip of record groove. */
+[data-theme=vinyl] #settings-panel{--rule:var(--groove-strip),var(--vinyl);--rule-h:4px}
+[data-theme=vinyl] #settings-panel .group{padding:4px 9px 3px;border-radius:999px;background:var(--ink);color:var(--panel);font:800 13px/1 var(--display);letter-spacing:.18em}
 [data-theme=vinyl] #settings-panel [type=range]:is(:hover,:active){--thumb-fx:0 3px 7px #24160c99}
 [data-theme=vinyl] :is(#make-status,#show-sample){font:400 15px/1.5 var(--body);letter-spacing:0}
 
@@ -1267,6 +1294,9 @@ body:is([data-edit~=panel],[data-edit~=ink])[data-theme=gallery] :is(#album-titl
 body:is([data-edit~=panel],[data-edit~=ink])[data-theme=riso] :is(#album-title,#make-title){mix-blend-mode:normal}
 /* Neon's labels glow in the text colour; Material's chips and Liquid glass's dock letter in it too. */
 body[data-edit~=ink][data-theme=neon] :is(#settings-panel :is(.slider,.choice),#theme-editor .knob)>span{color:var(--ink);text-shadow:0 0 8px color-mix(in srgb,var(--pink) 60%,#0000)}
+/* Section headers with a colour of their own (Gallery's red, Pixel's gold, Neon's glow) take the text colour too. */
+body:is([data-edit~=panel],[data-edit~=ink]):is([data-theme=gallery],[data-theme=pixel]) #settings-panel .group{color:var(--ink)}
+body[data-edit~=ink][data-theme=neon] #settings-panel .group{color:var(--ink);text-shadow:0 0 8px color-mix(in srgb,var(--cyan) 60%,#0000)}
 body[data-edit~=ink][data-theme=material]{--on-primary-container:var(--ink);--on-secondary-container:var(--ink)}
 body[data-edit~=ink][data-theme=glass] #wall-switch button{color:var(--soft)}
 body[data-edit~=ink][data-theme=glass] #wall-switch button[aria-pressed=true]{color:var(--ink)}

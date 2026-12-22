@@ -196,7 +196,7 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
    switch: --sw-off, --sw-on, --sw-w, --sw-h, --sw-r, --sw-fx, --knob, --knob-on, --knob-size, --knob-on-size, --knob-r, --knob-fx.
    radio: --radio, --radio-on, --radio-size, --radio-r. */
 #settings-panel{width:min(380px,calc(100vw - 24px));padding:0;font:15px var(--body)}
-#settings-panel .settings{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px 18px;align-items:center;max-height:calc(100svh - 104px);overflow:auto;padding:14px 16px 16px;overscroll-behavior:contain}
+#settings-panel .settings{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:8px 18px;align-items:center;max-height:calc(100svh - 104px);overflow:auto;padding:14px 16px 16px;overscroll-behavior:contain;container-type:inline-size}
 #settings-panel .settings>*{grid-column:1/-1}
 #settings-panel .settings>[hidden]{display:none}
 #settings-panel :is(.slider,.choice){display:grid;grid-template-columns:subgrid;align-items:center;row-gap:1px}
@@ -206,7 +206,14 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #settings-panel .slider small{grid-row:2;grid-column:2;white-space:nowrap}
 #settings-panel .slider small:last-child{grid-column:3;justify-self:end}
 :is(#settings-panel .group,#editor-title){color:var(--ink)}
-#settings-panel .settings>.group:not(:first-child),#settings-panel .share:not([hidden])~.views{margin-top:10px;padding-top:10px;border-top:1px solid var(--line-faint)}
+#settings-panel .group{justify-self:start;font-size:12px;letter-spacing:.16em}
+/* Sections get more room than rows, and a rule each theme draws its own way: --rule is its background, --rule-h its height,
+   --rule-fx a shadow. Share and Account are set further apart, by a rule across the whole panel. A header can be narrower
+   than the panel, so the rule takes its width from the panel (cqw). The rule sits in the margin, clear of a header's own box. */
+#settings-panel .settings>.group:not(:first-child),#settings-panel .share:not([hidden])~.views{position:relative;margin-top:24px}
+#settings-panel :is(.settings>.group:not(:first-child),.share:not([hidden])~.views):before{content:"";position:absolute;top:-16px;left:0;width:100cqw;height:var(--rule-h,1px);background:var(--rule,var(--line));box-shadow:var(--rule-fx,none);pointer-events:none}
+#settings-panel :is(.share:not([hidden])~.views,.account){margin-top:36px}
+#settings-panel :is(.share:not([hidden])~.views,.account):before{top:-20px;left:-16px;width:calc(100cqw + 32px)}
 #settings-panel .views{margin-bottom:-4px}
 #settings-panel .views label{cursor:pointer}
 #settings-panel :is(.slider:has(:disabled),.choice :disabled){opacity:.45}
@@ -221,7 +228,7 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #my-walls button{grid-area:1/2/3;align-self:center;padding:4px 0;border:0;background:none;color:var(--ink);font:inherit;text-decoration:underline 1px;text-underline-offset:3px;cursor:pointer}
 #my-walls button:disabled{opacity:.45;cursor:default}
 #toast.missing{bottom:50%}   /* a share link to a wall that isn't there (app.js) */
-#settings-panel :is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall){margin:12px auto 0;cursor:pointer}
+#settings-panel :is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall){margin:8px auto 0;cursor:pointer}
 /* The editor's Reset is the same pill as the settings one. It carries one more id than :is(#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall)
    in every rule, to outrank the #theme-panel button row rules. */
 #theme-panel #theme-editor #reset-edit{margin:6px auto}
@@ -238,6 +245,10 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #settings-panel [type=range]:focus-visible{outline:0}
 #settings-panel [type=range]:focus-visible::-webkit-slider-thumb{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset,2px)}
 #settings-panel [type=range]:focus-visible::-moz-range-thumb{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset,2px)}
+/* Chrome's rule is a polished bar that catches the light in the middle. */
+[data-theme=chrome] #settings-panel{--rule:linear-gradient(90deg,#0000,#5c606b 15%,#e0e4ef 50%,#5c606b 85%,#0000)}
+/* Chrome's small handle leaves room to tuck a slider's end names up under it. */
+[data-theme=chrome] #settings-panel .slider small{margin-top:-3px}
 [data-theme=chrome] #settings-panel [type=range]:is(:hover,:active){--thumb-fx:0 0 0 1px #000,0 2px 6px #000b,0 0 0 5px #ffffff1f}
 #settings-panel [type=range]::-webkit-slider-runnable-track{height:var(--track-h);border-radius:var(--track-r);background:var(--track);box-shadow:var(--track-fx)}
 #settings-panel [type=range]::-moz-range-track{height:var(--track-h);border-radius:var(--track-r);background:var(--track);box-shadow:var(--track-fx)}
