@@ -418,7 +418,7 @@ function paint() {
 }
 function tick(time) {
   frame = 0;
-  if (albumDialog.open || makeDialog.open) { previousTime = 0; return; }   // closing either one wakes the loop again
+  if (windowOpen()) { previousTime = 0; return; }   // closing either one wakes the loop again
   const elapsed = previousTime ? Math.min(120,time - previousTime) : 16.67;
   previousTime = time;
   let moving = false;
@@ -710,7 +710,7 @@ for (const list of [finder, document.querySelector('#theme-panel')]) list?.addEv
   stops[at + step].focus();
 });
 document.addEventListener('keydown',event=>{
-  if (albumDialog.open || makeDialog.open) return;
+  if (windowOpen()) return;
   if (event.key === '/' && finder.hidden) {event.preventDefault();openFinder();}
   if (event.key === 'Escape' && !finder.hidden) {closeFinder();findButton.focus();}
 });
@@ -720,6 +720,8 @@ document.addEventListener('pointerdown',event=>{
 
 // ---------- Make your own: import a Spotify playlist CSV ----------
 const makeDialog = document.querySelector('#make-dialog');
+const storyDialog = document.querySelector('#story-dialog');   // wall page only
+const windows = [albumDialog, makeDialog, storyDialog].filter(Boolean), windowOpen = () => windows.some(dialog => dialog.open);
 const makeButton = document.querySelector('#make-own');
 const dropZone = document.querySelector('#drop-zone');
 const fileInput = document.querySelector('#csv-file');
@@ -864,6 +866,7 @@ function openMake(origin) {
   closePanels();
   sampleButton.textContent = sampleLabel;
   if (albumDialog.open) albumDialog.close();
+  storyDialog?.close();
   closeFinder();
   pointer = null; clearHover();
   setStatus('');
@@ -968,6 +971,52 @@ copyButton?.addEventListener('click', () => Promise.resolve().then(() => navigat
 copyEdit?.addEventListener('click', () => Promise.resolve().then(() => navigator.clipboard.writeText(editLink())).then(
   () => { copyEdit.textContent = 'Copied'; }, () => { copyEdit.textContent = 'Select the link to copy it'; editNote.textContent = editLink(); }));
 
+// ---------- Share to a story (wall page) ----------
+// story.js draws the wall as two 1080x1920 pictures, in this browser. They are drawn when the window opens, since a
+// phone only shows its share sheet straight after a press.
+const storyNote = document.querySelector('#story-note'), storyPicks = document.querySelectorAll('#story-picks button'), copyStory = document.querySelector('#copy-story');
+let storyRun = 0;
+const canShareFile = file => coarsePointer.matches && !!navigator.canShare?.({files: [file]});
+async function openStory(from) {
+  const run = ++storyRun, albums = ownWall.albums;
+  document.querySelector('#settings-button').focus();   // closing the window gives focus back to it, since the panel has gone
+  closePanels();
+  pointer = null; clearHover();
+  storyNote.textContent = 'Drawing your wall…';
+  copyStory.textContent = 'Copy link';
+  for (const pick of storyPicks) {
+    const picture = pick.querySelector('img');
+    URL.revokeObjectURL(picture.src);
+    picture.removeAttribute('src');
+    pick.disabled = true;
+  }
+  openWindow(storyDialog, from);
+  try {
+    const {storyCard} = await import('./story.js');
+    for (const pick of storyPicks) {
+      const card = await storyCard(pick.value, albums), blob = await new Promise(done => card.toBlob(done, 'image/jpeg', .92));
+      if (run !== storyRun) return;
+      pick.file = new File([blob], 'my-wall.jpg', {type: 'image/jpeg'});
+      pick.querySelector('img').src = URL.createObjectURL(blob);
+      pick.disabled = false;
+    }
+    storyNote.textContent = canShareFile(storyPicks[0].file) ? 'Tap a picture to share it.' : 'Pick a picture to download it.';
+  } catch {
+    if (run === storyRun) storyNote.textContent = "Couldn't draw your wall. Check your connection, then try again.";
+  }
+}
+document.querySelector('#share-story')?.addEventListener('click', event => openStory(event.currentTarget.getBoundingClientRect()));
+document.querySelector('#close-story')?.addEventListener('click', () => closeWindow(storyDialog));
+for (const pick of storyPicks) pick.addEventListener('click', async () => {
+  if (canShareFile(pick.file)) try { return await navigator.share({files: [pick.file]}); } catch (error) { if (error.name === 'AbortError') return; }   // closed the share sheet
+  Object.assign(document.createElement('a'), {href: pick.querySelector('img').src, download: pick.file.name}).click();
+});
+// A wall that isn't saved has no link of its own, so this copies the site's.
+copyStory?.addEventListener('click', () => {
+  const link = ownWall?.id ? shareLink() : location.origin;
+  Promise.resolve().then(() => navigator.clipboard.writeText(link)).then(() => { copyStory.textContent = 'Copied'; }, () => { copyStory.textContent = link.replace(/^https?:\/\//, ''); });
+});
+
 // ---------- Sign in with Google (wall page, optional) ----------
 // /api/me says who is signed in and lists their walls, and gives the account every wall this browser holds
 // an edit key for (worker.js). Only a browser that pressed Sign in asks, so other visits cost the Worker nothing.
@@ -1035,7 +1084,7 @@ if (signButton) addEventListener('pageshow', () => { signButton.disabled = false
 
 makeButton?.addEventListener('click', () => openMake(makeButton));
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
-for (const dialog of [albumDialog, makeDialog]) {
+for (const dialog of windows) {
   dialog.addEventListener('close', wake);
   // A press outside the window closes it; one on its own padding does not.
   dialog.addEventListener('click', event => {
@@ -1148,7 +1197,7 @@ document.addEventListener('pointerdown', ({clientX: x, clientY: y, target}) => {
   closePanels(dockPanels.find(panel => panel.contains(target) || panel.opener.contains(target)));
 });
 document.addEventListener('keydown', event => {
-  if (albumDialog.open || makeDialog.open) return;
+  if (windowOpen()) return;
   const open = dockPanels.find(panel => !panel.hidden);
   if (event.key !== 'Escape' || !open) return;
   // In the theme editor, Escape goes back to the theme list first.
@@ -1453,7 +1502,7 @@ function scheduleCycle() {
   if (reducedMotion.matches || pinned) return;   // the still version keeps one theme
   cycleBar(document.querySelector('#theme-dots [aria-pressed=true]'),CYCLE_MS);
   cycleTimer = setTimeout(() => {
-    if (!document.hidden && !albumDialog.open && !makeDialog.open && !reducedMotion.matches && !document.querySelector('#theme-dots.open')) {
+    if (!document.hidden && !windowOpen() && !reducedMotion.matches && !document.querySelector('#theme-dots.open')) {
       const order = window.THEME_ORDER;
       cycleTheme(order[(order.indexOf(window.wallThemeName) + 1) % order.length]);
     }
@@ -1486,7 +1535,7 @@ if (landing) {
   const ownLink = document.querySelector('#hero-own');
   if (ownLink) ownLink.hidden = !readSaved();
   // After a window closes, the next theme waits a full interval.
-  for (const dialog of [albumDialog, makeDialog]) dialog.addEventListener('close', scheduleCycle);
+  for (const dialog of windows) dialog.addEventListener('close', scheduleCycle);
   reducedMotion.addEventListener('change', scheduleCycle);
 }
 
@@ -1632,7 +1681,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#sign-in,#new-wall,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#share-story,#copy-story,#sign-in,#new-wall,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
@@ -1711,7 +1760,7 @@ function tintSoon(ms = 250) {
 }
 function tintFromWall() {
   if (landing && !reducedMotion.matches) tintSoon(4000);
-  if (albumDialog.open || makeDialog.open) return;
+  if (windowOpen()) return;
   // Still under a finger, or panning too fast to rest on a cover: look again shortly.
   if (drag || Math.hypot(targetX - cameraX,targetY - cameraY) > 8) { tintSoon(); return; }
   if (pointer && !landing) { tintFrom(items[cellItems[hoverIndex]]); return; }

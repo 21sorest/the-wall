@@ -267,6 +267,8 @@
     const cta = document.querySelector('#hero-cta');
     if (cta) ring(cta, 3.2);
     ring(document.querySelector('#toast'), 3.2, true);
+    const story = document.querySelector('#story-dialog');
+    if (story) ring(story, 5);
   }
   build();
   document.addEventListener('themechange', () => { build(); for (const r of rings) r.dirty = true; wake(); });
