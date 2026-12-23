@@ -21,7 +21,7 @@ const sample = page === 'wall' && !shareId && new URLSearchParams(location.searc
 let editKeys = {}, ownId = null;
 if (!sample) try { editKeys = JSON.parse(localStorage.getItem('thewall:keys')) || {}; ownId = JSON.parse(localStorage.getItem('thewall:collection'))?.id; } catch {}
 const guest = shareId && ownId !== shareId ? shareId : null;
-if (guest || sample) document.querySelectorAll('#theme-button,#theme-panel,.share' + (sample ? ',.account,#account-note,#my-walls,#new-wall,#sign-in,#make-own' : '')).forEach(part => part.remove());
+if (guest || sample) document.querySelectorAll('#theme-panel,.share' + (sample ? ',.account,#account-note,#my-walls,#new-wall,#sign-in,#make-own' : ',#theme-button')).forEach(part => part.remove());
 function shuffle(list, random = Math.random) {
   for (let i = list.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -1863,6 +1863,13 @@ if (landing) {
   home.before(dots);
   home.textContent = 'Home';
   themeDots(name => history.replaceState(null, '', '?sample=' + name));
+  // Colours and fonts are for a wall of your own, so the palette button leads to making one.
+  const palette = document.querySelector('#theme-button');
+  palette.title = 'Edit colours and fonts';
+  palette.removeAttribute('aria-expanded');
+  for (const [name, value] of [['aria-label', palette.title], ['aria-haspopup', 'dialog'], ['aria-controls', 'make-dialog']]) palette.setAttribute(name, value);
+  palette.addEventListener('click', () => openMake(palette));
+  makeDialog.querySelector('.make-lede').prepend('Make your own wall to change its colours and fonts. ');
   useWall(null);
   layout();
 } else {
