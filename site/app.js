@@ -979,7 +979,7 @@ copyEdit?.addEventListener('click', () => Promise.resolve().then(() => navigator
   () => { copyEdit.textContent = 'Copied'; }, () => { copyEdit.textContent = 'Select the link to copy it'; editNote.textContent = editLink(); }));
 
 // ---------- Share to a story (wall page) ----------
-// story.js draws the wall as two 1080x1920 pictures, in this browser. They are drawn when the window opens, since a
+// story.js draws the wall as two 1080x1920 pictures and a video, in this browser. They are drawn when the window opens, since a
 // phone only shows its share sheet straight after a press.
 const storyNote = document.querySelector('#story-note'), storyPicks = document.querySelectorAll('#story-picks button'), copyStory = document.querySelector('#copy-story');
 let storyRun = 0;
@@ -991,23 +991,45 @@ async function openStory(from) {
   pointer = null; clearHover();
   storyNote.textContent = 'Drawing your wall…';
   copyStory.textContent = 'Copy link';
+  const pictures = [...storyPicks], film = pictures.pop();
   for (const pick of storyPicks) {
-    const picture = pick.querySelector('img');
+    const picture = pick.firstElementChild;
     URL.revokeObjectURL(picture.src);
     picture.removeAttribute('src');
     pick.disabled = true;
   }
+  film.lastChild.data = 'Video';
+  film.hidden = !window.VideoEncoder;
   openWindow(storyDialog, from);
   try {
-    const {storyCard} = await import('./story.js');
-    for (const pick of storyPicks) {
+    const {storyCard, storyVideo, canFilm} = await import('./story.js');
+    film.hidden = !await canFilm();
+    for (const pick of pictures) {
       const card = await storyCard(pick.value, albums), blob = await new Promise(done => card.toBlob(done, 'image/jpeg', .92));
       if (run !== storyRun) return;
       pick.file = new File([blob], 'my-wall.jpg', {type: 'image/jpeg'});
       pick.querySelector('img').src = URL.createObjectURL(blob);
       pick.disabled = false;
     }
-    storyNote.textContent = canShareFile(storyPicks[0].file) ? 'Tap a picture to share it.' : 'Pick a picture to download it.';
+    storyNote.textContent = canShareFile(storyPicks[0].file) ? 'Tap one to share it.' : 'Pick one to download it.';
+    if (film.hidden) return;
+    const stopped = () => run !== storyRun || !storyDialog.open;
+    try {
+      const blob = await storyVideo(albums, share => {
+        if (stopped()) throw new Error('Closed');
+        film.lastChild.data = `Video ${Math.floor(share * 100)}%`;
+      });
+      if (stopped()) return;
+      film.file = new File([blob], 'my-wall.mp4', {type: 'video/mp4'});
+      film.firstElementChild.autoplay = !reducedMotion.matches;
+      film.firstElementChild.src = URL.createObjectURL(blob) + (reducedMotion.matches ? '#t=8' : '');
+      film.lastChild.data = 'Video';
+      film.disabled = false;
+    } catch {
+      if (stopped()) return;
+      film.hidden = true;
+      storyNote.textContent += " The video didn't work in this browser.";
+    }
   } catch {
     if (run === storyRun) storyNote.textContent = "Couldn't draw your wall. Check your connection, then try again.";
   }
@@ -1016,7 +1038,7 @@ document.querySelector('#share-story')?.addEventListener('click', event => openS
 document.querySelector('#close-story')?.addEventListener('click', () => closeWindow(storyDialog));
 for (const pick of storyPicks) pick.addEventListener('click', async () => {
   if (canShareFile(pick.file)) try { return await navigator.share({files: [pick.file]}); } catch (error) { if (error.name === 'AbortError') return; }   // closed the share sheet
-  Object.assign(document.createElement('a'), {href: pick.querySelector('img').src, download: pick.file.name}).click();
+  Object.assign(document.createElement('a'), {href: pick.firstElementChild.src, download: pick.file.name}).click();
 });
 // A wall that isn't saved has no link of its own, so this copies the site's.
 copyStory?.addEventListener('click', () => {

@@ -335,10 +335,11 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 :is(#get-csv,#hero-cta):hover{filter:brightness(1.08)}
 /* Share to a story: two pictures to press, the same height while they are drawn, and small enough that Copy link shows below them. */
 #story-title{padding-right:34px}
-#story-picks{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:clamp(240px,calc((100svh - 480px)*1.125 + 18px),100%);margin:0 auto 20px}
+#story-picks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,max(111px,calc((100svh - 480px)*.5625)));justify-content:center;gap:14px;margin:0 auto 20px}
+#story-picks button[hidden]{display:none}
 #story-picks button{display:grid;gap:10px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;font:500 13px/1.2 var(--label)}
 #story-picks button:disabled{cursor:default}
-#story-picks img{display:block;width:100%;aspect-ratio:9/16;background:var(--raised);box-shadow:0 6px 18px #0005}
+#story-picks :is(img,video){display:block;width:100%;aspect-ratio:9/16;background:var(--raised);box-shadow:0 6px 18px #0005}
 #story-dialog #copy-story{margin:16px auto 0;cursor:pointer}
 /* Pressed buttons give way a little; themes.css gives each theme its own press. */
 :is(#hero-cta,#get-csv,#make-own,#album-link,:is(#reset-settings,#save-wall,#copy-link,#copy-edit,#share-story,#copy-story,#sign-in,#new-wall),#wall-switch button,#close-album,#close-make,#close-story,#theme-dots button),#theme-panel #reset-edit{transition:scale .1s,translate .06s,box-shadow .06s}
