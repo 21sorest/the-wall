@@ -382,7 +382,7 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
 #hero-actions{position:fixed;left:50%;top:calc(50% + 64px);z-index:251;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
 #hero-cta{position:relative;padding:18px 30px;font-size:14px;box-shadow:0 12px 40px #0008}
 /* A pill of the theme's panel colour keeps the link readable over the covers. */
-:is(#hero-own,#hero-explore){padding:10px 16px;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 80%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--soft);font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
+:is(#hero-own,#hero-explore){padding:10px 16px;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) var(--solid,80%),transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--soft);font:500 12px/1 var(--label);letter-spacing:.14em;text-transform:uppercase;text-decoration:none}
 :is(#hero-own,#hero-explore):hover{color:var(--ink)}
 /* Phones have no room for it, and on an iPhone every browser runs on the same engine. */
 #browser-note{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:251;margin:0;padding:6px 10px;border-radius:var(--pill);background:var(--panel);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--soft);font:400 11px/1.2 var(--body);pointer-events:none}
@@ -397,7 +397,7 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
 #theme-dots [aria-pressed=true]:before{content:"";order:1;width:5px;height:5px;margin:0 3px 3px auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg}
 #theme-dots.open [aria-pressed=true]{order:-1}
 #theme-dots.open [aria-pressed=true]:before{rotate:225deg;margin-bottom:-2px}
-#theme-dots button{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border:1px solid transparent;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) 70%,transparent);color:var(--soft);cursor:pointer;letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px);
+#theme-dots button{position:relative;overflow:hidden;flex:none;display:flex;align-items:center;gap:8px;padding:7px 12px 7px 7px;border:1px solid transparent;border-radius:var(--pill);background:color-mix(in srgb,var(--panel) var(--solid,70%),transparent);color:var(--soft);cursor:pointer;letter-spacing:.1em;text-transform:uppercase;backdrop-filter:blur(10px);
   font:500 12px/1 'Geist Mono',ui-monospace,monospace}   /* one font in every theme, so the row keeps its width */
 #theme-dots button:hover{color:var(--ink);border-color:var(--line)}
 #theme-dots button[aria-pressed=true]{color:var(--ink);border-color:var(--hover-line)}

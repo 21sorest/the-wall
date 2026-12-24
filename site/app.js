@@ -4,6 +4,10 @@ const albumDialog = document.querySelector('#album-dialog');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 const coarsePointer = matchMedia('(pointer: coarse)');
+// Phones, weaker computers, and Firefox and Safari get lighter effects (body[data-lite], end of themes.css).
+// Only Chromium has userAgentData.
+const lite = coarsePointer.matches || !navigator.userAgentData || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
+document.body.toggleAttribute('data-lite', lite);
 // index.html is the landing page (sample wall, cycling themes); wall.html shows a wall.
 const page = document.body.dataset.page || 'wall';
 const landing = page === 'landing';

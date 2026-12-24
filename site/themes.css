@@ -384,10 +384,12 @@ body[data-theme=glass]{background:#0b0d16}
 [data-theme=glass] #viewport{z-index:1}
 /* Covers are rounded like app icons, each under a pane of glass: light catches
    the top rim and a sheen runs across the upper corner. They spring up when hovered. */
-[data-theme=glass] .cover{background:none;border-radius:13%;overflow:hidden;box-shadow:0 8px 22px #0009;transition:transform .32s cubic-bezier(.3,1.55,.45,1),box-shadow .3s;
+[data-theme=glass] .cover{background:none;border-radius:13%;box-shadow:0 8px 22px #0009;transition:transform .32s cubic-bezier(.3,1.55,.45,1),box-shadow .3s;
   /* app.js tilts the hovered cover away from the pointer, like a tvOS icon. */
   transform:translate3d(var(--dx,0px),var(--dy,0px),0) perspective(600px) rotateX(var(--tilt-y,0deg)) rotateY(var(--tilt-x,0deg)) scale(var(--scale,1))}
-[data-theme=glass] .cover>img{border-radius:inherit}
+/* The picture is rounded itself. Clipping each cover instead costs Chromium a mask per cover, so only one still loading is clipped, for its light. */
+[data-theme=glass] :is(.cover>img,.artist-collage){border-radius:inherit}
+[data-theme=glass] .artist-collage{overflow:hidden}
 [data-theme=glass] .cover:before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;
   background:radial-gradient(55% 55% at var(--sheen-x,30%) var(--sheen-y,15%),#ffffff45,#fff0 70%),linear-gradient(155deg,#ffffff47,#ffffff0d 32%,#fff0 50%,#ffffff12);
   box-shadow:inset 0 1.5px 0 #ffffffb3,inset 0 0 0 1px #ffffff2e,inset 0 -1px 0 #ffffff1f}
@@ -442,7 +444,7 @@ body[data-theme=glass]{background:#0b0d16}
 [data-theme=glass] .cover.missing{background:#ffffff14}
 /* A cover still loading is frosted glass with a soft light sliding across it; app.js
    then brings the picture into focus. */
-[data-theme=glass] .cover.loading{background:#ffffff14}
+[data-theme=glass] .cover.loading{background:#ffffff14;overflow:hidden}
 [data-theme=glass] .cover.loading:not(.arriving):after{opacity:1;transform:none;transition:none;translate:-100% 0;background:linear-gradient(115deg,#fff0 30%,#ffffff2e 50%,#fff0 70%)}
 [data-theme=glass] .cover.loading:not(.off,.arriving):after{animation:glass-frost 2.6s calc(.3s + var(--lag)) cubic-bezier(.4,0,.2,1) infinite}
 @keyframes glass-frost{70%,100%{translate:100% 0}}
@@ -1379,3 +1381,16 @@ body[data-edit~=label] #settings-panel .slider small:last-child{text-align:end}
   [data-theme=material] :is(.cover>img,.artist-collage),[data-theme=riso] .cover>:is(img,.artist-collage),.cover:before,:is(#hero-cta,#get-csv,#make-own):after{transition:none!important}
   .cover:before,.cover:after,#drop-zone,#viewport:before,#cover-caption:after,:is(#finder,#theme-panel,#settings-panel,#toast){animation:none!important}
 }
+
+/* ---------- Lighter effects for phones, weaker computers, Firefox and Safari (lite in app.js) ----------
+   Blurring what is behind a panel is redone every frame the wall moves, so panels are more solid instead. */
+body[data-lite] :is(#wall-switch,#finder,#album-dialog,#make-dialog,#story-dialog,#make-own,#home,#theme-panel,#settings-panel,#toast,#hero-cta,#hero-own,#hero-explore,#theme-dots button,#cover-caption,#glass-drop,.glass-fill){-webkit-backdrop-filter:none;backdrop-filter:none}
+body[data-lite]{--solid:95%}   /* the theme list and the links under the headline (style.css) */
+body[data-lite][data-theme=glass]{--panel:#1b1e2af0}
+body[data-lite][data-theme=glass]:not([data-edit~=panel]) :is(#album-dialog,#make-dialog,#story-dialog){--panel:#161924f5}
+body[data-lite][data-theme=glass] #hero-cta{--panel:#414658f0}
+body[data-lite][data-theme=glass] :is(#theme-dots button,#hero-own,#hero-explore){background:#2a2e3df0}
+body[data-lite][data-theme=glass] #theme-dots button[aria-pressed=true]{background:#434858f5}
+/* Neon: a filter on every picture, and a page glow that never rests. */
+body[data-lite][data-theme=neon] .cover>img{filter:none}
+body[data-lite][data-theme=neon]:before{animation:none}

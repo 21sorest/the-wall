@@ -125,11 +125,11 @@
       wheels = [wheel(side, 95 * vmin, 95 * vmin, 0, ['#ff5f8f', '#ffb347', '#ffe26a', '#4fe3c1', '#3d8bff', '#9b5cff', '#ff5f8f'], 70, 1.2),
         wheel(side, 60 * vmin, 80 * vmin, .5, ['#3d8bff', '#ff5f8f', '#ffe26a', '#3d8bff'], 60, 1)];
     }
-    const t = reducedMotion.matches ? 0 : now / 1000;
+    const still = reducedMotion.matches || lite, t = still ? 0 : now / 1000;
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, 512, 512);
     turn(wheels[0], t / 40 * 2 * Math.PI, .75, 'source-over');
     turn(wheels[1], -t / 26 * 2 * Math.PI, .55, 'screen');
-    if (!reducedMotion.matches) paperFrame = requestAnimationFrame(drawPaper);
+    if (!still) paperFrame = requestAnimationFrame(drawPaper);
   };
   const wakePaper = () => { if (!paperFrame) paperFrame = requestAnimationFrame(drawPaper); };
   document.addEventListener('themechange', wakePaper);
