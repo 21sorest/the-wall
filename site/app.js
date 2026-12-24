@@ -306,6 +306,8 @@ function layout(resize) {
 function screenPosition(index) {
   return {x:positions[index].x + anchorX - cameraX, y:positions[index].y + anchorY - cameraY};
 }
+// Comic's doodle offsets go in a rule of their own. Set on #wall, they would restyle every cover.
+const doodles = document.head.appendChild(Object.assign(document.createElement('style'),{textContent:'#wall:before{}'})).sheet.cssRules[0].style;
 function paint() {
   // Move one layer each frame. Reposition wrapped tiles only when crossing a grid line.
   const nextX = Math.floor(cameraX / pitch) * pitch;
@@ -314,27 +316,28 @@ function paint() {
     anchorX = nextX;
     anchorY = nextY;
     const margin = tile * 1.5;
+    // viewWidth and viewHeight, not innerWidth: reading that after each cover moves makes the browser lay out the page every time.
     for (let index = 0; index < cells.length; index++) {
       const row = Math.floor(index / columns), col = index % columns;
       const x = wrap((col + (row % 2) * rowShift) * pitch - anchorX + margin,columns * pitch) - margin;
       const y = wrap((row + (col % 2) * columnShift) * pitch - anchorY + margin,rows * pitch) - margin;
       positions[index] = {x,y};
       const cell = cells[index];
-      const visible = x < innerWidth + 2 * pitch && y < innerHeight + 2 * pitch;
+      const visible = x < viewWidth + 2 * pitch && y < viewHeight + 2 * pitch;
       if (visible || cell.inView !== false) cell.style.translate = visible ? x + 'px ' + y + 'px' : '-10000px -10000px';
       // A cover off screen (.off) holds its placeholder still; one coming on screen starts its wait again.
       // The wall layer moves up to a pitch left and up of these places, so this band holds every cover on screen.
-      const near = x > -tile && y > -tile && x < innerWidth + pitch && y < innerHeight + pitch;
+      const near = x > -tile && y > -tile && x < viewWidth + pitch && y < viewHeight + pitch;
       if (near === cell.classList.contains('off')) { cell.classList.toggle('off',!near); if (near) cell.since = performance.now(); }
       cell.inView = visible;
     }
     positions.length = cells.length;
     // Comic doodle sheets repeat every 3, 5 and 7 pitches. The tiles above jump by
     // one pitch, so shift each sheet back to keep its doodles fixed on the wall.
-    // Other themes skip this: each change restyles every cover.
+    // Other themes have no doodles.
     if (window.wallThemeName === 'comic') for (const n of [3,5,7]) {
-      wall.style.setProperty('--snap-x' + n, wrap(-anchorX,n * pitch) + 'px');
-      wall.style.setProperty('--snap-y' + n, wrap(-anchorY,n * pitch) + 'px');
+      doodles.setProperty('--snap-x' + n, wrap(-anchorX,n * pitch) + 'px');
+      doodles.setProperty('--snap-y' + n, wrap(-anchorY,n * pitch) + 'px');
     }
   }
   wall.style.transform = 'translate3d(' + (anchorX - cameraX) + 'px,' + (anchorY - cameraY) + 'px,0)';

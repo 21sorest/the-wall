@@ -433,6 +433,13 @@ body:is([data-theme=comic],[data-theme=riso],[data-theme=terminal]) #hero-title{
   /* A darker scrim keeps Chrome's liquid letters clear of the covers. */
   [data-theme=chrome] #hero:before{background:radial-gradient(closest-side,#08090cfa 60%,#08090c00)}
 }
+/* A phone held sideways: a smaller headline, with the buttons side by side above the dock. */
+@media(max-height:560px){
+  #hero{bottom:calc(50% + 4px)}
+  #hero-title{font-size:min(15svh,72px)}
+  #hero-actions{flex-direction:row;top:calc(50% + 16px);white-space:nowrap}
+  #hero-cta{padding:13px 20px}
+}
 /* Narrow enough for a dock panel to reach the corner buttons: a full panel stops at least 12px below them (Pixel's thick frame is the tightest). */
 @media(max-width:800px){
   :is(#theme-panel .rows,#settings-panel .settings){max-height:calc(100svh - 172px)}
