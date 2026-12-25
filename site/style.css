@@ -60,9 +60,10 @@ body{background:var(--ground);color:var(--ink)}
 /* Before app.js has built the wall (albums.js is large), a ring turns where it will
    be, in the theme the page will open in (the script at the top of wall.html). body
    outranks the themes that hang their wall texture on #wall:before. The landing page
-   shows only its ring until the first covers and the headline have loaded (app.js). */
-[data-waking] :is(#viewport,#hero,#hero-actions,#browser-note,#theme-dots,#wall-switch){visibility:hidden}
+   has no ring: its headline and buttons show at once, and the wall fades in behind them (app.js). */
+[data-waking] :is(#viewport,#theme-dots,#wall-switch){visibility:hidden}
 body[data-waking]:after{position:fixed}
+body[data-page=landing][data-waking]:after{content:none}
 body #wall:empty:before,[data-waking]:after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;
   background:conic-gradient(var(--ink),#0000 75%);-webkit-mask:radial-gradient(closest-side,#0000 70%,#000 74%);mask:radial-gradient(closest-side,#0000 70%,#000 74%);
   animation:mark-in .6s .5s backwards,mark-turn 1.4s linear infinite}

@@ -110,7 +110,7 @@ function assignItems(count) {
 // Spotify serves each picture in several sizes; the id says which. Albums: 64 or
 // 300px instead of 640. Artists: 160 or 320px instead of 640.
 const picture = (url, sharp) => url.replace('ab67616d0000b273',sharp ? 'ab67616d00001e02' : 'ab67616d00004851').replace('ab6761610000e5eb',sharp ? 'ab67616100005174' : 'ab6761610000f178');
-// Bigger covers (a small wall, or a sharp screen) need the sharper picture from the start.
+// Bigger covers (a small wall, or a sharp screen) swap to the sharper picture, about 15 times the size, once the small one shows.
 const needSharp = () => tile * devicePixelRatio > 124;
 // An artist with no photo and two or more covers shows them as a collage (sheet.js too).
 const collage = item => item.kind === 'artist' && !item.image_url && item.covers.length > 1;
@@ -154,14 +154,21 @@ function createCell(index) {
   } else if (album.cover_url) {
     const image = document.createElement('img');
     cell.sharp = needSharp();
-    image.src = picture(album.cover_url,cell.sharp);
-    if (!cell.sharp) image.dataset.full = picture(album.cover_url,true);
+    image.src = picture(album.cover_url,false);
+    image.dataset.full = picture(album.cover_url,true);
     image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.draggable = false;
     // Until the picture arrives the cover shows the theme's placeholder (themes.css).
     cell.classList.add('loading');
     cell.since = performance.now();
     cell.style.setProperty('--lag', (Math.random() * .9).toFixed(2) + 's');   // keeps neighbouring placeholders out of step
-    image.addEventListener('load', () => arrive(cell,image), {once:true});
+    image.addEventListener('load', () => {
+      arrive(cell,image);
+      if (!cell.sharp || !image.dataset.full) return;
+      const full = new Image();
+      full.fetchPriority = 'low';   // after the covers that show nothing yet
+      full.onload = () => { if (image.dataset.full) { image.src = full.src; delete image.dataset.full; } };
+      full.src = image.dataset.full;
+    }, {once:true});
     image.addEventListener('error', () => {
       if (album.kind === 'artist' && album.image_url && album.covers[0]) {
         image.src = picture(album.covers[0],false);
@@ -1811,23 +1818,22 @@ if (landing) {
   window.setWallTheme('chrome');
   useWall(null);
   layout();
-  // A ring turns until the headline's font and most covers on screen have loaded
-  // (10 s at most), then the page fades in and the cycle starts. Meanwhile the
-  // other themes' fonts load, so later switches don't swap fonts on screen.
-  const headline = document.fonts.load('1em ' + getComputedStyle(document.querySelector('#hero-title')).fontFamily).catch(() => {});
-  for (const face of document.fonts) if (face.unicodeRange.includes('U+0000-00FF')) face.load().catch(() => {});
+  // The headline and buttons show from the first paint. The wall fades in behind them once most
+  // covers on screen have loaded (3 s at most), and the cycle starts. Then the other themes'
+  // fonts load, out of the covers' way, so later switches don't swap fonts on screen.
   const begun = performance.now();
   const loaded = () => {
     if (window.wallSheet?.on()) return window.wallSheet.loaded();
     const covers = wall.querySelectorAll('.cover:not(.off)');
     return covers.length && wall.querySelectorAll('.cover:not(.off,.loading)').length / covers.length;
   };
-  headline.then(function wait() {
-    if (loaded() < .8 && performance.now() - begun < 10000) { setTimeout(wait, 100); return; }
+  (function wait() {
+    if (loaded() < .8 && performance.now() - begun < 3000) { setTimeout(wait, 100); return; }
     delete document.body.dataset.waking;
-    if (!reducedMotion.matches) for (const part of document.querySelectorAll('#viewport,#hero,#hero-actions,#browser-note,#theme-dots,#wall-switch')) part.animate({opacity:[0,1]},{duration:700,easing:'ease-out'});
+    if (!reducedMotion.matches) for (const part of document.querySelectorAll('#viewport,#theme-dots,#wall-switch')) part.animate({opacity:[0,1]},{duration:700,easing:'ease-out'});
     scheduleCycle();
-  });
+    for (const face of document.fonts) if (face.unicodeRange.includes('U+0000-00FF')) face.load().catch(() => {});
+  })();
   // "Make your own wall" pressed before this script loaded (index.html) comes here.
   if (location.hash === '#make') {
     history.replaceState(null, '', location.pathname);
