@@ -38,14 +38,16 @@ const cells = [];
 let collections, mode = 'albums', items;
 // Exportify escapes a comma inside an artist name as "\,".
 const unescapeNames = text => text.replaceAll('\\,', ',');
+// A file from exportify.net has no album or artist ids, so import.js marks the ids it makes up.
+const bySong = album => album.id.startsWith('track-'), byName = artist => artist.id.startsWith('name-');
 function prepareCollection(data) {
   // The Spotify link is rebuilt from the id, since a shared wall comes from someone else.
-  const albums = shuffle(data.albums.map(album => ({...album, artist: unescapeNames(album.artist), spotify_url: 'https://open.spotify.com/album/' + encodeURIComponent(album.id)})));
+  const albums = shuffle(data.albums.map(album => ({...album, artist: unescapeNames(album.artist), spotify_url: 'https://open.spotify.com/' + (bySong(album) ? 'track/' + encodeURIComponent(album.id.slice(6)) : 'album/' + encodeURIComponent(album.id))})));
   const albumsById = new Map(albums.map(album => [album.id,album]));
   const artists = shuffle(data.artists.map(artist => {
     const releases = artist.album_ids.map(id => albumsById.get(id)).filter(Boolean);
     const covers = [...new Set(releases.map(release => release.cover_url).filter(Boolean))].slice(0,4);
-    return {id:artist.id,name:artist.name,releases:releases.length,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' on this wall',release_date:'',spotify_url:'https://open.spotify.com/artist/' + artist.id,cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
+    return {id:artist.id,name:artist.name,releases:releases.length,artist:releases.length + (releases.length === 1 ? ' release' : ' releases') + ' on this wall',release_date:'',spotify_url:'https://open.spotify.com/' + (byName(artist) ? 'search/' + artist.id.slice(5) + '/artists' : 'artist/' + artist.id),cover_url:artist.image_url || covers[0] || '',image_url:artist.image_url || '',covers,tracks:releases.flatMap(release => release.tracks),kind:'artist'};
   }).filter(artist => artist.tracks.length));
   return {albums,artists};
 }
@@ -603,7 +605,7 @@ function openAlbum(album,origin) {
   document.querySelector('#album-artist').textContent = album.artist;
   document.querySelector('#album-year').textContent = album.release_date.slice(0,4);
   document.querySelector('#album-link').href = album.spotify_url;
-  document.querySelector('#album-link').textContent = 'Open ' + (album.kind || 'album') + ' on Spotify';
+  document.querySelector('#album-link').textContent = (album.kind && byName(album) ? 'Find artist' : 'Open ' + (album.kind || (bySong(album) ? 'song' : 'album'))) + ' on Spotify';
   const tracks = [...new Map(album.tracks.map(track => [track.uri,track])).values()];
   document.querySelector('#track-count').textContent = tracks.length;
   document.querySelector('#liked-tracks').replaceChildren(...tracks.map((track,index) => {
@@ -789,7 +791,7 @@ function useWall(saved) {
   if (label) label.textContent = saved ? 'New wall' : 'Make your own';
   sampleButton.hidden = !saved || landing;
   showCollection(saved || window.ALBUM_COLLECTION);
-  if (saved) lookUpArtistPhotos(saved);
+  if (saved) lookUpPictures(saved);
   showShare();
   if (account) refreshAccount();   // moves "open now" in the list of walls
 }
@@ -798,10 +800,10 @@ function saveWall(saved) {
   catch { return false; }
 }
 
-// ---------- Artist photos for an imported wall ----------
-// A CSV has no artist pictures. Spotify's public oEmbed endpoint returns an
-// artist's profile picture and allows requests from any site, so the browser
-// looks them up after the wall appears. Results are saved with the wall, and an
+// ---------- Artist photos, and covers a file didn't have, for an imported wall ----------
+// A CSV has no artist pictures, and one from exportify.net has no covers either. Spotify's public oEmbed endpoint returns an
+// artist's profile picture, or a song's cover, and allows requests from any site,
+// so the browser looks them up after the wall appears. Results are saved with the wall, and an
 // artist the endpoint answered for is never asked about again.
 // Spotify allows roughly 190 quick lookups, then refuses for a minute or two.
 // Its refusals usually carry no CORS headers, so the browser reports them as a
@@ -812,11 +814,16 @@ function saveWall(saved) {
 let photoRun = 0;
 const PHOTO_WORKERS = 3, PHOTO_TRIES = 4, PHOTO_RETRY_MS = 7 * 24 * 3600 * 1000;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function fetchArtistPhoto(id) {
-  const response = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/artist/' + id), {signal: AbortSignal.timeout(10000)});
+async function fetchPicture(item) {
+  const song = bySong(item);
+  const response = await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + (song ? 'track/' + item.id.slice(6) : 'artist/' + item.id)), {signal: AbortSignal.timeout(10000)});
   if (response.status === 429) throw Object.assign(new Error('rate limited'), {limited: true});
   if (!response.ok) return '';
   const url = new URL((await response.json()).thumbnail_url || 'about:blank');
+  if (song) {
+    const cover = /^\/image\/ab67616d[0-9a-f]{8}([0-9a-f]+)$/.exec(url.pathname);
+    return cover ? 'https://i.scdn.co/image/ab67616d0000b273' + cover[1] : '';
+  }
   // Accept artist pictures only. An album cover (ab67616d) is no better than the collage.
   if (url.protocol !== 'https:' || !/(^|\.)(scdn\.co|spotifycdn\.com)$/.test(url.hostname)) return '';
   if (!/^\/image\/[0-9a-f]+$/.test(url.pathname) || url.pathname.startsWith('/image/ab67616d')) return '';
@@ -839,14 +846,32 @@ function showArtistPhoto(id, url) {
   };
   photo.src = picture(url,needSharp());
 }
-async function lookUpArtistPhotos(saved) {
+// Puts a cover that just arrived on its album, and in the collages of its artists.
+function showCover(id, url, artists) {
+  const album = collections.albums.find(item => item.id === id), changed = new Set([id]);
+  if (!album) return;
+  album.cover_url = url;
+  window.wallSheet?.refresh(album);
+  for (const {id: name, album_ids} of artists) {
+    const item = album_ids.includes(id) && collections.artists.find(artist => artist.id === name);
+    if (!item || item.covers.length > 3 || item.covers.includes(url)) continue;
+    item.covers.push(url);
+    item.cover_url ||= url;
+    changed.add(name);
+    window.wallSheet?.refresh(item);
+  }
+  cells.forEach((cell, index) => { if (changed.has(cell.dataset.album)) renewCell(index); });
+}
+const lacksCover = album => bySong(album) && !album.cover_url && album.photo_checked !== true;
+async function lookUpPictures(saved) {
   const run = ++photoRun;
   const live = () => run === photoRun && ownWall === saved;
   let changed = 0;
   const flush = () => { if (changed && live()) { saveWall(saved); changed = 0; } };
-  const found = (artist, url) => {
-    artist.photo_checked = true;
-    if (url) { artist.image_url = url; showArtistPhoto(artist.id, url); }
+  const found = (item, url) => {
+    item.photo_checked = true;
+    if (url && item.tracks) { item.cover_url = url; showCover(item.id, url, saved.artists); }
+    else if (url) { item.image_url = url; showArtistPhoto(item.id, url); }
     changed++;
   };
   // Artists in the sample wall already have photos, so those need no lookup.
@@ -854,33 +879,34 @@ async function lookUpArtistPhotos(saved) {
   for (const artist of saved.artists) if (!artist.image_url && known.has(artist.id)) found(artist, known.get(artist.id));
   flush();
   // photo_checked is true once Spotify answered, or the time of the last failed attempt.
-  const due = artist => !artist.image_url && (!artist.photo_checked || (artist.photo_checked !== true && Date.now() - artist.photo_checked > PHOTO_RETRY_MS));
-  // Artists with the most releases first.
-  const queue = saved.artists.filter(due).sort((a, b) => b.album_ids.length - a.album_ids.length);
+  const due = item => !item.photo_checked || (item.photo_checked !== true && Date.now() - item.photo_checked > PHOTO_RETRY_MS);
+  // Covers first, then artists. The albums with the most songs and the artists with the most releases lead.
+  const covers = saved.albums.filter(album => lacksCover(album) && due(album)).sort((a, b) => b.tracks.length - a.tracks.length);
+  const queue = [...covers, ...saved.artists.filter(artist => !artist.image_url && !byName(artist) && due(artist)).sort((a, b) => b.album_ids.length - a.album_ids.length)];
   const failures = new Map();
   let pausedUntil = 0, backoff = 60000, streak = 0;
   const worker = async () => {
     while (queue.length && live()) {
       if (Date.now() < pausedUntil) { await wait(pausedUntil - Date.now()); continue; }
-      const artist = queue.shift();
+      const item = queue.shift();
       try {
-        const url = await fetchArtistPhoto(artist.id);
+        const url = await fetchPicture(item);
         if (!live()) return;
         backoff = 60000; streak = 0;
-        found(artist, url);
+        found(item, url);
         if (changed >= 20) flush();
       } catch (error) {
         if (!live()) return;
         if (error.limited || ++streak >= 3) {
-          // Spotify is refusing for now. That says nothing about this artist, so it goes back in line without a try counted.
+          // Spotify is refusing for now. That says nothing about this picture, so it goes back in line without a try counted.
           streak = 0;
-          queue.push(artist);
+          queue.unshift(item);
           if (Date.now() >= pausedUntil) { flush(); pausedUntil = Date.now() + backoff; backoff = Math.min(backoff * 2, 600000); }
         } else {
-          const tries = (failures.get(artist.id) || 0) + 1;
-          failures.set(artist.id, tries);
-          if (tries < PHOTO_TRIES) queue.push(artist);
-          else { artist.photo_checked = Date.now(); changed++; }
+          const tries = (failures.get(item.id) || 0) + 1;
+          failures.set(item.id, tries);
+          if (tries < PHOTO_TRIES) queue.push(item);
+          else { item.photo_checked = Date.now(); changed++; }
           await wait(3000);
         }
       }
@@ -888,6 +914,7 @@ async function lookUpArtistPhotos(saved) {
   };
   await Promise.all(Array.from({length: PHOTO_WORKERS}, worker));
   flush();
+  if (covers.length && live() && !landing) showToast('Your covers are in.' + (saved.id ? ' Save your changes so your link has them too.' : ''));
 }
 const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
 function showToast(message) {
@@ -936,7 +963,7 @@ async function importFile(file) {
   useWall(saved);
   showToast(builtMessage(saved) + (kept ? '' : " This browser won't keep it after a reload."));
 }
-const builtMessage = saved => 'Built your wall: ' + count(saved.albums.length, 'album') + '.' + (landing ? '' : ' Change its theme or save it to a link from the dock.');
+const builtMessage = saved => 'Built your wall: ' + count(saved.albums.length, 'album') + '.' + (saved.albums.some(lacksCover) ? ' Covers are coming in from Spotify. A big playlist takes a few minutes, so keep this page open.' : landing ? '' : ' Change its theme or save it to a link from the dock.');
 
 // ---------- Save to a link (wall page) ----------
 // Save sends the wall with its theme edits and settings to worker.js. The first save gets a

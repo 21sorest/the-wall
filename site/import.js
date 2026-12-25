@@ -1,5 +1,5 @@
 'use strict';
-// Turns a Spotify playlist CSV (an Exportify export) into the collection shape
+// Turns a Spotify playlist CSV (from exportify.app, or exportify.net) into the collection shape
 // app.js draws: {albums, artists}. The sample in albums.js is built with it too (README).
 (() => {
   // RFC 4180 CSV: quoted fields may hold commas, quotes ("") and newlines.
@@ -33,10 +33,34 @@
   const splitNames = value => value ? value.split(/(?<!\\),\s*/).map(name => name.replaceAll('\\,', ',')) : [];
   const splitURIs = value => value ? value.split(',').map(uri => uri.trim()).filter(Boolean) : [];
 
+  // exportify.net, another site, writes fewer columns: no album id, no album artist and no cover, and artists joined with ";".
+  // This adds them. Songs with the same album name and release date are one album, by the artists all its songs share. Its id
+  // is its first song's, marked "track-", and app.js asks Spotify for the cover of that song. Artists go by name, marked "name-".
+  const NET = ['Track URI', 'Track Name', 'Album Name', 'Artist Name(s)', 'Release Date'];
+  function fillFromNet(column, rows) {
+    const get = (row, name) => (row[column[name]] ?? '').trim(), groups = new Map();
+    for (const row of rows) {
+      if (!get(row, 'Track URI').startsWith('spotify:track:')) continue;   // local files and podcast episodes
+      const key = get(row, 'Album Name').toLowerCase() + '|' + get(row, 'Release Date');
+      groups.set(key, [...groups.get(key) || [], row]);
+    }
+    const added = ['Album URI', 'Album Artist Name(s)', 'Album Artist URI(s)', 'Album Release Date', 'Album Image URL'], start = Math.max(...Object.values(column)) + 1;
+    for (const group of groups.values()) {
+      const credits = group.map(row => get(row, 'Artist Name(s)').split(';').map(name => name.trim()).filter(Boolean));
+      let names = credits[0].filter(name => credits.every(credit => credit.includes(name)));
+      if (!names.length) names = ['Various Artists'];
+      const values = ['track-' + lastPart(get(group[0], 'Track URI')), names.map(name => name.replaceAll(',', '\\,')).join(', '),
+        names.map(name => 'name-' + encodeURIComponent(name)).join(','), get(group[0], 'Release Date'), ''];
+      for (const row of group) values.forEach((value, index) => { row[start + index] = value; });
+    }
+    added.forEach((name, index) => { column[name] = start + index; });
+  }
+
   function buildCollection(text) {
     const [header, ...rows] = parseCSV(text);
     if (!header) throw new Error('This file is empty.');
     const column = Object.fromEntries(header.map((name, index) => [name.trim(), index]));
+    if (NET.every(name => name in column) && !('Album URI' in column)) fillFromNet(column, rows);
     const missing = REQUIRED.filter(name => !(name in column));
     if (missing.length) {
       throw new Error(missing.length === REQUIRED.length
