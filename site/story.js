@@ -208,8 +208,25 @@ function mp4(samples, {description, colorSpace: colour}) {
   return new Blob([new Uint8Array([...head, ...index(start), ...u32(bytes + 8), ...text('mdat')]), ...samples.map(s => s.data)], {type: 'video/mp4'});
 }
 
-const kinds = {corner, wall};
-// kind: 'wall' or 'corner'. Resolves to the canvas, or throws when no cover loads.
+// ---- Wallpaper: only covers, straight, to the edges of the screen.
+async function paper(albums, t, w, h) {
+  const c = canvas(w, h), g = c.getContext('2d'), k = Math.min(w, h) / 1080, pitch = Math.sqrt(w * h / (w > h ? 110 : 60)), tile = pitch / (1 + GAP[t]);
+  // Odd counts keep a cover in the middle, so all four edges cut theirs alike.
+  const odd = n => Math.ceil(n) | 1, cols = odd(w / pitch) + (t === 'comic' ? 2 : 0), rows = odd(h / pitch), list = await covers(shuffled(facts(albums).best.slice(0, cols * rows + 20), 11), cols * rows), n = list.length;
+  g.save(); g.scale(k, k); ground(g, w / k, h / k, t); g.restore();
+  const step = n >= cols * 3 ? cols : n > 14 ? 7 : Math.max(2, Math.round(n * .38));   // a small wall repeats its covers, never side by side
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) hang(g, list[(r * step + q) % n].img, w / 2 + (q - (cols - 1) / 2) * pitch + (t === 'comic' && r % 2 ? pitch / 2 : 0) - tile / 2, h / 2 + (r - (rows - 1) / 2) * pitch - tile / 2, tile, t, r * cols + q);
+  return c;
+}
+// This screen's own size for the kind of device it is, a common size for the other. At most 14 million pixels, which every phone can draw.
+export function paperSize(kind) {
+  const here = matchMedia('(pointer: coarse)').matches === (kind === 'phone'), long = Math.max(screen.width, screen.height) * devicePixelRatio, short = Math.min(screen.width, screen.height) * devicePixelRatio;
+  const [a, b] = here ? [long, short] : kind === 'phone' ? [3120, 1440] : [3840, 2160], fit = Math.min(Math.max(1, 1920 / a), Math.sqrt(14e6 / (a * b)));
+  const size = [Math.round(a * fit), Math.round(b * fit)]; return kind === 'phone' ? size.reverse() : size;
+}
+
+const kinds = {corner, wall, phone: (albums, t) => paper(albums, t, ...paperSize('phone')), laptop: (albums, t) => paper(albums, t, ...paperSize('laptop'))};
+// kind: 'wall' or 'corner' for a story, 'phone' or 'laptop' for a wallpaper. Resolves to the canvas, or throws when no cover loads.
 export async function storyCard(kind, albums) {
   const theme = window.wallThemeName; await fonts(theme);
   return kinds[kind](albums, theme);

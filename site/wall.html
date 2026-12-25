@@ -38,6 +38,7 @@ if(!s)applyEdit((own&&own.edits||JSON.parse(localStorage.getItem('thewall:edits'
   <button type="button" class="share" id="save-wall" hidden>Save and get a link</button>
   <button type="button" class="share" id="copy-link" hidden>Copy link</button>
   <button type="button" class="share" id="share-story" aria-haspopup="dialog" aria-controls="story-dialog" hidden>Share to a story</button>
+  <button type="button" class="share" id="wallpaper" aria-haspopup="dialog" aria-controls="story-dialog" hidden>Save as wallpaper</button>
   <p class="settings-note share" id="edit-note" hidden></p>
   <button type="button" class="share" id="copy-edit" hidden>Copy edit link</button>
   <div class="choice views"><small class="group">Views</small><small><label id="albums-name" for="show-albums">Albums</label></small><small><label id="artists-name" for="show-artists">Artists</label></small></div>
@@ -94,7 +95,7 @@ if(!s)applyEdit((own&&own.edits||JSON.parse(localStorage.getItem('thewall:edits'
   <div class="make-layout">
   <h1 id="story-title">Share to a story</h1>
   <p class="make-lede" id="story-note" role="status"></p>
-  <div id="story-picks"><button type="button" value="wall"><img alt="">Wall</button><button type="button" value="corner"><img alt="">Corner</button><button type="button" value="video"><video muted loop playsinline></video>Video</button></div>
+  <div id="story-picks"><button type="button" value="wall"><img alt="">Wall</button><button type="button" value="corner"><img alt="">Corner</button><button type="button" value="video"><video muted loop playsinline></video>Video</button><button type="button" value="phone" hidden><img alt="">Phone</button><button type="button" value="laptop" hidden><img alt="">Laptop</button></div>
   <p class="settings-note">Pictures and videos can't hold a link. Copy the link here, then add it in Instagram with the link sticker.</p>
   <button type="button" id="copy-story">Copy link</button>
   </div>

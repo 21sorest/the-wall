@@ -1019,14 +1019,19 @@ copyEdit?.addEventListener('click', () => Promise.resolve().then(() => navigator
 const storyNote = document.querySelector('#story-note'), storyPicks = document.querySelectorAll('#story-picks button'), copyStory = document.querySelector('#copy-story');
 let storyRun = 0;
 const canShareFile = file => coarsePointer.matches && !!navigator.canShare?.({files: [file]});
-async function openStory(from) {
+// Save as wallpaper is the same window with its own two pictures. An iPhone saves a picture to Photos from the share sheet; elsewhere a download does it.
+const PAPERS = ['phone', 'laptop'], appleTouch = /iPhone|iPad|iPod/.test(navigator.userAgent), sharesPick = pick => canShareFile(pick.file) && (appleTouch || !PAPERS.includes(pick.value));
+async function openStory(from, wallpaper = false) {
   const run = ++storyRun, albums = ownWall.albums;
   document.querySelector('#settings-button').focus();   // closing the window gives focus back to it, since the panel has gone
   closePanels();
   pointer = null; clearHover();
   storyNote.textContent = 'Drawing your wall…';
   copyStory.textContent = 'Copy link';
-  const pictures = [...storyPicks], film = pictures.pop();
+  storyDialog.classList.toggle('wallpaper', wallpaper);
+  document.querySelector('#story-title').textContent = wallpaper ? 'Save as wallpaper' : 'Share to a story';
+  const pictures = [...storyPicks].filter(pick => pick.value !== 'video' && PAPERS.includes(pick.value) === wallpaper), film = document.querySelector('#story-picks [value=video]');
+  for (const pick of storyPicks) if (pick !== film) pick.hidden = !pictures.includes(pick);
   for (const pick of storyPicks) {
     const picture = pick.firstElementChild;
     URL.revokeObjectURL(picture.src);
@@ -1034,19 +1039,20 @@ async function openStory(from) {
     pick.disabled = true;
   }
   film.lastChild.data = 'Video';
-  film.hidden = !window.VideoEncoder;
+  film.hidden = wallpaper || !window.VideoEncoder;
   openWindow(storyDialog, from);
   try {
-    const {storyCard, storyVideo, canFilm} = await import('./story.js');
-    film.hidden = !await canFilm();
+    const {storyCard, storyVideo, canFilm, paperSize} = await import('./story.js');
+    film.hidden = wallpaper || !await canFilm();
+    if (wallpaper) for (const pick of pictures) pick.firstElementChild.style.aspectRatio = paperSize(pick.value).join('/');
     for (const pick of pictures) {
       const card = await storyCard(pick.value, albums), blob = await new Promise(done => card.toBlob(done, 'image/jpeg', .92));
       if (run !== storyRun) return;
-      pick.file = new File([blob], 'my-wall.jpg', {type: 'image/jpeg'});
+      pick.file = new File([blob], wallpaper ? `my-wall-${pick.value}.jpg` : 'my-wall.jpg', {type: 'image/jpeg'});
       pick.querySelector('img').src = URL.createObjectURL(blob);
       pick.disabled = false;
     }
-    storyNote.textContent = canShareFile(storyPicks[0].file) ? 'Tap one to share it.' : 'Pick one to download it.';
+    storyNote.textContent = wallpaper ? 'Pick one to save it, then set it as your wallpaper from your photos or downloads.' : canShareFile(pictures[0].file) ? 'Tap one to share it.' : 'Pick one to download it.';
     if (film.hidden) return;
     const stopped = () => run !== storyRun || !storyDialog.open;
     try {
@@ -1070,9 +1076,10 @@ async function openStory(from) {
   }
 }
 document.querySelector('#share-story')?.addEventListener('click', event => openStory(event.currentTarget.getBoundingClientRect()));
+document.querySelector('#wallpaper')?.addEventListener('click', event => openStory(event.currentTarget.getBoundingClientRect(), true));
 document.querySelector('#close-story')?.addEventListener('click', () => closeWindow(storyDialog));
 for (const pick of storyPicks) pick.addEventListener('click', async () => {
-  if (canShareFile(pick.file)) try { return await navigator.share({files: [pick.file]}); } catch (error) { if (error.name === 'AbortError') return; }   // closed the share sheet
+  if (sharesPick(pick)) try { return await navigator.share({files: [pick.file]}); } catch (error) { if (error.name === 'AbortError') return; }   // closed the share sheet
   Object.assign(document.createElement('a'), {href: pick.firstElementChild.src, download: pick.file.name}).click();
 });
 // A wall that isn't saved has no link of its own, so this copies the site's.
@@ -1746,7 +1753,7 @@ async function closeWindow(dialog) {
 }
 
 // Material: a ripple spreads from where a button is pressed.
-const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#share-story,#copy-story,#sign-in,#new-wall,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
+const RIPPLE_HOSTS = '#wall-switch button,#hero-cta,#get-csv,#make-own,#album-link,#reset-settings,#save-wall,#copy-link,#copy-edit,#share-story,#wallpaper,#copy-story,#sign-in,#new-wall,#reset-edit,[data-theme-pick],#matches button,#liked-tracks a';
 document.addEventListener('pointerdown', event => {
   const host = window.wallThemeName === 'material' && !reducedMotion.matches && event.target.closest?.(RIPPLE_HOSTS);
   if (!host) return;
