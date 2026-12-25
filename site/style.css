@@ -348,6 +348,7 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 /* Material's ripple (app.js). */
 .ripple{position:absolute;z-index:0;border-radius:50%;background:currentColor;opacity:0;pointer-events:none}
 #drop-zone{display:grid;place-items:center;gap:6px;padding:28px 16px;border:1px dashed var(--raised-line);border-radius:min(16px,var(--panel-radius));background:var(--raised);text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+#drop-zone[hidden]{display:none}
 #drop-zone:hover,#drop-zone.over,#drop-zone:focus-within{border-color:var(--ink)}
 #drop-zone strong{font:400 24px/1.1 var(--display);color:var(--ink)}
 #drop-zone span{font:500 12px/1.3 var(--label);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}

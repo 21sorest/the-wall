@@ -747,10 +747,28 @@ const STORAGE_KEY = 'thewall:collection';
 let ownWall = null;
 // A phone has nothing to drag a file from, so the import screen talks about tapping.
 if (coarsePointer.matches) {
-  makeDialog.querySelector('.make-lede').textContent = 'Turn a Spotify playlist into a wall of album covers. Export the playlist as a CSV with Exportify, then choose the file here.';
-  makeDialog.querySelector('.make-steps li:last-child').textContent = 'Come back to this tab and choose the file below.';
-  dropZone.querySelector('strong').textContent = 'Choose your CSV';
+  makeDialog.querySelector('.make-steps li:last-child').textContent = 'Come back to this tab and choose the file below. It ends in .csv.';
+  dropZone.querySelector('strong').textContent = 'Choose the file';
   dropZone.querySelector('span').textContent = 'Tap to pick it from Downloads';
+}
+// Instagram and similar apps open links in a browser of their own, where logging in to Spotify and saving
+// a file can fail (Instagram on an iPhone shows the CSV as a page). There the import screen only shows the way to the phone's real browser, which opens on this screen.
+const inApp = /(Instagram)|FBA[NV]|FB_IAB|Snapchat|musical_ly|BytedanceWebview/.exec(navigator.userAgent);
+if (inApp) {
+  const button = document.querySelector('#get-csv'), address = location.host + '/?make', apple = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  makeDialog.querySelector('.make-lede').textContent = (inApp[1] || 'This app') + " opened TheWall in its own browser, which " + (apple ? "opens your playlist file as a page of text instead of saving it. Switch to Safari" : "can't always save your playlist file. Switch to your normal browser") + ' first.';
+  const steps = apple ? ['Tap the menu (three dots) at the top right.', 'Pick Open in external browser.', 'No such option? Copy the link and paste it in Safari.']
+    : ['Tap the button below.', 'Nothing happened? Tap the menu (three dots) at the top right and pick Open in external browser.'];
+  makeDialog.querySelector('.make-steps').replaceChildren(...steps.map(text => Object.assign(document.createElement('li'), {textContent: text})));
+  dropZone.hidden = true;
+  button.removeAttribute('target');
+  button.textContent = apple ? 'Copy link' : 'Open in my browser';
+  // Android hands an intent: link to the default browser.
+  button.href = apple ? 'https://' + address : 'intent://' + address + '#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+  if (apple) button.addEventListener('click', event => {
+    event.preventDefault();
+    Promise.resolve().then(() => navigator.clipboard.writeText(button.href)).then(() => { button.textContent = 'Copied'; }, () => setStatus('Copy this: ' + button.href));
+  });
 }
 
 function readSaved() {
@@ -889,7 +907,8 @@ function openMake(origin) {
 async function importFile(file) {
   if (!file) return;
   if (!/\.csv$/i.test(file.name) && file.type !== 'text/csv') {
-    setStatus(file.name + " isn't a CSV file. Pick the .csv file Exportify downloaded.", true);
+    setStatus(/\.zip$/i.test(file.name) ? file.name + ' is a zip, which Export All makes. In Exportify, press Export next to one playlist instead.'
+      : file.name + " isn't a CSV file. Pick the .csv file Exportify downloaded.", true);
     return;
   }
   setStatus('Reading ' + file.name + '…');
@@ -1834,8 +1853,8 @@ if (landing) {
     scheduleCycle();
     for (const face of document.fonts) if (face.unicodeRange.includes('U+0000-00FF')) face.load().catch(() => {});
   })();
-  // "Make your own wall" pressed before this script loaded (index.html) comes here.
-  if (location.hash === '#make') {
+  // "Make your own wall" pressed before this script loaded (index.html) comes here, and so does the link out of an app's browser (?make).
+  if (location.hash === '#make' || /^\?make\b/.test(location.search)) {
     history.replaceState(null, '', location.pathname);
     openMake(document.querySelector('#hero-cta'));
   }

@@ -77,14 +77,14 @@ if(!s)applyEdit((own&&own.edits||JSON.parse(localStorage.getItem('thewall:edits'
   <button id="close-make" aria-label="Close">×</button>
   <div class="make-layout">
   <h1 id="make-title">Make your own wall</h1>
-  <p class="make-lede">Turn a Spotify playlist into a wall of album covers. Export the playlist as a CSV with Exportify, then drop the file here.</p>
+  <p class="make-lede">Exportify, a free site, saves your Spotify playlist as a file. TheWall turns that file into a wall.</p>
   <ol class="make-steps">
-    <li>Open Exportify and sign in with Spotify.</li>
-    <li>Export a playlist, or your Liked Songs, as a CSV.</li>
+    <li>Open Exportify, press Get Started and log in to Spotify.</li>
+    <li>Press Export next to one playlist. Liked Songs is at the top. Skip Export All.</li>
     <li>Come back to this tab and drop the file below.</li>
   </ol>
-  <a id="get-csv" href="https://exportify.app/" target="_blank" rel="noopener">Get my Spotify CSV</a>
-  <label id="drop-zone"><input type="file" id="csv-file" accept=".csv,text/csv"><strong>Drop your CSV here</strong><span>or click to choose the file</span></label>
+  <a id="get-csv" href="https://exportify.app/" target="_blank" rel="noopener">Open Exportify</a>
+  <label id="drop-zone"><input type="file" id="csv-file" accept=".csv,text/csv,text/comma-separated-values"><strong>Drop the file here</strong><span>or click to choose the file</span></label>
   <p id="make-status" role="status" aria-live="polite"></p>
   <button id="show-sample" type="button" hidden>Delete my wall and show the sample</button>
   </div>
