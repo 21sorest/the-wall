@@ -5,6 +5,7 @@
 //   PUT  /api/walls/<id>   replace a wall, with "Authorization: Bearer <key>" or as its signed-in owner
 //   DELETE /api/walls/<id> delete a wall, as its signed-in owner only
 //   POST /api/me           {id: key, ...} -> {name, walls}: who is signed in and their walls; they become the owner of each unowned wall whose key fits
+//   POST /api/made         add one to today's count of walls built, saved or not
 //   /api/auth/*            Better Auth: Google sign-in, the session cookie, sign out
 //   GET  /w/<id>           the wall page; app.js loads the wall through the API
 // A wall is stored and served as text, never parsed here, to stay inside the free plan's CPU time.
@@ -60,6 +61,12 @@ export default {
       // SQLite reads each wall's name and size, so the Worker never parses a wall.
       const {results: walls} = await env.DB.prepare("SELECT id, json_extract(data, '$.name') AS name, json_array_length(data, '$.albums') AS albums, updated_at AS saved FROM walls WHERE owner_id = ? ORDER BY updated_at DESC").bind(user.id).all();
       return json({name: user.name, walls});
+    }
+    if (pathname === '/api/made' && request.method === 'POST') {
+      // Its own limit key, so building walls never uses up the saves below.
+      const {success} = await env.CREATE_LIMIT.limit({key: 'made ' + (request.headers.get('cf-connecting-ip') || 'local')});
+      if (success) await env.DB.prepare("INSERT INTO made VALUES (date('now'), 1) ON CONFLICT (day) DO UPDATE SET walls = walls + 1").run();
+      return new Response(null, {status: 204});
     }
     const api = /^\/api\/walls(?:\/([^/]+))?$/.exec(pathname);
     if (!api) return pathname.startsWith('/api/') ? json({error: 'Not found.'}, 404) : env.ASSETS.fetch(request);

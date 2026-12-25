@@ -895,6 +895,7 @@ async function importFile(file) {
   const unkept = await keepCurrent();
   if (unkept) { setStatus(unkept + " Your current wall's changes would be lost, so the new wall wasn't built.", true); return; }
   const kept = saveWall(saved);
+  navigator.sendBeacon?.('/api/made');   // adds one to a daily total; nothing about the wall is sent
   // A guest's new wall is their own, on the wall page, and never touches the shared one.
   if ((landing || guest || sample) && kept) { location.href = 'wall.html#new'; return; }
   makeDialog.close();

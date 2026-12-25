@@ -63,6 +63,13 @@ test('the share path serves the wall page with a base for its files', async () =
   assert.match(html, /data-page="wall"/);
 });
 
+test('building a wall is counted without using up the saves', async () => {
+  for (let i = 0; i < 6; i++) assert.strictEqual((await call('/api/made', {method: 'POST'})).status, 204);
+  assert.strictEqual((await call('/api/made')).status, 404);
+  const [{results: [row]}] = worker.sql("SELECT walls FROM made WHERE day = date('now')");
+  assert.ok(row.walls >= 1 && row.walls <= 6, 'counted ' + row.walls);
+});
+
 // Runs last: it uses up this visitor's new walls for the minute.
 test('creating walls is rate limited per visitor', async () => {
   // 11 creates hold at least 6 in one minute window, even if a new window starts midway.

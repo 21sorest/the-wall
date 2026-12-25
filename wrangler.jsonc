@@ -8,7 +8,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "wall", "database_id": "13717eec-0f13-4625-8374-88d829ebcda1" }
   ],
-  // New walls per visitor (by IP): 5 a minute.
+  // New walls per visitor (by IP): 5 saved and 5 counted as built a minute.
   "ratelimits": [
     { "name": "CREATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
   ]

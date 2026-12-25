@@ -45,8 +45,9 @@ exports.startWorker = async function startWorker({seed} = {}) {
     try { fs.rmSync(state, {recursive: true, force: true}); } catch {}
   };
   const origin = 'http://127.0.0.1:' + port;
+  const sql = query => JSON.parse(spawnSync(wrangler(['d1', 'execute', 'wall', '--local', '--json', '--command', `"${query}"`]), {cwd: root, env, shell: true, encoding: 'utf8'}).stdout);
   for (let i = 0; i < 300; i++) {
-    try { if ((await fetch(origin + '/api/walls/none')).status === 404) return {origin, stop}; } catch {}
+    try { if ((await fetch(origin + '/api/walls/none')).status === 404) return {origin, stop, sql}; } catch {}
     if (dev.exitCode !== null) break;
     await new Promise(resolve => setTimeout(resolve, 200));
   }
