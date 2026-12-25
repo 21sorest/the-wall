@@ -6,6 +6,7 @@
 //   DELETE /api/walls/<id> delete a wall, as its signed-in owner only
 //   POST /api/me           {id: key, ...} -> {name, walls}: who is signed in and their walls; they become the owner of each unowned wall whose key fits
 //   POST /api/made         add one to today's count of walls built, saved or not
+//   POST /api/step/<step>  add one to today's count of visitors who reached a step of making a wall
 //   /api/auth/*            Better Auth: Google sign-in, the session cookie, sign out
 //   GET  /w/<id>           the wall page; app.js loads the wall through the API
 // A wall is stored and served as text, never parsed here, to stay inside the free plan's CPU time.
@@ -66,6 +67,13 @@ export default {
       // Its own limit key, so building walls never uses up the saves below.
       const {success} = await env.CREATE_LIMIT.limit({key: 'made ' + (request.headers.get('cf-connecting-ip') || 'local')});
       if (success) await env.DB.prepare("INSERT INTO made VALUES (date('now'), 1) ON CONFLICT (day) DO UPDATE SET walls = walls + 1").run();
+      return new Response(null, {status: 204});
+    }
+    // opened: the import window. inapp: the same, in Instagram's or another app's browser. switched: its button out of there. exportify: the link.
+    const step = /^\/api\/step\/(opened|inapp|switched|exportify)$/.exec(pathname)?.[1];
+    if (step && request.method === 'POST') {
+      const {success} = await env.CREATE_LIMIT.limit({key: step + ' ' + (request.headers.get('cf-connecting-ip') || 'local')});
+      if (success) await env.DB.prepare("INSERT INTO steps VALUES (date('now'), ?, 1) ON CONFLICT (day, step) DO UPDATE SET times = times + 1").bind(step).run();
       return new Response(null, {status: 204});
     }
     const api = /^\/api\/walls(?:\/([^/]+))?$/.exec(pathname);

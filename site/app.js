@@ -751,6 +751,13 @@ if (coarsePointer.matches) {
   dropZone.querySelector('strong').textContent = 'Choose the file';
   dropZone.querySelector('span').textContent = 'Tap to pick it from Downloads';
 }
+// Adds one to a daily total, once a page load; nothing about the visitor is sent.
+const counted = new Set();
+function countStep(step) {
+  if (counted.has(step)) return;
+  counted.add(step);
+  navigator.sendBeacon?.('/api/step/' + step);
+}
 // Instagram and similar apps open links in a browser of their own, where logging in to Spotify and saving
 // a file can fail (Instagram on an iPhone shows the CSV as a page). There the import screen only shows the way to the phone's real browser, which opens on this screen.
 const inApp = /(Instagram)|FBA[NV]|FB_IAB|Snapchat|musical_ly|BytedanceWebview/.exec(navigator.userAgent);
@@ -895,6 +902,7 @@ function setStatus(message, isError) {
 }
 // origin: the button the window grows out of.
 function openMake(origin) {
+  countStep(inApp ? 'inapp' : 'opened');
   closePanels();
   sampleButton.textContent = sampleLabel;
   if (albumDialog.open) albumDialog.close();
@@ -1139,6 +1147,7 @@ signButton?.addEventListener('click', async () => {
 if (signButton) addEventListener('pageshow', () => { signButton.disabled = false; });   // back from Google's page
 
 makeButton?.addEventListener('click', () => openMake(makeButton));
+document.querySelector('#get-csv').addEventListener('click', () => countStep(inApp ? 'switched' : 'exportify'));
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
 for (const dialog of windows) {
   dialog.addEventListener('close', wake);

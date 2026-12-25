@@ -70,6 +70,13 @@ test('building a wall is counted without using up the saves', async () => {
   assert.ok(row.walls >= 1 && row.walls <= 6, 'counted ' + row.walls);
 });
 
+test('each step of making a wall is counted, and only known steps', async () => {
+  for (const step of ['opened', 'opened', 'exportify']) assert.strictEqual((await call('/api/step/' + step, {method: 'POST'})).status, 204);
+  assert.strictEqual((await call('/api/step/other', {method: 'POST'})).status, 404);
+  const [{results}] = worker.sql('SELECT step, times FROM steps ORDER BY step');
+  assert.deepStrictEqual(results, [{step: 'exportify', times: 1}, {step: 'opened', times: 2}]);
+});
+
 // Runs last: it uses up this visitor's new walls for the minute.
 test('creating walls is rate limited per visitor', async () => {
   // 11 creates hold at least 6 in one minute window, even if a new window starts midway.
