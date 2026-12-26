@@ -785,20 +785,22 @@ if (inApp) {
   });
 }
 
-// The recording of the steps. Nothing loads until the window opens. With reduced motion, or if the video can't play, its still picture stays.
+// The recording of the steps. Nothing loads until the window opens. With reduced motion, or if the video can't start by itself (an iPhone
+// in Low Power Mode), its still picture stays with a play button on it, and a tap plays it.
 // Played from a blob, because Cloudflare's static files ignore the range requests an iPhone needs to play a video.
 let guideFile;
-async function playGuide() {
+async function playGuide(tapped) {
   if (!guide.isConnected || guide.hidden) return;
   guide.style.backgroundImage = 'url(exportify-guide.jpg)';
-  if (reducedMotion.matches) return;
+  if (reducedMotion.matches && !tapped) return guide.classList.add('still');
   guideFile ??= fetch('exportify-guide.mp4').then(response => response.ok ? response.blob() : Promise.reject());
   try { guideVideo.src ||= URL.createObjectURL(await guideFile); }
-  catch { guideFile = null; return; }   // the next opening tries again
-  if (makeDialog.open && !guide.hidden) guideVideo.play().catch(() => {});
+  catch { guideFile = null; return guide.classList.add('still'); }   // a tap or the next opening tries again
+  if (makeDialog.open && !guide.hidden) guideVideo.play().catch(() => guide.classList.add('still'));
 }
-guideVideo.addEventListener('playing', () => guide.classList.add('on'));
-guide.addEventListener('click', () => { if (guideVideo.paused) playGuide(); else guideVideo.pause(); });
+guideVideo.addEventListener('playing', () => { guide.classList.add('on'); guide.classList.remove('still'); });
+guideVideo.addEventListener('pause', () => guide.classList.add('still'));
+guide.addEventListener('click', () => { if (guideVideo.paused) playGuide(true); else guideVideo.pause(); });
 makeDialog.addEventListener('close', () => guideVideo.pause());
 
 function readSaved() {
