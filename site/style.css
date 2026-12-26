@@ -361,6 +361,11 @@ body #wall-switch button[aria-expanded=true]{color:var(--ink);background:var(--r
 #show-sample{margin-top:8px;padding:0;border:0;background:none;color:var(--hover-line);cursor:pointer;font:500 13px/1.5 var(--label);letter-spacing:.06em;text-decoration:underline;text-underline-offset:3px}
 #show-sample:hover{color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 70px);transform:translateX(-50%);z-index:303;width:max-content;max-width:min(520px,92vw);margin:0;padding:10px 16px;border:1px solid var(--raised-line);border-radius:var(--pill);background:var(--raised);color:var(--ink);font:500 13px/1.4 var(--label);letter-spacing:.04em;text-align:center;box-shadow:0 10px 34px #000c}
+/* A toast's buttons are its own words, underlined, so they suit every theme. It steps aside while a panel is open. */
+#toast span span{display:block;margin-bottom:-6px}
+#toast button{margin-right:18px;padding:10px 2px;border:0;background:none;color:inherit;font:inherit;font-weight:700;letter-spacing:inherit;text-transform:inherit;text-shadow:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#toast button:last-child{margin-right:0}
+body:has(:is(#finder,#theme-panel,#settings-panel):not([hidden])) #toast.ask{visibility:hidden}
 
 /* The hovered cover's name and artist (app.js places it with --x and --y). */
 #cover-caption{position:fixed;z-index:280;left:var(--x,0);top:var(--y,0);translate:-50% 0;width:max-content;max-width:min(300px,80vw);margin:0;padding:8px 14px 9px;border-radius:var(--pill);background:var(--panel);color:var(--ink);text-align:center;box-shadow:0 10px 34px #000c;pointer-events:none;opacity:0;transition:opacity .12s}

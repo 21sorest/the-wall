@@ -786,6 +786,7 @@ function readSaved() {
 }
 function useWall(saved) {
   ownWall = saved;
+  hideToast();   // it was about the wall before this one
   if (!landing) document.title = saved ? saved.name + ' · TheWall' : 'TheWall';
   const label = document.querySelector('#make-own-label');
   if (label) label.textContent = saved ? 'New wall' : 'Make your own';
@@ -914,15 +915,24 @@ async function lookUpPictures(saved) {
   };
   await Promise.all(Array.from({length: PHOTO_WORKERS}, worker));
   flush();
-  if (covers.length && live() && !landing) showToast('Your covers are in.' + (saved.id ? ' Save your changes so your link has them too.' : ''));
+  if (covers.length && live() && !landing) {
+    if (saved.id) showToast('Your covers are in. Save your changes so your link has them too.');
+    else askToSave('Your covers are in.');
+  }
 }
 const count = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');
-function showToast(message) {
-  toast.querySelector('span').textContent = message;
+// actions are [label, what it does] pairs. A toast with buttons stays until one is pressed.
+function showToast(message, ...actions) {
+  const buttons = actions.map(([textContent, onclick]) => Object.assign(document.createElement('button'), {type: 'button', textContent, onclick}));
+  const row = document.createElement('span');
+  row.append(...buttons);
+  toast.querySelector('span').replaceChildren(message, ...(buttons.length ? [row] : []));
+  toast.classList.toggle('ask', !!buttons.length);
   toast.hidden = false;
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => { toast.hidden = true; }, 6000);
+  if (!buttons.length) showToast.timer = setTimeout(hideToast, 6000);
 }
+function hideToast() { toast.hidden = true; }
 function setStatus(message, isError) {
   makeStatus.textContent = message;
   makeStatus.classList.toggle('error', !!isError);
@@ -961,9 +971,30 @@ async function importFile(file) {
   if ((landing || guest || sample) && kept) { location.href = 'wall.html#new'; return; }
   makeDialog.close();
   useWall(saved);
-  showToast(builtMessage(saved) + (kept ? '' : " This browser won't keep it after a reload."));
+  showBuilt(saved, kept ? '' : " This browser won't keep it after a reload.");
 }
-const builtMessage = saved => 'Built your wall: ' + count(saved.albums.length, 'album') + '.' + (saved.albums.some(lacksCover) ? ' Covers are coming in from Spotify. A big playlist takes a few minutes, so keep this page open.' : landing ? '' : ' Change its theme or save it to a link from the dock.');
+// A wall still waiting for covers is asked about once they are in, so its link never shows blanks.
+function showBuilt(saved, note = '') {
+  const built = 'Built your wall: ' + count(saved.albums.length, 'album') + '.' + note;
+  if (saved.albums.some(lacksCover)) showToast(built + ' Covers are coming in from Spotify. A big playlist takes a few minutes, so keep this page open.');
+  else askToSave(built);
+}
+// Offers a new wall its link, once. Only the wall page can save.
+function askToSave(message) {
+  if (!saveButton?.isConnected) return showToast(message);
+  showToast(message + ' Save it to get a link you can share.', ['Save and get a link', saveFromToast], ['Not now', hideToast]);
+}
+async function saveFromToast() {
+  if (saveButton.disabled) return;
+  const saved = ownWall;
+  showToast('Saving your wall…');
+  clearTimeout(showToast.timer);   // until the answer comes
+  const error = await saveOwnWall();
+  if (saved !== ownWall) return;
+  if (error) return showToast(error, ['Try again', saveFromToast], ['Not now', hideToast]);
+  showToast('Your wall is saved. If you change it later, save it again from the settings.', ['Copy link', () =>
+    Promise.resolve().then(() => navigator.clipboard.writeText(shareLink())).then(() => showToast('Link copied.'), () => showToast('Your link: ' + shareLink(), ['Done', hideToast]))], ['Done', hideToast]);
+}
 
 // ---------- Save to a link (wall page) ----------
 // Save sends the wall with its theme edits and settings to worker.js. The first save gets a
@@ -1022,18 +1053,21 @@ async function keepCurrent() {
   const {error, status} = await pushWall(current, own);
   return status === 403 || status === 413 ? '' : error;
 }
-saveButton?.addEventListener('click', async () => {
+saveButton?.addEventListener('click', saveOwnWall);
+async function saveOwnWall() {
   const saved = ownWall;
   saveButton.disabled = true;
   saveButton.textContent = 'Saving…';
   const {error} = await pushWall(saved);
   saveButton.disabled = false;
-  if (saved !== ownWall) return;
+  if (saved !== ownWall) return error;
   showShare(error);
-  if (error) return;
+  if (error) return error;
+  if (toast.classList.contains('ask')) hideToast();   // saved from the settings instead
   saveButton.textContent = 'Saved';
   setTimeout(() => { if (saveButton.textContent === 'Saved') saveButton.textContent = 'Save changes'; }, 3000);
-});
+  return '';
+}
 copyButton?.addEventListener('click', () => Promise.resolve().then(() => navigator.clipboard.writeText(shareLink())).then(
   () => { copyButton.textContent = 'Copied'; }, () => { copyButton.textContent = 'Select the link to copy it'; }));
 // The edit link isn't on screen unless copying fails, so nobody reads the key over a shoulder.
@@ -1985,6 +2019,6 @@ if (landing) {
   });
   if (saved && location.hash === '#new') {
     history.replaceState(null, '', location.pathname);
-    showToast(builtMessage(saved));
+    showBuilt(saved);
   }
 }
