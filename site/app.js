@@ -262,7 +262,7 @@ function layout(resize) {
   if (!look) return;   // a resize while a shared wall is still loading
   window.wallSheet?.relayout();
   cancelAnimationFrame(frame); frame = 0;
-  clearHover(); light(-1); pointer = null; drag = null; fling = null;
+  clearHover(); light(-1); pointer = null; fling = null;
   const theme = window.wallTheme;
   const fresh = resize || !viewWidth;
   const width = fresh ? viewport.clientWidth : viewWidth, height = fresh ? viewport.clientHeight : viewHeight;
@@ -312,6 +312,8 @@ function layout(resize) {
     cameraX = targetX = (maxX + 4) / 2;
     cameraY = targetY = (maxY + 4) / 2;
   }
+  // A finger already down, as when the landing page changes theme, keeps its drag and carries on from here.
+  if (drag) {drag.cameraX = targetX + drag.lastX - drag.x; drag.cameraY = targetY + drag.lastY - drag.y;}
   paint();
   tintX = NaN; tintSoon();
   if (landing) wake();
