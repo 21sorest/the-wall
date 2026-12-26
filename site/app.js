@@ -774,6 +774,7 @@ if (inApp) {
   makeDialog.querySelector('.make-steps').replaceChildren(...steps.map(text => Object.assign(document.createElement('li'), {textContent: text})));
   dropZone.hidden = true;
   guide.remove();
+  makeDialog.querySelector('.make-steps').after(button);   // the steps say "the button below"
   button.removeAttribute('target');
   button.textContent = apple ? 'Copy link' : 'Open in my browser';
   // Android hands an intent: link to the default browser.
