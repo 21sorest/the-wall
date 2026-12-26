@@ -42,7 +42,7 @@ You can change a theme's colours and fonts on your own wall, and set the cover s
 ## Make your own
 
 1. Open [the site](https://wall.your-wall.workers.dev) and press **Make your own wall**.
-2. Export a playlist or your Liked Songs as a CSV with [Exportify](https://exportify.app/). The site links you there.
+2. Export a playlist as a CSV with [Exportify](https://exportify.app/). "Liked" at the top of its list is your liked songs. The site links you there.
 3. Drop the file on the page. Your browser builds the wall.
 
 You don't need an account. Press Save to get a link that anyone can open, and sign in with Google if you want your walls on every device.

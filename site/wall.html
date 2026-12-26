@@ -78,10 +78,11 @@ if(!s)applyEdit((own&&own.edits||JSON.parse(localStorage.getItem('thewall:edits'
   <button id="close-make" aria-label="Close">×</button>
   <div class="make-layout">
   <h1 id="make-title">Make your own wall</h1>
-  <p class="make-lede">Exportify, a free site, saves your Spotify playlist as a file. TheWall turns that file into a wall.</p>
+  <p class="make-lede"><span class="about">Exportify, a free site, saves your Spotify playlist as a file. TheWall turns that file into a wall.</span></p>
+  <div id="guide" aria-hidden="true"><video muted loop playsinline tabindex="-1"></video></div>
   <ol class="make-steps">
     <li>Open Exportify, press Get Started and log in to Spotify.</li>
-    <li>Press Export next to one playlist. Liked Songs is at the top. Skip Export All.</li>
+    <li>Press Export next to one playlist. Liked is at the top. Skip Export All.</li>
     <li>Come back to this tab and drop the file below.</li>
   </ol>
   <a id="get-csv" href="https://exportify.app/" target="_blank" rel="noopener">Open Exportify</a>

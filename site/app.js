@@ -741,6 +741,7 @@ const makeDialog = document.querySelector('#make-dialog');
 const storyDialog = document.querySelector('#story-dialog');   // wall page only
 const windows = [albumDialog, makeDialog, storyDialog].filter(Boolean), windowOpen = () => windows.some(dialog => dialog.open);
 const makeButton = document.querySelector('#make-own');
+const guide = makeDialog.querySelector('#guide'), guideVideo = guide.firstElementChild;
 const dropZone = document.querySelector('#drop-zone');
 const fileInput = document.querySelector('#csv-file');
 const makeStatus = document.querySelector('#make-status');
@@ -772,6 +773,7 @@ if (inApp) {
     : ['Tap the button below.', 'Nothing happened? Tap the menu (three dots) at the top right and pick Open in external browser.'];
   makeDialog.querySelector('.make-steps').replaceChildren(...steps.map(text => Object.assign(document.createElement('li'), {textContent: text})));
   dropZone.hidden = true;
+  guide.remove();
   button.removeAttribute('target');
   button.textContent = apple ? 'Copy link' : 'Open in my browser';
   // Android hands an intent: link to the default browser.
@@ -781,6 +783,22 @@ if (inApp) {
     Promise.resolve().then(() => navigator.clipboard.writeText(button.href)).then(() => { button.textContent = 'Copied'; }, () => setStatus('Copy this: ' + button.href));
   });
 }
+
+// The recording of the steps. Nothing loads until the window opens. With reduced motion, or if the video can't play, its still picture stays.
+// Played from a blob, because Cloudflare's static files ignore the range requests an iPhone needs to play a video.
+let guideFile;
+async function playGuide() {
+  if (!guide.isConnected || guide.hidden) return;
+  guide.style.backgroundImage = 'url(exportify-guide.jpg)';
+  if (reducedMotion.matches) return;
+  guideFile ??= fetch('exportify-guide.mp4').then(response => response.ok ? response.blob() : Promise.reject());
+  try { guideVideo.src ||= URL.createObjectURL(await guideFile); }
+  catch { guideFile = null; return; }   // the next opening tries again
+  if (makeDialog.open && !guide.hidden) guideVideo.play().catch(() => {});
+}
+guideVideo.addEventListener('playing', () => guide.classList.add('on'));
+guide.addEventListener('click', () => { if (guideVideo.paused) playGuide(); else guideVideo.pause(); });
+makeDialog.addEventListener('close', () => guideVideo.pause());
 
 function readSaved() {
   try { const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)); return saved?.albums?.length ? saved : null; }
@@ -950,6 +968,7 @@ function openMake(origin) {
   pointer = null; clearHover();
   setStatus('');
   if (!makeDialog.open) openWindow(makeDialog,origin?.getBoundingClientRect());
+  playGuide();
 }
 async function importFile(file) {
   if (!file) return;
@@ -1217,7 +1236,13 @@ signButton?.addEventListener('click', async () => {
 if (signButton) addEventListener('pageshow', () => { signButton.disabled = false; });   // back from Google's page
 
 makeButton?.addEventListener('click', () => openMake(makeButton));
-document.querySelector('#get-csv').addEventListener('click', () => countStep(inApp ? 'switched' : 'exportify'));
+document.querySelector('#get-csv').addEventListener('click', () => {
+  countStep(inApp ? 'switched' : 'exportify');
+  // The recording makes way for the steps and the file box, for when the visitor comes back.
+  guide.hidden = true;
+  guideVideo.pause();
+  dropZone.scrollIntoView({block: 'nearest'});
+});
 document.querySelector('#close-make').addEventListener('click', () => closeWindow(makeDialog));
 for (const dialog of windows) {
   dialog.addEventListener('close', wake);
@@ -2003,7 +2028,7 @@ if (landing) {
   palette.removeAttribute('aria-expanded');
   for (const [name, value] of [['aria-label', palette.title], ['aria-haspopup', 'dialog'], ['aria-controls', 'make-dialog']]) palette.setAttribute(name, value);
   palette.addEventListener('click', () => openMake(palette));
-  makeDialog.querySelector('.make-lede').prepend('Make your own wall to change its colours and fonts. ');
+  makeDialog.querySelector('.make-lede').prepend(Object.assign(document.createElement('span'), {textContent: 'Make your own wall to change its colours and fonts.'}), ' ');
   useWall(null);
   layout();
 } else {
